@@ -53,6 +53,7 @@ function warGrant(g, coins, xp, items, why) {
   commit();
 }
 async function warRaid(id) {
+  if (warEnergy('raids') < 1) { warOfferApple('raids', id); return; }
   const x = await warCall('war_raid', { p_target: id });
   if (!x || !x.hit) return;
   const h = x.hit;
@@ -66,6 +67,7 @@ async function warRaid(id) {
   }
 }
 async function warScout(id) {
+  if (warEnergy('scouts') < 1) { warOfferApple('scouts', id); return; }
   const x = await warCall('war_scout', { p_target: id });
   if (!x || !x.scout) return;
   const s = x.scout;
@@ -94,11 +96,19 @@ function warDeclareSheet(id) {
     <p class="sub">Everyone who fights earns War Spoils and coins for every raid they win. Your whole village gets a message.</p>
     <div class="sheet-btns"><button class="btn small sun" data-act="war-declare-go" data-id="${id || ''}">Sound the horn</button><button class="btn small ghost" data-act="sheet-close">Not yet</button></div>`);
 }
+// out of raids or scouts: offer a Blood Apple only when you actually tried, then carry on with what you tapped
+function warOfferApple(kind, target) {
+  const what = kind === 'raids' ? 'raids' : 'scouts', ap = warApples();
+  if (!ap) { toast(`Out of ${what}. One more ${warNext(kind).replace('+1 in', 'in')}. Blood Apples refill them: win wars and bosses, or buy them in the Market.`, '', 4500); return; }
+  openSheet(`<h2>Out of ${what}</h2><p>One more comes back ${esc(warNext(kind).replace('+1 in', 'in'))}. Eat a Blood Apple to fill them all now? You have ${ap}.</p>
+    <div class="sheet-btns"><button class="btn small sun" data-act="war-apple-go" data-id="${kind}" data-t="${esc(target || '')}">🍎 Eat it and ${kind === 'raids' ? 'raid' : 'scout'}</button><button class="btn small ghost" data-act="sheet-close">Not now</button></div>`);
+}
 async function warApple(kind) {
   const x = await warCall('war_apple', { p_kind: kind });
-  if (!x) return;
+  if (!x) return false;
   play('chime');
   toast(kind === 'courage' ? 'Blood Apple eaten: courage full.' : `Blood Apple eaten: ${kind} full.`, 'lvl', 3000);
+  return true;
 }
 async function warBuy(item) {
   const x = await warCall('war_buy', { p_item: item });
@@ -127,8 +137,6 @@ function warEnergyHTML(W) {
       <div><small>Raids</small><b>${Math.floor(r)}/${E.raids_max}</b><span id="war-next-raids">${warNext('raids')}</span></div>
       <div><small>Scouts</small><b>${Math.floor(sc)}/${E.scouts_max}</b><span id="war-next-scouts">${warNext('scouts')}</span></div>
       <div><small>Blood Apples</small><b>🍎 ${ap}</b><span>${fmtN(W.purse.spoils)} War Spoils</span></div></div>
-    <div class="row"><button class="btn small ghost" data-act="war-apple" data-id="raids" ${!ap || r >= E.raids_max || wv.busy ? 'disabled' : ''}>🍎 Refill raids</button>
-      <button class="btn small ghost" data-act="war-apple" data-id="scouts" ${!ap || sc >= E.scouts_max || wv.busy ? 'disabled' : ''}>🍎 Refill scouts</button></div>
     ${me ? `<p class="sub">Your war so far: ${plural(me.raids, 'raid')}, ${plural(me.wins, 'win')}, ${fmtN(me.points)} points, ${fmtN(me.coins)} coins.</p>` : ''}</div>`;
 }
 function warRosterHTML(Wr) {
@@ -138,8 +146,8 @@ function warRosterHTML(Wr) {
     const cd = left(f);
     return `<div class="war-foe"><span class="war-foe-ic">${(f.cls && I.cls[f.cls] && I.cls[f.cls].icon) || '🛡️'}</span>
       <div class="war-foe-txt"><b>${esc(f.name)}</b><small>Level ${f.lvl} ${esc(f.cls && I.cls[f.cls] ? I.cls[f.cls].n.toLowerCase() : '')}${f.scouted ? ' · <span class="war-scouted">scouted +25%</span>' : ''}${f.mine ? ` · you raided ${f.mine}×` : ''}</small></div>
-      <div class="war-foe-btns"><button class="btn small ghost" data-act="war-scout" data-id="${esc(f.id)}" ${sc < 1 || wv.busy ? 'disabled' : ''}>Scout</button>
-        <button class="btn small" data-act="war-raid" data-id="${esc(f.id)}" ${r < 1 || cd > 0 || wv.busy ? 'disabled' : ''} data-cd="${cd}">${cd > 0 ? mmss(cd * 1000) : 'Raid'}</button></div></div>`;
+      <div class="war-foe-btns"><button class="btn small ghost" data-act="war-scout" data-id="${esc(f.id)}" ${wv.busy ? 'disabled' : ''}>Scout</button>
+        <button class="btn small" data-act="war-raid" data-id="${esc(f.id)}" ${cd > 0 || wv.busy ? 'disabled' : ''} data-cd="${cd}">${cd > 0 ? mmss(cd * 1000) : 'Raid'}</button></div></div>`;
   }).join('');
   return `<div class="card"><h2>Raid the other side</h2>
     <p class="sub">Scout someone first to see their class and gear: your next raid on them hits 25% harder. You can raid the same person again after 5 minutes.</p>

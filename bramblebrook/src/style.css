@@ -860,4 +860,4 @@ h1, h2, h3, .brand b, .btn.big, .story b, .packet .band, .plot-empty, .pen-head 
 .war-log-row small { color: var(--muted); font-size: 11px; white-space: nowrap; }
 .war-last.won { border-color: var(--sun); }
 .war-last.lost { border-color: var(--accent); }
-.raid-apple { width: 100%; margin-top: 8px; }
+.raid-offer { margin-top: 10px; padding: 10px 12px; border-radius: var(--r-sm); border: 1px solid var(--sun); background: var(--sun-soft); display: grid; gap: 8px; }

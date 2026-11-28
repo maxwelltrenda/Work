@@ -443,6 +443,7 @@ function handle(act, el, e) {
     case 'war-declare': warDeclareSheet(id); return false;
     case 'war-declare-go': warDeclare(id); return false;
     case 'war-apple': warApple(id); return false;
+    case 'war-apple-go': { const t = el.dataset.t; closeSheet(); warApple(id).then(ok => { if (ok && t) (id === 'raids' ? warRaid : warScout)(t); }); return false; }
     case 'war-buy': warBuy(id); return false;
     case 'chat-back': openChat(null, true); return false;
     case 'raid-open': openRaid(); return false;

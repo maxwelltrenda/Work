@@ -135,14 +135,15 @@ function drawRaid() {
   raidUI.float = null;
   const strong = k => cls && (k === 'might' ? MIGHT_CLASSES : MAGIC_CLASSES).includes(cls.id);
   const active = r.status === 'active', fullM = n.fm >= 1, fullG = n.fg >= 1;
-  const btn = (k, label) => `<button class="btn raid-${k}" data-raid="${k}" ${!active || raidUI.busy || c < 1 || (k === 'might' ? fullM : fullG) ? 'disabled' : ''}>
+  const btn = (k, label) => `<button class="btn raid-${k}" data-raid="${k}" ${!active || raidUI.busy || (k === 'might' ? fullM : fullG) ? 'disabled' : ''}>
       <b>${label}</b><small>${(k === 'might' ? fullM : fullG) ? 'Full this phase' : `−1 courage${strong(k) ? ' · strong' : ''}`}</small></button>`;
   const top = (R.top || []).slice(0, 5).map((t, i) => `<li><span>${i + 1}. ${esc(whoName(t.user_id))}${t.user_id === (online && online.user) ? ' (you)' : ''}</span><span>${plural(t.actions, 'attack')}</span></li>`).join('');
   const banner = r.status === 'won' ? 'Beaten!' : r.status === 'lost' ? 'It got away' : `Phase ${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'][r.phase] || r.phase + 1} · ${n.ph.n}`;
   const ends = active ? `<small>Ends in</small><b id="raid-ends">${hms(Date.parse(r.ends_at) - serverNow())}</b>` : '<small>Over</small><b>—</b>';
   const tail = active ? `<div class="raid-courage"><span><b>${Math.floor(c)}</b>/${R.courage_max} courage</span><span id="raid-next">${c >= R.courage_max ? 'Full' : `+1 in ${mmss((1 - (c % 1)) * R.courage_secs * 1000)}`}</span></div>
       <div class="raid-btns">${btn('might', '⚔️ Strike')}${btn('magic', '✨ Cast')}</div>
-      ${warApples() && c < R.courage_max ? `<button class="btn small ghost raid-apple" data-raid="apple" ${raidUI.busy ? 'disabled' : ''}>🍎 Eat a Blood Apple: courage full (you have ${warApples()})</button>` : ''}
+      ${raidUI.offer && c < 1 ? `<div class="raid-offer"><p>Out of courage. One more in ${mmss((1 - (c % 1)) * R.courage_secs * 1000)}, or eat a Blood Apple to fill it now (you have ${warApples()}).</p>
+        <div class="row"><button class="btn small sun" data-raid="apple" ${raidUI.busy ? 'disabled' : ''}>🍎 Eat a Blood Apple</button><button class="btn small ghost" data-raid="no-apple">Not now</button></div></div>` : ''}
       <p class="sub raid-hint">${cls ? `You're a ${esc(cls.n)}: you hit ${MIGHT_CLASSES.includes(cls.id) ? 'Might' : 'Magic'} hardest.` : 'Pick a class on your character sheet to hit one bar harder.'} Courage refills fully every hour.
         ${gearWorn().length ? `Your gear adds ⚔️ +${gearRaid('might')}% · ✨ +${gearRaid('magic')}%. ` : ''}Each attack pays ${fmtShort(d.coin_per_action * rewardScale())} coins, and +${fmtShort(d.victory_bonus * rewardScale())} each if the village wins.${R.mine && R.mine.actions ? ` You've attacked ${plural(R.mine.actions, 'time')}.` : ''}</p>`
     : r.status === 'won' ? `<p class="raid-text">The village did it. ${esc(d.n)} is beaten, and everyone who fought gets a share.</p>${R.reward ? '<button class="btn sun big" data-raid="claim">Collect your share</button>' : ''}`
@@ -174,6 +175,7 @@ function openRaid() {
 }
 function closeRaid() {
   raidUI.open = false;
+  raidUI.offer = false;
   $('#scene-root').innerHTML = '';
   flushToasts();
   if (villageOpenNow()) renderView();
@@ -228,8 +230,18 @@ document.addEventListener('click', e => {
   const k = b.dataset.raid;
   if (k === 'close') closeRaid();
   else if (k === 'claim') raidClaim();
-  else if (k === 'apple') warApple('courage').then(() => loadVillage()).then(() => { if (raidUI.open) drawRaid(); });
-  else if (k === 'might' || k === 'magic') raidHit(k);
+  else if (k === 'apple') { raidUI.offer = false; warApple('courage').then(() => loadVillage()).then(() => { if (raidUI.open) drawRaid(); }); }
+  else if (k === 'no-apple') { raidUI.offer = false; drawRaid(); }
+  else if (k === 'might' || k === 'magic') {
+    // out of courage: offer a Blood Apple only now, when you actually tried to attack
+    if (courageNow() < 1) {
+      const R = vil.raid, c = courageNow(), next = mmss((1 - (c % 1)) * R.courage_secs * 1000);
+      if (warApples() > 0) { raidUI.offer = true; drawRaid(); }
+      else toast(`Out of courage. One more in ${next}. Blood Apples refill it: win wars and bosses, or buy them in the Market.`, '', 4500);
+      return;
+    }
+    raidHit(k);
+  }
 });
 // while the boss screen is open: the clock and courage tick every second, and news comes every 15
 setInterval(() => {
