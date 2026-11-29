@@ -11,7 +11,7 @@ const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE
   auth: { persistSession: false, autoRefreshToken: false },
 });
 const MAX_CARD = 4_000;   // a public profile card
-const VILLAGE_ACTIONS = ["create_village", "join_village", "leave_village", "donate_to_village", "upgrade_village_building",
+const VILLAGE_ACTIONS = ["create_village", "join_village", "leave_village", "set_village_rank", "remove_village_member", "hand_over_village", "donate_to_village", "upgrade_village_building",
   "post_village_message", "promote_village_member", "set_village_details", "start_raid", "raid_hit", "claim_raid_reward",
   // chat, follows and notifications ride on the same tool, so a player who allowed it needs to allow nothing new
   "social_ping", "notifications_list", "notifications_seen", "social_profile", "find_player", "follow_player", "unfollow_player",
@@ -117,7 +117,7 @@ async function act(userId: string, action: string, args: Record<string, unknown>
 
 async function villageState(userId: string) {
   const { data: defs } = await admin.from("village_building_defs").select("*").order("sort");
-  const { data: mine } = await admin.from("village_members").select("village_id, role").eq("user_id", userId).maybeSingle();
+  const { data: mine } = await admin.from("village_members").select("village_id, role, rank").eq("user_id", userId).maybeSingle();
   if (!mine) {
     const r = await act(userId, "list_villages");
     return { defs: defs ?? [], mine: null, list: r.ok ? r.result : [] };
@@ -126,7 +126,7 @@ async function villageState(userId: string) {
   const [{ data: v }, { data: buildings }, { data: members }, { data: board }] = await Promise.all([
     admin.from("villages").select("*").eq("id", id).maybeSingle(),
     admin.from("village_buildings").select("building, level").eq("village_id", id),
-    admin.from("village_members").select("user_id, role, contributed, joined_at").eq("village_id", id).order("contributed", { ascending: false }),
+    admin.from("village_members").select("user_id, role, rank, contributed, joined_at").eq("village_id", id).order("contributed", { ascending: false }),
     admin.from("village_log").select("id, user_id, kind, body, amount, created_at").eq("village_id", id).order("created_at", { ascending: false }).limit(40),
   ]);
   const ids = [...new Set([...(members ?? []).map((m) => m.user_id), ...(board ?? []).map((b) => b.user_id)].filter(Boolean))];

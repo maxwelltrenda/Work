@@ -85,7 +85,7 @@ function viewHome() {
   const W = wv.data, Wr = W && W.war;
   const warLine = !socialOn() ? 'Sign in to fight other villages' : !W ? 'Village against village' : !W.in_village ? 'Join a village to go to war'
     : Wr ? `vs ${esc(Wr.enemy.name)} · ${Wr.score.my_head > Wr.score.their_head ? 'you lead' : Wr.score.my_head < Wr.score.their_head ? 'they lead' : 'all square'} · ${Math.floor(warEnergy('raids'))} raids`
-    : W.role === 'elder' ? 'At peace · declare a war or fight raiders' : 'At peace';
+    : canDeclare() ? 'At peace · declare a war or fight raiders' : 'At peace';
   const groups = [
     ['Your farm', [
       tile('farm', 'fields', emo('🌾'), 'Fields', ready ? `${ready} ready to harvest${growing ? `, ${growing} growing` : ''}` : growing ? `${growing} growing` : 'Ready to sow', ready),

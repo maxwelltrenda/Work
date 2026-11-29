@@ -74,10 +74,10 @@ function bossCardHTML() {
   const last = r && d ? `<p class="sub">${r.status === 'won' ? `The village beat ${esc(d.n)}!` : `${esc(d.n)} got away.`}</p>` : '';
   const ladder = bossLadder(), beaten = ladder.filter(x => x.beaten).length, topOpen = Math.max(1, ...ladder.filter(x => x.state === 'open').map(x => tierOf(x.d)));
   const progress = `<p class="sub">${beaten} of ${ladder.length} bosses beaten · tier ${topOpen} of 10 open.</p>`;
-  const intro = R.role === 'elder' ? 'Summon a boss and the whole village fights it together over a few days. Everyone who joins in shares the reward.'
-    : 'No boss right now. When an elder summons one, the whole village fights it together over a few days, and everyone who joins in shares the reward.';
+  const intro = canSummon() ? 'Summon a boss and the whole village fights it together over a few days. Everyone who joins in shares the reward.'
+    : 'No boss right now. When an elder, captain or warden summons one, the whole village fights it together over a few days, and everyone who joins in shares the reward.';
   return `${reward}<div class="label">Village bosses</div><div class="card"><p class="sub">${intro} Ten tiers, lowest to highest: beat every boss in a tier to open the next. Each tier drops its own set of battle gear.</p>${progress}${last}</div>
-    ${bossTiersHTML(ladder, R.role === 'elder')}`;
+    ${bossTiersHTML(ladder, canSummon())}`;
 }
 /* The ladder by tier: open tiers show their bosses, the next locked one says what opens it, and the rest wait. */
 function bossTiersHTML(ladder, elder) {

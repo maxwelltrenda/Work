@@ -41,7 +41,7 @@ async function loadVillage() {
       vil.defs = r.defs || vil.defs;
       if (!r.mine) { vil.data = null; vil.members = []; vil.board = []; vil.raid = null; vil.list = r.list || []; }
       else {
-        vil.data = Object.assign({}, r.village, { buildings: r.buildings || [], role: r.mine.role });
+        vil.data = Object.assign({}, r.village, { buildings: r.buildings || [], role: r.mine.role, rank: r.mine.rank || (r.mine.role === 'elder' ? 'elder' : 'member') });
         vil.members = r.members || []; vil.board = r.board || [];
         vil.profiles = {};
         for (const p of r.profiles || []) vil.profiles[p.id] = p;
@@ -51,7 +51,7 @@ async function loadVillage() {
       return;
     }
     if (!vil.defs.length) vil.defs = await onlineApi('/rest/v1/village_building_defs?select=*&order=sort', { auth: true });
-    const mine = await onlineApi(`/rest/v1/village_members?user_id=eq.${online.user}&select=village_id,role`, { auth: true });
+    const mine = await onlineApi(`/rest/v1/village_members?user_id=eq.${online.user}&select=village_id,role,rank`, { auth: true });
     if (!mine.length) {
       vil.data = null; vil.members = []; vil.board = []; vil.raid = null;
       vil.list = await rpc('list_villages');
@@ -60,10 +60,10 @@ async function loadVillage() {
       const [v, buildings, members, board] = await Promise.all([
         onlineApi(`/rest/v1/villages?id=eq.${id}&select=*`, { auth: true }),
         onlineApi(`/rest/v1/village_buildings?village_id=eq.${id}&select=building,level`, { auth: true }),
-        onlineApi(`/rest/v1/village_members?village_id=eq.${id}&select=user_id,role,contributed,joined_at&order=contributed.desc`, { auth: true }),
+        onlineApi(`/rest/v1/village_members?village_id=eq.${id}&select=user_id,role,rank,contributed,joined_at&order=contributed.desc`, { auth: true }),
         onlineApi(`/rest/v1/village_log?village_id=eq.${id}&select=id,user_id,kind,body,amount,created_at&order=created_at.desc&limit=40`, { auth: true }),
       ]);
-      vil.data = Object.assign({}, v[0], { buildings, role: mine[0].role });
+      vil.data = Object.assign({}, v[0], { buildings, role: mine[0].role, rank: rankOf(mine[0]) });
       vil.members = members; vil.board = board;
       const ids = [...new Set(members.map(m => m.user_id).concat(board.map(b => b.user_id)).filter(Boolean))];
       const ps = ids.length ? await rpc('get_profiles', { p_ids: ids }) : [];
@@ -116,6 +116,27 @@ function villageFinder() {
       <div class="row"><button class="btn small" data-act="vil-found">Found a village · 500c</button></div></div>
     ${list || '<div class="card"><p class="sub">No villages yet. Found the first one.</p></div>'}`;
 }
+/* ranks (Jarldoms' hird roles): elders do everything, captains declare wars, summon bosses and keep order,
+   wardens summon bosses (supabase/village_ranks.sql) */
+const RANKS = { elder: { n: 'Elder', lv: 4, can: 'you decide what the treasury builds, lead wars, summon bosses and set everyone\'s rank' },
+  captain: { n: 'Captain', lv: 3, can: 'you declare wars, summon bosses, make members wardens and send away anyone below you' },
+  warden: { n: 'Warden', lv: 2, can: 'you summon bosses for the village to fight' }, member: { n: 'Member', lv: 1, can: 'you fight, give and chat' } };
+const rankOf = m => (m && (m.rank || (m.role === 'elder' ? 'elder' : 'member'))) || 'member';
+const rankLv = r => (RANKS[r] || RANKS.member).lv;
+const myRank = () => rankOf(vil.data);
+const canSummon = () => !!vil.data && rankLv(myRank()) >= 2;
+const canDeclare = () => !!vil.data && rankLv(myRank()) >= 3;
+// someone I may move up or down or send away
+const canManage = m => m.user_id !== online.user && rankLv(myRank()) >= 3 && rankLv(rankOf(m)) < rankLv(myRank());
+function rankSheet(uid) {
+  const m = vil.members.find(x => x.user_id === uid); if (!m || !canManage(m)) return;
+  const p = vil.profiles[uid] || { username: '…', public: {} }, name = (p.public && p.public.name) || p.username, cur = rankOf(m), mine = myRank();
+  const options = ['elder', 'captain', 'warden', 'member'].filter(r => r !== cur && (mine === 'elder' || rankLv(r) < rankLv(mine)));
+  openSheet(`<h2>${esc(name)}</h2><p class="sub">${esc(RANKS[cur].n)} · ${fmtN(m.contributed)} coins given</p>
+    ${options.map(r => `<button class="store-item rank-pick" data-act="vil-setrank" data-id="${esc(uid)}" data-r="${r}"><div class="what"><b>Make them ${r === 'member' ? 'a member' : `${r === 'elder' ? 'an' : 'a'} ${RANKS[r].n.toLowerCase()}`}</b><small>${esc(RANKS[r].can.replace(/^you /, 'They '))}</small></div></button>`).join('')}
+    ${mine === 'elder' ? `<button class="store-item rank-pick" data-act="vil-handover" data-id="${esc(uid)}"><div class="what"><b>Hand them the village</b><small>They become an elder and you step down to captain.</small></div></button>` : ''}
+    <div class="sheet-btns"><button class="btn small ghost danger" data-act="vil-remove" data-id="${esc(uid)}">Send them away</button><button class="btn small ghost" data-act="sheet-close">Close</button></div>`);
+}
 function villageHome() {
   const v = vil.data, elder = v.role === 'elder';
   const levels = {};
@@ -132,14 +153,16 @@ function villageHome() {
   }).join('');
   const members = vil.members.map(m => {
     const p = vil.profiles[m.user_id] || { username: '…', public: {} };
-    return `<button class="vil-member" data-act="online-profile" data-id="${esc(m.user_id)}">${profilePic(p.public && p.public.face, 36)}
-      <span class="vm-name"><b>${esc((p.public && p.public.name) || p.username)}</b><small>${m.role === 'elder' ? 'Elder · ' : ''}${fmtN(m.contributed)} coins given</small></span>${statusLine(p)}</button>`;
+    const r = rankOf(m);
+    return `<div class="vil-member-row"><button class="vil-member" data-act="online-profile" data-id="${esc(m.user_id)}">${profilePic(p.public && p.public.face, 36)}
+      <span class="vm-name"><b>${esc((p.public && p.public.name) || p.username)}</b><small>${r !== 'member' ? `<span class="rank-chip r-${r}">${RANKS[r].n}</span> ` : ''}${fmtN(m.contributed)} coins given</small></span>${statusLine(p)}</button>
+      ${canManage(m) ? `<button class="btn small ghost" data-act="vil-rank" data-id="${esc(m.user_id)}" aria-label="Rank">⋯</button>` : ''}</div>`;
   }).join('');
   return `<div class="card vil-head" id="vil-head"><div class="row between"><h2>${esc(v.crest)} ${esc(v.name)}</h2><span class="chip plain">${vil.members.length}/${cap}</span></div>
       ${v.motto ? `<p class="sub">“${esc(v.motto)}”</p>` : ''}
       <p class="vil-treasury">Treasury <b class="num">${fmtN(v.treasury)}</b> coins</p>
       <div class="row">${[100, 1000, 10000].map(n => `<button class="btn small ghost" data-act="vil-give" data-n="${n}" ${state.coins >= n ? '' : 'disabled'}>Give ${fmtN(n)}</button>`).join('')}</div>
-      <p class="sub">You are ${elder ? 'an elder: you decide what the treasury builds' : 'a neighbour'}. Perks below apply to everyone who lives here.</p></div>
+      <p class="sub">You are ${myRank() === 'member' ? 'a neighbour' : `${myRank() === 'elder' ? 'an' : 'a'} ${RANKS[myRank()].n.toLowerCase()}`}: ${RANKS[myRank()].can}. Perks below apply to everyone who lives here.</p></div>
     ${bossCardHTML()}
     <div class="label">Notice board</div>
     <div class="card"><form class="vil-say-form" id="vil-say-form"><input id="vil-say" maxlength="280" placeholder="Say something to the village" value="${esc(vil.draft)}"><button class="btn small" type="submit">Post</button></form>
@@ -182,6 +205,9 @@ async function villageAct(act, el) {
       toast(onl.err ? 'Your gift reaches the treasury when your farm saves.' : `Gave ${fmtN(n)} coins to the treasury`);
     }
     if (act === 'vil-build') { const lv = await rpc('upgrade_village_building', { p_building: el.dataset.id }); play('level'); toast(`Raised to level ${lv}`); }
+    if (act === 'vil-setrank') { await rpc('set_village_rank', { p_user: el.dataset.id, p_rank: el.dataset.r }); closeSheet(); toast(`They're ${el.dataset.r === 'member' ? 'a member' : `${el.dataset.r === 'elder' ? 'an' : 'a'} ${el.dataset.r}`} now`); }
+    if (act === 'vil-handover') { if (!confirm('Hand over the village? You become a captain.')) return; await rpc('hand_over_village', { p_user: el.dataset.id }); closeSheet(); toast('You handed over the village'); }
+    if (act === 'vil-remove') { if (!confirm('Send them away from the village?')) return; await rpc('remove_village_member', { p_user: el.dataset.id }); closeSheet(); toast('Sent away'); }
     if (act === 'vil-leave') {
       if (!confirm('Move out of the village? Its perks stop for you.')) return;
       await rpc('leave_village'); toast('You moved out');

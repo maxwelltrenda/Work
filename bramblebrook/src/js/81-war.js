@@ -173,7 +173,7 @@ function warLastHTML(L) {
     ${L.me ? `<p class="sub">You: ${plural(L.me.raids, 'raid')}, ${plural(L.me.wins, 'win')}, ${fmtN(L.me.coins)} coins.${L.me.raids ? ` War Spoils: ${L.result === 'won' ? 100 : 25}${L.me.raids >= 3 ? `, Blood Apples: ${L.result === 'won' ? 2 : 1}` : ''}.` : ''}</p>` : ''}</div>`;
 }
 function warPeaceHTML(W) {
-  const V = W.village, elder = W.role === 'elder';
+  const V = W.village, elder = canDeclare();
   const trophies = `<p class="sub">🏆 ${plural(V.war_wins, 'war')} won · ${fmtN(V.war_losses)} lost · ${plural(V.camps_beaten, 'raider camp')} beaten</p>`;
   const targets = (W.targets || []).map(t => `<div class="war-foe"><span class="war-foe-ic">${esc(t.crest || '🏡')}</span>
       <div class="war-foe-txt"><b>${esc(t.name)}</b><small>${plural(t.members, 'neighbour')}${t.wins ? ` · ${plural(t.wins, 'war')} won` : ''}${t.ok ? ` · loot up to ${fmtN(t.loot)}` : ` · ${esc(t.why)}`}</small></div>
@@ -182,7 +182,7 @@ function warPeaceHTML(W) {
     <div class="card"><h2>${esc(V.crest || '')} ${esc(V.name)} is at peace</h2>${trophies}
       ${W.shielded ? '<p class="sub">Your village is resting after a war, so nobody can attack it for now. You can still declare one.</p>' : ''}
       ${elder ? '<p>Pick a village to fight, or lead your neighbours out against a raider camp.</p><button class="btn sun wide" data-act="war-declare" data-id="">Fight a raider camp</button>'
-        : '<p class="sub">Only elders can declare war. Ask one to sound the horn, then raid and scout with everyone.</p>'}</div>
+        : '<p class="sub">Only elders and captains can declare war. Ask one to sound the horn, then raid and scout with everyone.</p>'}</div>
     <div class="card"><h2>Villages</h2>${targets || '<p class="sub">No other villages yet.</p>'}</div>
     <div class="card"><h2>How wars work</h2>
       <p class="sub">A war lasts 48 hours. Raid players on the other side: your attack against their defence sets the chance, between 15% and 85%. A win scores points and pays coins right away; a loss scores half for them. Class, level, battle gear and farmhands all count, and your gear defends you while you're away.</p>
