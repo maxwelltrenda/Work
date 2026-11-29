@@ -14,7 +14,7 @@ const FARM_ACTS = new Set(['seed', 'plot', 'harvest-all', 'sow-all', 'tonic', 'i
   'letter', 'letter-gift', 'story', 'class-choose', 'fight', 'fight-pal', 'fight-go', 'perk', 'perk-reset', 'bench-queue',
   'bench-collect', 'bench-cancel', 'bench-buy', 'net-set', 'net-collect', 'cask-fill', 'cask-bottle', 'cask-buy', 'ex-sell',
   'pet-adopt', 'pet-feed', 'pet-collect', 'fest-deliver', 'fest-buy', 'login-claim', 'take-overflow',
-  'army-land', 'army-build', 'army-up', 'army-down', 'army-train', 'army-feed', 'army-feed-crops', 'army-grain']);
+  'army-land', 'army-build', 'army-up', 'army-down', 'army-train', 'army-feed', 'army-feed-crops', 'army-grain', 'road-claim', 'road-skip', 'road-title']);
 
 const mv = { on: false, log: [], replaying: 0, user: '', seq: 0 };   // on: recording (signed in online, as user); replaying: inside a replay
 function recordMove(n, a) {
@@ -87,16 +87,18 @@ const MOVES = {
       if (!x || !x.ok || x.used || srv.handCount >= handCap() || srv.hireLeft <= 0 || state.coins < x.price) return;
       x.used = true; srv.handCount++; srv.hireLeft--;
       state.coins -= x.price;
+      state.stats.hired = (state.stats.hired || 0) + 1;
       srv.effects.push({ kind: 'hire', u: String(a.u), c: x.price });
       return;
     }
     const c = Math.floor(+a.c || 0);
-    if (c > 0 && c <= state.coins) state.coins -= c;
+    if (c > 0 && c <= state.coins) { state.coins -= c; state.stats.hired = (state.stats.hired || 0) + 1; }
   },
   grant: a => {
     let g = { c: +a.c || 0, xp: +a.xp || 0, items: a.items };
     if (srv) { const x = srv.grants[a.g]; if (!x || x.used) return; x.used = true; g = { c: x.coins, xp: x.xp, items: x.items }; }
     giveGrant(g);
+    if (a.why === 'war' && g.c > 0) state.stats.warwins = (state.stats.warwins || 0) + 1;   // a won raid (the Long Road counts them)
   },
 };
 // a reward the server issued: coins, battle experience, and items (Battle Runes, a piece of gear)

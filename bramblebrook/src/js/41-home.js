@@ -118,6 +118,7 @@ function viewHome() {
   ];
   return `<div class="view-head"><h1>${esc(state.name ? `${state.name}'s valley` : 'Your valley')}</h1><p>Where to today?</p></div>
     ${storyBanner()}
+    ${roadBanner()}
     ${groups.map(([n, tiles]) => { const html = tiles.join(''); return html ? `<div class="label">${esc(n)}</div><div class="hub-grid">${html}</div>` : ''; }).join('')}`;
 }
 

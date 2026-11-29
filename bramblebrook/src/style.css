@@ -889,3 +889,16 @@ h1, h2, h3, .brand b, .btn.big, .story b, .packet .band, .plot-empty, .pen-head 
 .army-crew, .army-up { display: grid; gap: 6px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
 .army-crew .btn, .army-up .btn { justify-self: start; }
 .army-up small, .army-crew small { font-size: 12px; }
+
+/* ---------- the Long Road (85-road.js) ---------- */
+.road-card { display: grid; gap: 7px; padding: 13px 14px; border-radius: var(--r); border: 1px solid color-mix(in srgb, var(--sun) 40%, var(--line)); background: linear-gradient(160deg, var(--sun-soft), var(--surface)); margin-bottom: 12px; }
+.road-card .label { color: var(--sun); }
+.road-card b { font-size: 16px; }
+.road-card.done { box-shadow: 0 0 0 1px var(--sun), 0 0 18px color-mix(in srgb, var(--sun) 25%, transparent); }
+.road-chs { display: grid; gap: 5px; }
+.road-ch { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); }
+.road-ch span { font-weight: 700; font-size: 12px; color: var(--muted); text-align: center; }
+.road-ch small { color: var(--muted); font-size: 12px; }
+.road-ch.done span { color: var(--sun); font-size: 15px; }
+.road-ch.now { border-color: color-mix(in srgb, var(--sun) 50%, var(--line)); }
+.chip.on { background: var(--sun); color: var(--dark-ink); border-color: var(--sun); }

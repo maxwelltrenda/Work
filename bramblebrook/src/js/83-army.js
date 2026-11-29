@@ -158,6 +158,7 @@ function armyFeed(id, n) {
   if (q <= 0) return false;
   takeItem(id, q);
   armyRec().rations += q * rationsOf(id);
+  state.army.fed = (state.army.fed || 0) + q * rationsOf(id);
   toast(`Sent ${q}× ${itemName(id)} to the mess: +${fmtN(q * rationsOf(id))} rations`);
   return true;
 }
@@ -171,6 +172,7 @@ function armyFeedCrops() {
   }
   if (!got) { toast('No crops to send (locked ones stay put).'); return false; }
   armyRec().rations += got;
+  state.army.fed = (state.army.fed || 0) + got;
   toast(`Sent ${plural(kinds, 'kind')} of crops to the mess: +${fmtN(got)} rations`);
   return true;
 }
