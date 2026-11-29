@@ -105,7 +105,8 @@ async function loadEventBoard(force) {
   const e = eventMine();
   if (!e || !socialOn() || evb.loading || (!force && evb.key === e.key && Date.now() - evb.at < 60000)) return;
   evb.loading = true;
-  try { evb.data = await rpc('event_board', { p_key: e.key }); evb.key = e.key; evb.at = Date.now(); } catch (x) { /* not there yet, or offline */ }
+  try { evb.data = await rpc('event_board', { p_key: e.key }); } catch (x) { /* not there yet, or offline */ }
+  evb.key = e.key; evb.at = Date.now();   // a failed look waits a minute like a good one
   evb.loading = false;
   if (state.tab === 'home') renderView();
 }
@@ -131,11 +132,12 @@ function eventBoardSheet() {
 /* ---------- the Herald of the Red Moon: the Blood Moon week's world boss (supabase/world_boss.sql) ----------
    Every player strikes the same health bar with village-boss courage. Each strike pays a few coins (a server grant);
    when the week ends, everyone who struck 5 times gets War Spoils and Blood Apples, and the top 10 become Moonbreakers. */
-const wb = { data: null, at: 0, loading: false, busy: false };
+const wb = { data: null, at: 0, tried: 0, loading: false, busy: false };
 async function loadHerald(force) {
-  if (!socialOn() || wb.loading || (!force && Date.now() - wb.at < 30000)) return;
+  if (!socialOn() || wb.loading || (!force && Date.now() - wb.tried < 30000)) return;
   wb.loading = true;
-  try { wb.data = await rpc('world_boss_status'); wb.at = Date.now(); } catch (e) { /* offline, or not there yet */ }
+  try { const r = await rpc('world_boss_status'); if (r) { wb.data = r; wb.at = Date.now(); } } catch (e) { /* offline, or not there yet */ }
+  wb.tried = Date.now();   // a failed look waits like a good one: never ask again on every redraw
   wb.loading = false;
   if (state.tab === 'home') renderView();
 }

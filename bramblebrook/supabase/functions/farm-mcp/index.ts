@@ -11,7 +11,7 @@ const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE
   auth: { persistSession: false, autoRefreshToken: false },
 });
 const MAX_CARD = 4_000;   // a public profile card
-const VILLAGE_ACTIONS = ["create_village", "join_village", "leave_village", "set_village_rank", "remove_village_member", "hand_over_village", "war_season", "event_board", "world_boss_status", "world_boss_hit", "farm_raid", "farm_raid_targets", "farm_raid_log", "donate_to_village", "upgrade_village_building",
+const VILLAGE_ACTIONS = ["create_village", "join_village", "leave_village", "set_village_rank", "remove_village_member", "hand_over_village", "war_season", "event_board", "rankings", "world_boss_status", "world_boss_hit", "farm_raid", "farm_raid_targets", "farm_raid_log", "donate_to_village", "upgrade_village_building",
   "post_village_message", "promote_village_member", "set_village_details", "start_raid", "raid_hit", "claim_raid_reward",
   // chat, follows and notifications ride on the same tool, so a player who allowed it needs to allow nothing new
   "social_ping", "notifications_list", "notifications_seen", "social_profile", "find_player", "follow_player", "unfollow_player",
@@ -62,7 +62,7 @@ const TOOLS = [
   },
   {
     name: "village_action",
-    description: "Do something in villages as this player: found, join, leave, give coins, raise a building, post on the board, promote a neighbour, set ranks (elder, captain, warden, member), send someone away or hand the village over, set the motto, summon or attack the village boss, collect a boss reward; declare a village war, raid or scout the other side, eat a Blood Apple, buy from the war shop, see the war season; raid, steal from or scout another player's farm (farm_raid with p_target and p_kind attack, steal or scout; farm_raid_targets; farm_raid_log); also world chat, follows, direct messages, notifications, sending feedback to the game's maker, reporting or blocking a player, and deleting this account.",
+    description: "Do something in villages as this player: found, join, leave, give coins, raise a building, post on the board, promote a neighbour, set ranks (elder, captain, warden, member), send someone away or hand the village over, set the motto, summon or attack the village boss, collect a boss reward; declare a village war, raid or scout the other side, eat a Blood Apple, buy from the war shop, see the war season and the rankings (rankings with p_kind army, farm or village); raid, steal from or scout another player's farm (farm_raid with p_target and p_kind attack, steal or scout; farm_raid_targets; farm_raid_log); also world chat, follows, direct messages, notifications, sending feedback to the game's maker, reporting or blocking a player, and deleting this account.",
     inputSchema: {
       type: "object",
       properties: {
@@ -203,7 +203,7 @@ async function handle(msg: Record<string, unknown>, userId: string) {
       return { jsonrpc: "2.0", id, result: {
         protocolVersion: typeof params.protocolVersion === "string" ? params.protocolVersion : "2025-06-18",
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "bramblebrook-farm", title: "Bramblebrook Farm", version: "1.6.0" },
+        serverInfo: { name: "bramblebrook-farm", title: "Bramblebrook Farm", version: "1.7.0" },
         instructions: "Loads and saves one player's Bramblebrook farm, and plays their village and profile. Used by the Bramblebrook game page.",
       } };
     case "ping":

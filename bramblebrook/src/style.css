@@ -928,3 +928,12 @@ h1, h2, h3, .brand b, .btn.big, .story b, .packet .band, .plot-empty, .pen-head 
 .fr-why { display: block; color: var(--berry) !important; }
 .herald { display: grid; gap: 6px; padding: 10px; border-radius: 12px; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .ev-board { margin-top: 2px; }
+/* rankings (88-rankings.js) */
+.rank-list { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.rank-row { display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; align-items: center; padding: 7px 6px; border-radius: 10px; font-size: 14px; }
+.rank-row[data-act] { cursor: pointer; } .rank-row[data-act]:hover { background: var(--surface-2); }
+.rank-row.me { background: var(--surface-2); outline: 1px solid var(--sun); }
+.rank-place { color: var(--muted); font-weight: 800; text-align: right; }
+.rank-row:nth-child(-n+3) .rank-place { color: var(--sun); }
+.rank-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rank-mine { margin: 6px 0 0; font-size: 14px; }

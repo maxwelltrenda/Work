@@ -523,6 +523,8 @@ function handle(act, el, e) {
     case 'event-claim': if (!eventClaim(+el.dataset.i)) return false; break;
     case 'herald-hit': strikeHerald(); return false;
     case 'event-board': loadEventBoard(true).then(eventBoardSheet); eventBoardSheet(); return false;
+    case 'rankings': rankingsSheet(id || rk.kind); loadRankings(rk.kind); return false;
+    case 'fr-retry': loadRaids(true); renderView(); return false;
     case 'use-net': if (!useNet(id)) return false; if (sheetOpen()) closeSheet(); break;
     case 'stair-light': if (!lightLantern()) return false; break;
     case 'hire-hand': hireHand(el.dataset); return false;

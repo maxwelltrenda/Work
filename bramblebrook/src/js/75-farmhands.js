@@ -28,13 +28,14 @@ function buyBunk() {
 }
 
 async function loadHands(force) {
-  if (!socialOn() || hf.loading || (!force && Date.now() - hf.at < 20000 && hf.data)) return;
+  if (!socialOn() || hf.loading || (!force && Date.now() - hf.at < 20000)) return;
   hf.loading = true; hf.err = '';
   try {
     const b = handBudget();
     const [mine, market] = await Promise.all([rpc('my_farmhands'), rpc('farmhand_market', { p_q: hf.q, p_min: 0, p_max: b === Infinity ? null : b })]);
-    hf.data = mine; hf.market = market || []; hf.at = Date.now();
+    hf.data = mine; hf.market = market || [];
   } catch (e) { hf.err = String((e && e.message) || e); }
+  hf.at = Date.now();   // a failed look waits like a good one: never ask again on every redraw
   hf.loading = false;
   if (state.tab === 'town' && sub('town') === 'hands' && !sheetOpen()) renderView();
 }

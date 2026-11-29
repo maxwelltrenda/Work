@@ -250,7 +250,8 @@ function viewArmy() {
   const parts = [`buildings ${fmtN(c.fromBuildings)}`, `crews ${fmtN(c.fromCrews)}`].concat(c.forge ? [`forge +${c.forge}%`] : []);
   const power = `<div class="card army-power"><div class="row between"><h2>Power</h2><b class="army-big num">${fmtN(c.power)}</b></div>
     <div class="army-stats">${tiles}</div>
-    <p class="sub">From ${parts.join(' · ')}. In wars your raids hit ×${armyMult(c.pow.atk).toFixed(1)} as hard and bosses take ×${armyBossMult(c.pow.atk).toFixed(1)}${c.shrine ? `; your war drums add ${c.shrine} courage and ${plural(c.shrine, "raid")}` : ''}.</p></div>`;
+    <p class="sub">From ${parts.join(' · ')}. In wars your raids hit ×${armyMult(c.pow.atk).toFixed(1)} as hard and bosses take ×${armyBossMult(c.pow.atk).toFixed(1)}${c.shrine ? `; your war drums add ${c.shrine} courage and ${plural(c.shrine, "raid")}` : ''}.</p>
+    ${socialOn() ? `<div class="row">${rankingsButton('army')}</div>` : ''}</div>`;
   const P = trainPlan();
   const a = state.army;
   const mess = `<div class="card army-mess"><div class="row between"><h2>The mess</h2><span class="chip plain">🍞 ${fmtN(a.rations || 0)} rations</span></div>
@@ -355,8 +356,10 @@ async function loadRaids(force) {
   fr.loading = true;
   try {
     const [t, l] = await Promise.all([rpc('farm_raid_targets'), rpc('farm_raid_log')]);
-    fr.targets = t.targets || []; fr.me = t.me; fr.energy = t.energy; fr.log = l || []; fr.at = Date.now();
-  } catch (e) { /* not there yet, or offline */ }
+    if (!t || !Array.isArray(t.targets)) throw new Error('The raid list did not come back. Try again in a moment.');
+    fr.targets = t.targets; fr.me = t.me; fr.energy = t.energy; fr.log = l || []; fr.err = '';
+  } catch (e) { fr.err = String((e && e.message) || e); }
+  fr.at = Date.now();   // a failed look waits like a good one: never ask again on every redraw
   fr.loading = false;
   if (state.tab === 'town' && sub('town') === 'army') renderView();
 }
@@ -387,7 +390,10 @@ function raidReportSheet(r) {
 function raidsHTML() {
   if (!state.army) return '';
   if (!socialOn()) return '<div class="label">Raid a farm</div><div class="card"><p class="sub">Sign in to raid other players\' farms with your army.</p></div>';
-  if (!fr.targets) { loadRaids(); return '<div class="label">Raid a farm</div><div class="card"><p class="sub">Looking over the hedges…</p></div>'; }
+  if (!fr.targets) {
+    if (fr.err && Date.now() - fr.at < 20000) return `<div class="label">Raid a farm</div><div class="card"><p class="sub" style="color:var(--berry)">${esc(fr.err)}</p><div class="row"><button class="btn small ghost" data-act="fr-retry">Try again</button></div></div>`;
+    loadRaids(); return '<div class="label">Raid a farm</div><div class="card"><p class="sub">Looking over the hedges…</p></div>';
+  }
   const E = fr.energy || {}, busy = fr.busy ? 'disabled' : '';
   const rows = fr.targets.slice(0, 12).map(t => `<div class="war-foe fr-row"><span class="war-foe-ic">🏚️</span>
       <div class="war-foe-txt"><b>${esc(t.name)}</b><small>Level ${t.lvl} · army ${esc(t.band)}</small>${t.why ? `<small class="fr-why">${esc(t.why)}</small>` : ''}</div>

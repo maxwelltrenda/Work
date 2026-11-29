@@ -113,7 +113,7 @@ function villageFinder() {
       ${v.motto ? `<p class="sub">“${esc(v.motto)}”</p>` : ''}<p class="sub">Town Hall level ${v.hall}</p>
       <div class="row"><button class="btn small" data-act="vil-join" data-id="${esc(v.id)}" ${v.open && v.members < v.cap ? '' : 'disabled'}>${!v.open ? 'Closed' : v.members >= v.cap ? 'Full' : 'Move in'}</button></div></div>`).join('');
   return `<div class="card"><h2>Find a village</h2><p class="sub">Neighbours pool coins in a treasury, elders raise buildings, and everyone who lives there gets the perks.</p>
-      <div class="row"><button class="btn small" data-act="vil-found">Found a village · 500c</button></div></div>
+      <div class="row"><button class="btn small" data-act="vil-found">Found a village · 500c</button>${rankingsButton('village', 'Village rankings')}</div></div>
     ${list || '<div class="card"><p class="sub">No villages yet. Found the first one.</p></div>'}`;
 }
 /* ranks (Jarldoms' hird roles): elders do everything, captains declare wars, challenge bosses and keep order,
@@ -162,7 +162,8 @@ function villageHome() {
       ${v.motto ? `<p class="sub">“${esc(v.motto)}”</p>` : ''}
       <p class="vil-treasury">Treasury <b class="num">${fmtN(v.treasury)}</b> coins</p>
       <div class="row">${[100, 1000, 10000].map(n => `<button class="btn small ghost" data-act="vil-give" data-n="${n}" ${state.coins >= n ? '' : 'disabled'}>Give ${fmtN(n)}</button>`).join('')}</div>
-      <p class="sub">You are ${myRank() === 'member' ? 'a neighbour' : `${myRank() === 'elder' ? 'an' : 'a'} ${RANKS[myRank()].n.toLowerCase()}`}: ${RANKS[myRank()].can}. Perks below apply to everyone who lives here.</p></div>
+      <p class="sub">You are ${myRank() === 'member' ? 'a neighbour' : `${myRank() === 'elder' ? 'an' : 'a'} ${RANKS[myRank()].n.toLowerCase()}`}: ${RANKS[myRank()].can}. Perks below apply to everyone who lives here.</p>
+      <div class="row">${rankingsButton('village', 'Village rankings')}</div></div>
     ${bossCardHTML()}
     <div class="label">Notice board</div>
     <div class="card"><form class="vil-say-form" id="vil-say-form"><input id="vil-say" maxlength="280" placeholder="Say something to the village" value="${esc(vil.draft)}"><button class="btn small" type="submit">Post</button></form>
