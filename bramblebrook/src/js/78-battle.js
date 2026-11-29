@@ -237,15 +237,15 @@ function palAct(u) {
   return useMove(u, 'strike', weakest(foes));
 }
 function foeAct(f) {
-  // a hexer wraps an unprotected friend in a ward
+  // a tinker shields an unprotected friend
   if (f.wards && !f.boss && rand() < 0.5) {
     const bare = alive('foe').filter(x => !x.warded && x.id !== f.id);
-    if (bare.length) { const w = bare[Math.floor(rand() * bare.length)]; w.warded = true; w.wardHits = 3; say(`${f.name} wraps ${w.name} in a ward: blows on it are halved until it cracks or someone dispels it.`); play('chime'); return; }
+    if (bare.length) { const w = bare[Math.floor(rand() * bare.length)]; w.warded = true; w.wardHits = 3; say(`${f.name} props a scrap-metal shield in front of ${w.name}: blows on it are halved until it breaks or someone knocks it aside.`); play('chime'); return; }
   }
   for (let k = 0; k < f.multi && alive('party').length; k++) {
     const targets = reachable(f, 'party', f.reach);
     const t = f.reach === 'any' ? targets.slice().sort((a, b) => a.hp - b.hp)[0] : targets[Math.floor(rand() * targets.length)];
-    const hit = weaponHit(f, t, { verb: f.spell ? 'hexes' : 'attacks' });
+    const hit = weaponHit(f, t, { verb: f.spell ? 'blasts' : 'attacks' });
     if (hit && f.poison && !t.down) { t.fx.poisoned = 2; say(`${t.name} is poisoned.`); }
   }
 }

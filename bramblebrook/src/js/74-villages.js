@@ -116,11 +116,11 @@ function villageFinder() {
       <div class="row"><button class="btn small" data-act="vil-found">Found a village · 500c</button></div></div>
     ${list || '<div class="card"><p class="sub">No villages yet. Found the first one.</p></div>'}`;
 }
-/* ranks (Jarldoms' hird roles): elders do everything, captains declare wars, summon bosses and keep order,
-   wardens summon bosses (supabase/village_ranks.sql) */
-const RANKS = { elder: { n: 'Elder', lv: 4, can: 'you decide what the treasury builds, lead wars, summon bosses and set everyone\'s rank' },
-  captain: { n: 'Captain', lv: 3, can: 'you declare wars, summon bosses, make members wardens and send away anyone below you' },
-  warden: { n: 'Warden', lv: 2, can: 'you summon bosses for the village to fight' }, member: { n: 'Member', lv: 1, can: 'you fight, give and chat' } };
+/* ranks (Jarldoms' hird roles): elders do everything, captains declare wars, challenge bosses and keep order,
+   wardens challenge bosses (supabase/village_ranks.sql) */
+const RANKS = { elder: { n: 'Elder', lv: 4, can: 'you decide what the treasury builds, lead wars, challenge bosses and set everyone\'s rank' },
+  captain: { n: 'Captain', lv: 3, can: 'you declare wars, challenge bosses, make members wardens and send away anyone below you' },
+  warden: { n: 'Warden', lv: 2, can: 'you challenge bosses for the village to fight' }, member: { n: 'Member', lv: 1, can: 'you fight, give and chat' } };
 const rankOf = m => (m && (m.rank || (m.role === 'elder' ? 'elder' : 'member'))) || 'member';
 const rankLv = r => (RANKS[r] || RANKS.member).lv;
 const myRank = () => rankOf(vil.data);

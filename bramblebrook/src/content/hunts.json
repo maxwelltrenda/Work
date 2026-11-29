@@ -47,18 +47,18 @@
    "blurb": "Singing from under the river, in voices you almost know."
   },
   {
-   "id": "wk_hag",
-   "n": "The Hag of the Ditch",
+   "id": "wk_ogre",
+   "n": "The Ogre of the Ditch",
    "where": "meadow",
    "lvl": 2,
    "foes": [
-    "mire_hag",
+    "mire_ogre",
     "goblin_scrapper",
     "goblin_scrapper"
    ],
    "coins": 0,
    "scaled": true,
-   "blurb": "She has bought the goblins with promises. Break her ward first."
+   "blurb": "It has bullied the goblins into following it. Knock them down, then the ogre."
   },
   {
    "id": "wk_wyrmling",
@@ -127,18 +127,18 @@
    "blurb": "Two of them now. Whatever they're looking for, they haven't found it."
   },
   {
-   "id": "wk_mirewitch",
-   "n": "The Mire Witch",
+   "id": "wk_bogking",
+   "n": "The Bog King",
    "where": "river",
    "lvl": 3,
    "foes": [
-    "mire_hag",
+    "mire_ogre",
     "bog_wisp",
     "moss_toad"
    ],
    "coins": 0,
    "scaled": true,
-   "blurb": "The marsh has a queen, and she wants the river back."
+   "blurb": "The marsh has a king, and he wants the river back."
   },
   {
    "id": "wk_crows",
@@ -185,18 +185,18 @@
    "blurb": "The shortest days, and the things that come out in them."
   },
   {
-   "id": "mo_frostwidow",
-   "n": "The Frost Widow",
+   "id": "mo_frozentarn",
+   "n": "The Frozen Tarn",
    "where": "tarn",
    "lvl": 3,
    "foes": [
-    "mire_hag",
+    "mire_ogre",
     "barrow_wight",
     "bog_wisp"
    ],
    "coins": 0,
    "scaled": true,
-   "blurb": "A woman in white walks the frozen tarn, and the ice listens to her."
+   "blurb": "Something heavy walks the ice at night, and the ice is cracking."
   },
   {
    "id": "mo_thawwurm",
@@ -213,18 +213,18 @@
    "blurb": "Something woke when the river ice broke."
   },
   {
-   "id": "mo_greenman",
-   "n": "The Green Man's Bargain",
+   "id": "mo_poachers",
+   "n": "The Poachers' Camp",
    "where": "woods",
    "lvl": 3,
    "foes": [
     "red_stag",
     "bramble_wolf",
-    "mire_hag"
+    "mire_ogre"
    ],
    "coins": 0,
    "scaled": true,
-   "blurb": "The woods offer a deal. Refusing it means a fight."
+   "blurb": "Poachers have moved into the woods, with a mad stag and a hired ogre to keep folk out."
   },
   {
    "id": "mo_midnight",
@@ -303,7 +303,7 @@
    "where": "town",
    "lvl": 3,
    "foes": [
-    "mire_hag",
+    "mire_ogre",
     "barrow_wight",
     "grave_crows"
    ],

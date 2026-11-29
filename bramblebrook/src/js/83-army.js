@@ -136,7 +136,7 @@ function armyGainText(b, to, from) {
   }
   if (b.kind === 'forge') return `: every stat +${b.pct * to}% (if it's your best forge)`;
   if (b.kind === 'granary') return `: ${fmtN(b.perHour[to - 1])} coins an hour`;
-  if (b.kind === 'shrine') return `: +${to} courage and raids (if it's your best shrine)`;
+  if (b.kind === 'shrine') return `: +${to} courage and raids (if it's your best one)`;
   return '';
 }
 // what a building gives at a tier, in a line
@@ -250,7 +250,7 @@ function viewArmy() {
   const parts = [`buildings ${fmtN(c.fromBuildings)}`, `crews ${fmtN(c.fromCrews)}`].concat(c.forge ? [`forge +${c.forge}%`] : []);
   const power = `<div class="card army-power"><div class="row between"><h2>Power</h2><b class="army-big num">${fmtN(c.power)}</b></div>
     <div class="army-stats">${tiles}</div>
-    <p class="sub">From ${parts.join(' · ')}. In wars your raids hit ×${armyMult(c.pow.atk).toFixed(1)} as hard and bosses take ×${armyBossMult(c.pow.atk).toFixed(1)}${c.shrine ? `; your shrine adds ${c.shrine} courage and ${plural(c.shrine, "raid")}` : ''}.</p></div>`;
+    <p class="sub">From ${parts.join(' · ')}. In wars your raids hit ×${armyMult(c.pow.atk).toFixed(1)} as hard and bosses take ×${armyBossMult(c.pow.atk).toFixed(1)}${c.shrine ? `; your war drums add ${c.shrine} courage and ${plural(c.shrine, "raid")}` : ''}.</p></div>`;
   const P = trainPlan();
   const a = state.army;
   const mess = `<div class="card army-mess"><div class="row between"><h2>The mess</h2><span class="chip plain">🍞 ${fmtN(a.rations || 0)} rations</span></div>

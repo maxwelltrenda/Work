@@ -23,7 +23,7 @@
     { "n": "Bonepeak", "c": 85000000 }, { "n": "Gallows Crag", "c": 100000000 }, { "n": "The Howling Stair", "c": 120000000 }, { "n": "Frostgrave", "c": 140000000 }, { "n": "Raven's Perch", "c": 165000000 },
     { "n": "Wraith Hollow", "c": 190000000 }, { "n": "The Broken Crown", "c": 220000000 }, { "n": "Skyhold Ruins", "c": 250000000 }, { "n": "Stormcaller's Rest", "c": 290000000 }, { "n": "Gravewind Spire", "c": 330000000 },
     { "n": "Bloodfield", "c": 380000000 }, { "n": "The Crimson Gate", "c": 430000000 }, { "n": "Scarlet Mire", "c": 490000000 }, { "n": "Moonfall Crater", "c": 550000000 }, { "n": "The Red Woods", "c": 620000000 },
-    { "n": "Hunter's Altar", "c": 700000000 }, { "n": "Cradle of Night", "c": 790000000 }, { "n": "The Thornthrone", "c": 890000000 }, { "n": "Vigil of the Red Moon", "c": 1000000000 }, { "n": "The Moon's Throne", "c": 1200000000 }
+    { "n": "Hunter's Rest", "c": 700000000 }, { "n": "Cradle of Night", "c": 790000000 }, { "n": "The Thornthrone", "c": 890000000 }, { "n": "Vigil of the Red Moon", "c": 1000000000 }, { "n": "The Moon's Throne", "c": 1200000000 }
   ],
   "perRegion": 10,
   "tiers": {
@@ -60,19 +60,19 @@
     { "id": "lantern", "i": "🕯️", "kind": "war", "split": { "watch": 1 }, "blurb": "Lamplighters who see who comes in the dark.",
       "n": ["Lantern Post", "Lantern Watch", "Beacon Tower", "Vigil House", "Ever-Burning Keep", "The Sleepless Light"] },
     { "id": "magetower", "i": "🔮", "kind": "war", "split": { "atk": 0.6, "watch": 0.4 }, "blurb": "Battle-mages: fire for the enemy, wards against their eyes.",
-      "n": ["Hedge Witch's Hut", "Mage Tower", "Arcane Spire", "Sorcerer's Sanctum", "Tower of Stars", "The Moonfire Spire"] },
+      "n": ["Apprentice's Tower", "Mage Tower", "Arcane Spire", "Battlemage Hall", "Tower of Stars", "The Moonfire Spire"] },
     { "id": "kennels", "i": "🐺", "kind": "war", "split": { "atk": 0.5, "def": 0.5 }, "blurb": "War hounds: as good at the gate as on the hunt.",
       "n": ["Dog Pens", "Kennels", "Wolf Run", "Warg Den", "Direwolf Lodge", "The Pack of Night"] },
-    { "id": "hollow", "i": "🕸️", "kind": "war", "split": { "spy": 0.4, "watch": 0.6 }, "blurb": "Witches who weave secrets in and keep them from getting out.",
-      "n": ["Spider Hollow", "Witch's Hollow", "Hexwood", "Shadow Weald", "The Weaving Dark", "The Veil"] },
+    { "id": "hollow", "i": "📜", "kind": "war", "split": { "spy": 0.4, "watch": 0.6 }, "blurb": "Clerks and codebreakers who keep your secrets in and read everyone else's.",
+      "n": ["Cipher Hut", "Cipher House", "Code Tower", "Hall of Secrets", "The Silent Archive", "The Black Ledger"] },
     { "id": "stone", "i": "🗿", "kind": "war", "split": { "atk": 0.25, "def": 0.25, "spy": 0.25, "watch": 0.25 }, "blurb": "Old stones that lend a little strength to everything.",
       "n": ["Waystone", "Standing Stone", "Stone Circle", "Rune Henge", "Moonstone Ring", "The Heartstone"] },
     { "id": "forge", "i": "⚒️", "kind": "forge", "pct": 5, "blurb": "Arms the whole army: every stat goes up. Only your best forge counts.",
       "n": ["Smithy", "War Forge", "Iron Foundry", "Runesmithy", "Dragonfire Forge", "The Blood Forge"] },
     { "id": "granary", "i": "🌾", "kind": "granary", "perHour": [20, 120, 800, 5000, 30000, 180000], "hours": 12, "max": 3, "blurb": "Grain for the army and coins for you. Up to three granaries pay out, holding 12 hours each.",
       "n": ["Grain Shed", "Granary", "Storehouse", "Great Barn", "Tithe Hall", "The Golden Store"] },
-    { "id": "shrine", "i": "🌕", "kind": "shrine", "blurb": "Each tier adds 1 to your most courage and most raids. Only your best shrine counts.",
-      "n": ["Moon Altar", "Blood Moon Shrine", "Red Chapel", "Temple of the Hunt", "Moonwell Temple", "The Crimson Sanctum"] }
+    { "id": "shrine", "i": "🥁", "kind": "shrine", "blurb": "Drums and banners that keep spirits high. Each tier adds 1 to your most courage and most raids. Only your best one counts.",
+      "n": ["Signal Fire", "War Drums", "Horn Tower", "Banner Hall", "Hall of Heroes", "The Undying Banner"] }
   ],
   "combat": {
     "dmgScale": 250,

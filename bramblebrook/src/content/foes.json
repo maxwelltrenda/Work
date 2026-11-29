@@ -70,8 +70,8 @@
    "blurb": "Rusty blade, dented pot for a helmet, very high opinion of itself."
   },
   "goblin_hexer": {
-   "s": "Hexer",
-   "n": "Goblin Hexer",
+   "s": "Tinker",
+   "n": "Goblin Tinker",
    "i": "🧙",
    "row": "back",
    "hp": 10,
@@ -87,7 +87,7 @@
     "wis": 2
    },
    "xp": 80,
-   "blurb": "Throws hexes from the back and wraps its friends in a sickly green ward."
+   "blurb": "Throws fire-pots from the back and props up its friends with scrap-metal shields."
   },
   "mine_spider": {
    "s": "Spider",
@@ -218,26 +218,6 @@
    "xp": 90,
    "blurb": "A cloud of black wings that pecks at whoever is weakest."
   },
-  "mire_hag": {
-   "s": "Hag",
-   "n": "Mire Hag",
-   "i": "🧙‍♀️",
-   "row": "back",
-   "hp": 26,
-   "ac": 13,
-   "hit": 6,
-   "dice": "2d6",
-   "dmg": 1,
-   "reach": "any",
-   "spell": true,
-   "wards": true,
-   "saves": {
-    "dex": 1,
-    "wis": 4
-   },
-   "xp": 220,
-   "blurb": "Bog-water in her veins and spite in her spells. Wards her friends in reeking mist."
-  },
   "red_stag": {
    "s": "Stag",
    "n": "Moon-Mad Stag",
@@ -312,6 +292,23 @@
    },
    "xp": 1200,
    "blurb": "Wherever the moon goes red, it walks ahead. Its ward must be broken before it can be hurt."
+  },
+  "mire_ogre": {
+   "s": "Ogre",
+   "n": "Mire Ogre",
+   "i": "🧌",
+   "row": "front",
+   "hp": 38,
+   "ac": 13,
+   "hit": 6,
+   "dice": "2d6",
+   "dmg": 2,
+   "saves": {
+    "dex": 0,
+    "wis": 1
+   },
+   "xp": 220,
+   "blurb": "Bog-water in its veins and a club made from a drowned oak."
   }
  },
  "fights": [
@@ -350,7 +347,7 @@
     "goblin_hexer"
    ],
    "coins": 120,
-   "blurb": "Goblins have pitched tents by the stream. Their hexer hangs back and wards the others."
+   "blurb": "Goblins have pitched tents by the stream. Their tinker hangs back and shields the others."
   },
   {
    "id": "spider_shaft",

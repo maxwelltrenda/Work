@@ -74,8 +74,8 @@ function bossCardHTML() {
   const last = r && d ? `<p class="sub">${r.status === 'won' ? `The village beat ${esc(d.n)}!` : `${esc(d.n)} got away.`}</p>` : '';
   const ladder = bossLadder(), beaten = ladder.filter(x => x.beaten).length, topOpen = Math.max(1, ...ladder.filter(x => x.state === 'open').map(x => tierOf(x.d)));
   const progress = `<p class="sub">${beaten} of ${ladder.length} bosses beaten · tier ${topOpen} of 10 open.</p>`;
-  const intro = canSummon() ? 'Summon a boss and the whole village fights it together over a few days. Everyone who joins in shares the reward.'
-    : 'No boss right now. When an elder, captain or warden summons one, the whole village fights it together over a few days, and everyone who joins in shares the reward.';
+  const intro = canSummon() ? 'Challenge a boss and the whole village fights it together over a few days. Everyone who joins in shares the reward.'
+    : 'No boss right now. When an elder, captain or warden challenges one, the whole village fights it together over a few days, and everyone who joins in shares the reward.';
   return `${reward}<div class="label">Village bosses</div><div class="card"><p class="sub">${intro} Ten tiers, lowest to highest: beat every boss in a tier to open the next. Each tier drops its own set of battle gear.</p>${progress}${last}</div>
     ${bossTiersHTML(ladder, canSummon())}`;
 }
@@ -100,7 +100,7 @@ function bossTiersHTML(ladder, elder) {
       return `<div class="card tier locked">${head}<p class="sub">🔒 Beat every boss in tier ${t - 1} to open it.${above ? ` ${plural(above, 'more tier')} above.` : ''}</p></div>`;
     }
     return `<div class="card tier">${head}</div>${list.map(({ d: b, beaten }) => `<div class="card boss-pick">${bossArtHTML(b)}<div><b>${esc(b.n)}${beaten ? ' <span class="chip plain">Beaten ✓</span>' : ''}</b><p class="sub">${esc(b.blurb)}</p>
-      ${bossFactsHTML(b)}${elder ? `<button class="btn small${beaten ? ' ghost' : ''}" data-act="raid-start" data-id="${esc(b.id)}">${beaten ? 'Summon again' : 'Summon'}</button>` : ''}</div></div>`).join('')}`;
+      ${bossFactsHTML(b)}${elder ? `<button class="btn small${beaten ? ' ghost' : ''}" data-act="raid-start" data-id="${esc(b.id)}">${beaten ? 'Challenge again' : 'Challenge'}</button>` : ''}</div></div>`).join('')}`;
   }).join('');
 }
 /* A tier is open once every boss in the tier below has been beaten; tier 1 always is. */

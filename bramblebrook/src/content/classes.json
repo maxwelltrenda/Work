@@ -41,7 +41,7 @@
     },
     {
       "id": "cleric", "n": "Cleric", "icon": "✨", "role": "back",
-      "blurb": "Heals the party and burns away curses. The friend everyone wants on a hard adventure.",
+      "blurb": "Heals the party and keeps them on their feet. The friend everyone wants on a hard adventure.",
       "primary": "wis", "hitDie": 8, "armor": 16, "armorName": "scale mail and shield",
       "scores": { "str": 14, "dex": 10, "con": 14, "int": 10, "wis": 16, "cha": 12 },
       "weapon": { "n": "Mace", "dice": "1d6", "stat": "str", "reach": "melee" },
