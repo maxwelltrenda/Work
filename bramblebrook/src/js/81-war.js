@@ -71,9 +71,10 @@ async function warScout(id) {
   const x = await warCall('war_scout', { p_target: id });
   if (!x || !x.scout) return;
   const s = x.scout;
+  if (s.failed) { play('thud'); toast(`${s.name} caught your scouts (${s.odds}% odds). Build Spying (rookeries, hollows) to get through more often.`, '', 4500); return; }
   play('tick');
   openSheet(`<h2>Scouted: ${esc(s.name)}</h2>
-    <p class="sub">${esc(clsLabel(s.cls))} · level ${s.lvl}</p>
+    <p class="sub">${esc(clsLabel(s.cls))} · level ${s.lvl}${s.power ? ` · army ${esc(s.power)}` : ''} · your scouts had ${s.odds}% odds</p>
     <div class="stats"><div class="stat"><b>${fmtN(s.attack)}</b><span>your attack (+25% from scouting)</span></div><div class="stat"><b>${fmtN(s.defence)}</b><span>their defence</span></div>
       <div class="stat"><b>${s.chance}%</b><span>your chance to win the next raid on them</span></div></div>
     ${s.gear && s.gear.length ? `<div class="label">Wearing</div><div class="row">${s.gear.filter(id => I.items[id]).map(id => `<span class="chip plain">${pic(id, 20)} ${esc(itemName(id))}</span>`).join('')}</div>` : '<p class="sub">No battle gear on.</p>'}
@@ -137,6 +138,7 @@ function warEnergyHTML(W) {
       <div><small>Raids</small><b>${Math.floor(r)}/${E.raids_max}</b><span id="war-next-raids">${warNext('raids')}</span></div>
       <div><small>Scouts</small><b>${Math.floor(sc)}/${E.scouts_max}</b><span id="war-next-scouts">${warNext('scouts')}</span></div>
       <div><small>Blood Apples</small><b>🍎 ${ap}</b><span>${fmtN(W.purse.spoils)} War Spoils</span></div></div>
+    ${W.army ? `<p class="sub">Your army: ⚔️ ${fmtN(W.army.atk)} attack · 🛡️ ${fmtN(W.army.def)} defence · 🦉 ${fmtN(W.army.spy)} spying. Raids hit ×${(+W.army.mult).toFixed(1)} as hard. <button class="linkish" data-act="go" data-tab="town" data-sub="army">Build it up</button></p>` : ''}
     ${me ? `<p class="sub">Your war so far: ${plural(me.raids, 'raid')}, ${plural(me.wins, 'win')}, ${fmtN(me.points)} points, ${fmtN(me.coins)} coins.</p>` : ''}</div>`;
 }
 function warRosterHTML(Wr) {
@@ -145,12 +147,12 @@ function warRosterHTML(Wr) {
   const rows = (Wr.roster || []).map(f => {
     const cd = left(f);
     return `<div class="war-foe"><span class="war-foe-ic">${(f.cls && I.cls[f.cls] && I.cls[f.cls].icon) || '🛡️'}</span>
-      <div class="war-foe-txt"><b>${esc(f.name)}</b><small>Level ${f.lvl} ${esc(f.cls && I.cls[f.cls] ? I.cls[f.cls].n.toLowerCase() : '')}${f.scouted ? ' · <span class="war-scouted">scouted +25%</span>' : ''}${f.mine ? ` · you raided ${f.mine}×` : ''}</small></div>
+      <div class="war-foe-txt"><b>${esc(f.name)}</b><small>Level ${f.lvl} ${esc(f.cls && I.cls[f.cls] ? I.cls[f.cls].n.toLowerCase() : '')}${f.power ? ` · army ${esc(f.power)}` : ''}${f.scouted ? ' · <span class="war-scouted">scouted +25%</span>' : ''}${f.mine ? ` · you raided ${f.mine}×` : ''}</small></div>
       <div class="war-foe-btns"><button class="btn small ghost" data-act="war-scout" data-id="${esc(f.id)}" ${wv.busy ? 'disabled' : ''}>Scout</button>
         <button class="btn small" data-act="war-raid" data-id="${esc(f.id)}" ${cd > 0 || wv.busy ? 'disabled' : ''} data-cd="${cd}">${cd > 0 ? mmss(cd * 1000) : 'Raid'}</button></div></div>`;
   }).join('');
   return `<div class="card"><h2>Raid the other side</h2>
-    <p class="sub">Scout someone first to see their class and gear: your next raid on them hits 25% harder. You can raid the same person again after 5 minutes.</p>
+    <p class="sub">Your Attack against their Defence decides each raid. Scout someone first to see their numbers: your next raid on them hits 25% harder. Scouts get through on your Spying against their Watch. You can raid the same person again after 5 minutes.</p>
     ${rows || '<p class="sub">Nobody is on the other side right now.</p>'}</div>`;
 }
 function warLogHTML(Wr) {

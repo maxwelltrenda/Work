@@ -504,6 +504,17 @@ function handle(act, el, e) {
     case 'gear-off': if (!gearOff(el.dataset.slot || (I.items[id] && I.items[id].slot))) return false; if (sheetOpen()) closeSheet(); break;
     case 'gear-enchant': if (!enchantGear(id)) return false; if (sheetOpen()) itemSheet(id); break;
     case 'gear-pick': gearSheet(el.dataset.slot); return false;
+    case 'army-spot': armySpotSheet(+el.dataset.l); return false;
+    case 'army-down-ask': armyDownAsk(+el.dataset.l); return false;
+    case 'army-mess': armyMessSheet(); return false;
+    case 'army-land': if (!armyBuyLand()) return false; break;
+    case 'army-build': if (!armyBuild(+el.dataset.l, el.dataset.b)) return false; if (sheetOpen()) armySpotSheet(+el.dataset.l); break;
+    case 'army-up': if (!armyUpgrade(+el.dataset.l)) return false; if (sheetOpen()) armySpotSheet(+el.dataset.l); break;
+    case 'army-down': if (!armyDemolish(+el.dataset.l)) return false; if (sheetOpen()) closeSheet(); break;
+    case 'army-train': if (!armyTrain(el.dataset.l == null || el.dataset.l === '' ? null : +el.dataset.l)) return false; if (sheetOpen() && el.dataset.l != null && el.dataset.l !== '') armySpotSheet(+el.dataset.l); break;
+    case 'army-feed': if (!armyFeed(id, el.dataset.n)) return false; if (sheetOpen()) armyMessSheet(); break;
+    case 'army-feed-crops': if (!armyFeedCrops()) return false; if (sheetOpen()) armyMessSheet(); break;
+    case 'army-grain': if (!armyCollect()) return false; break;
     case 'use-net': if (!useNet(id)) return false; if (sheetOpen()) closeSheet(); break;
     case 'stair-light': if (!lightLantern()) return false; break;
     case 'hire-hand': hireHand(el.dataset); return false;

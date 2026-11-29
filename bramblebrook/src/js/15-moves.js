@@ -13,7 +13,8 @@ const FARM_ACTS = new Set(['seed', 'plot', 'harvest-all', 'sow-all', 'tonic', 'i
   'buy', 'buy-plot', 'buy-barn', 'orchard-buy', 'bunk-buy', 'bed-buy', 'use-net', 'gear-on', 'gear-off', 'gear-enchant', 'stair-light', 'saffi-buy', 'saffi-sell', 'chore', 'chore-bonus', 'deliver', 'chat', 'gift-pick', 'heart',
   'letter', 'letter-gift', 'story', 'class-choose', 'fight', 'fight-pal', 'fight-go', 'perk', 'perk-reset', 'bench-queue',
   'bench-collect', 'bench-cancel', 'bench-buy', 'net-set', 'net-collect', 'cask-fill', 'cask-bottle', 'cask-buy', 'ex-sell',
-  'pet-adopt', 'pet-feed', 'pet-collect', 'fest-deliver', 'fest-buy', 'login-claim', 'take-overflow']);
+  'pet-adopt', 'pet-feed', 'pet-collect', 'fest-deliver', 'fest-buy', 'login-claim', 'take-overflow',
+  'army-land', 'army-build', 'army-up', 'army-down', 'army-train', 'army-feed', 'army-feed-crops', 'army-grain']);
 
 const mv = { on: false, log: [], replaying: 0, user: '', seq: 0 };   // on: recording (signed in online, as user); replaying: inside a replay
 function recordMove(n, a) {

@@ -9,7 +9,7 @@ const story = read('story.json') || { chapters: ids.map((id, i) => ({ id, n: 'Ch
   pages: [1,2,3,4,5,6,7,8].map(n => ({ n, title: 'Page ' + n, text: 'Stub page text ' + n })), letters: [{ id: 'l1', from: 'hazel', subject: 'Welcome', body: 'Hi {name}', when: { day: 1 }, give: { coins: 20 } }] };
 const adventures = read('adventures.json') || { adventures: [{ id: 'fair_night', n: 'Stub adventure', where: 'town', blurb: 'A stub', req: {}, start: 'a', nodes: { a: { who: 'pip', say: 'Hi!', ch: [{ t: 'Win', go: 'w' }, { t: 'Roll', go: 'w', roll: { skill: 'foraging', base: .5, per: .02 }, fail: 'l' }, { t: 'Pay', go: 'w', cost: { stamina: 2 } }] }, w: { say: 'You win', end: 'win', give: { coins: 50 } }, l: { say: 'You lose', end: 'lose' } } }],
   encounters: [{ id: 'e1', where: ['meadow', 'mine'], weight: 10, start: 'a', nodes: { a: { say: 'A hen!', ch: [{ t: 'Catch it', go: 'w' }] }, w: { say: 'Got it', end: 'win', give: { items: { egg: 1 } } } } }] };
-const content = { core: read('core.json'), story, people: read('people.json'), adventures, art: read('art.json'), tours: read('tours.json'), bestiary: read('bestiary.json'), delves: read('delves.json'), companions: read('companions.json') };
+const content = { core: read('core.json'), story, people: read('people.json'), adventures, art: read('art.json'), tours: read('tours.json'), bestiary: read('bestiary.json'), delves: read('delves.json'), companions: read('companions.json'), army: read('army.json') };
 fs.mkdirSync(OUT, { recursive: true });
 fs.writeFileSync(path.join(OUT, 'content.json'), JSON.stringify(content));
 const css = fs.readFileSync(path.join(SRC, 'src/style.css'), 'utf8');

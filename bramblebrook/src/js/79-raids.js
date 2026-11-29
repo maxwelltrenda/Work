@@ -50,7 +50,8 @@ const runesFor = (d, won) => (won ? 2 : 1) * tierOf(d);
 function myHits() {
   const R = vil.raid || {}, f = R.fighter || {}, lv = Math.max(1, f.lvl || 1), base = 25 + 3 * (lv - 1), hands = +R.bonus || 0;
   const cls = f.cls || '', mightCls = MIGHT_CLASSES.includes(cls), magicCls = MAGIC_CLASSES.includes(cls);
-  const one = (k, matched) => Math.min(500, Math.round(base * (matched ? 1.5 : 1) * (1 + hands + gearRaid(k) / 100)));
+  const am = state.army ? armyBossMult(armyCalc().pow.atk) : 1;
+  const one = (k, matched) => Math.min(500, Math.round(base * (matched ? 1.5 : 1) * (1 + hands + gearRaid(k) / 100) * am));
   return { might: one('might', mightCls), magic: one('magic', magicCls) };
 }
 
@@ -145,14 +146,14 @@ function drawRaid() {
       ${raidUI.offer && c < 1 ? `<div class="raid-offer"><p>Out of courage. One more in ${mmss((1 - (c % 1)) * R.courage_secs * 1000)}, or eat a Blood Apple to fill it now (you have ${warApples()}).</p>
         <div class="row"><button class="btn small sun" data-raid="apple" ${raidUI.busy ? 'disabled' : ''}>🍎 Eat a Blood Apple</button><button class="btn small ghost" data-raid="no-apple">Not now</button></div></div>` : ''}
       <p class="sub raid-hint">${cls ? `You're a ${esc(cls.n)}: you hit ${MIGHT_CLASSES.includes(cls.id) ? 'Might' : 'Magic'} hardest.` : 'Pick a class on your character sheet to hit one bar harder.'} Courage refills fully every hour.
-        ${gearWorn().length ? `Your gear adds ⚔️ +${gearRaid('might')}% · ✨ +${gearRaid('magic')}%. ` : ''}Each attack pays ${fmtShort(d.coin_per_action * rewardScale())} coins, and +${fmtShort(d.victory_bonus * rewardScale())} each if the village wins.${R.mine && R.mine.actions ? ` You've attacked ${plural(R.mine.actions, 'time')}.` : ''}</p>`
+        ${gearWorn().length ? `Your gear adds ⚔️ +${gearRaid('might')}% · ✨ +${gearRaid('magic')}%. ` : ''}${state.army && armyCalc().pow.atk ? `Your army adds ×${armyBossMult(armyCalc().pow.atk).toFixed(2)}. ` : ''}Each attack pays ${fmtShort(d.coin_per_action * rewardScale())} coins, and +${fmtShort(d.victory_bonus * rewardScale())} each if the village wins.${R.mine && R.mine.actions ? ` You've attacked ${plural(R.mine.actions, 'time')}.` : ''}</p>`
     : r.status === 'won' ? `<p class="raid-text">The village did it. ${esc(d.n)} is beaten, and everyone who fought gets a share.</p>${R.reward ? '<button class="btn sun big" data-raid="claim">Collect your share</button>' : ''}`
     : `<p class="raid-text">Time ran out and ${esc(d.n)} slipped away. Everyone who fought still gets half a share.</p>${R.reward ? '<button class="btn sun big" data-raid="claim">Collect your share</button>' : ''}`;
   const html = `<div class="raid-top"><button class="raid-back" data-raid="close" aria-label="Back to the village">‹</button>
       <div class="raid-title"><small>Tier ${tierOf(d)} · ${esc(tierInfo(tierOf(d)).n)}</small><b>${esc(d.n)}</b></div><div class="raid-ends">${ends}</div></div>
     <div class="raid-phases">${d.phases.map((p, i) => `<i class="${r.status === 'won' || i < r.phase ? 'done' : i === r.phase ? 'now' : ''}"></i>`).join('')}</div>
     <div class="raid-stage${fl ? ' hit' : ''}">${bossArtHTML(d, 'big')}<span class="raid-banner">${esc(banner)}</span>
-      ${fl ? `<span class="raid-float${fl.strong ? ' strong' : ''}">−${fmtShort(fl.dmg)}${fl.strong ? ' strong!' : ''}${fl.bonus ? `<small> farmhands &amp; gear +${fl.bonus}%</small>` : ''}</span>` : ''}</div>
+      ${fl ? `<span class="raid-float${fl.strong ? ' strong' : ''}">−${fmtShort(fl.dmg)}${fl.strong ? ' strong!' : ''}${fl.bonus ? `<small> farmhands, gear &amp; army +${fl.bonus}%</small>` : ''}</span>` : ''}</div>
     <div class="raid-body">
       <div class="raid-row"><b>Boss beaten</b><span>${pctText(n.total)}</span></div><div class="raid-bar gold"><i style="--p:${n.total.toFixed(3)}"></i></div>
       ${active ? `<p class="raid-text">${esc(n.ph.text)}</p>` : ''}

@@ -490,6 +490,23 @@
       const best = I.trees.filter(t => lvl('farming') >= t.lvl).sort((a, b) => b.cost - a.cost)[0];
       if (i >= 0 && best && state.coins >= best.cost + R + 200) { tap('plant-tree', { i, id: best.id }, TIME.buy); did = true; log('planted', best.id); }
     }
+    // the army: claim, build, push into new lands, upgrade, feed spare wheat and train crews with spare coins
+    if (typeof armyBuyLand === 'function' && featureOn('town:army') && CFG.army !== false) {
+      if (!state.army) { if (tap('army-land', {}, TIME.buy)) { did = true; log('army: claimed land'); } }
+      const kinds = ['barracks', 'palisade', 'granary', 'barracks', 'forge', 'rookery', 'lantern', 'shrine', 'kennels', 'magetower', 'hollow', 'stone'];
+      armyLands().forEach((sp, i) => {
+        if (!sp && state.coins >= AC().tiers.cost[0] * 2 + R && !costProblems(buildCost(1)).length && tap('army-build', { l: i, b: kinds[i % kinds.length] }, TIME.buy)) { did = true; log('army: built', kinds[i % kinds.length]); }
+      });
+      const nx = armyNextLand();
+      if (nx && armyLands().every(Boolean) && armyPower() >= nx.power && state.coins >= nx.cost * 2 + R && tap('army-land', {}, TIME.buy)) { did = true; log('army: land', nx.n); }
+      armyLands().forEach((sp, i) => {
+        if (sp && sp.t < armyTierCap() && !costProblems(buildCost(sp.t + 1)).length && state.coins >= AC().tiers.cost[sp.t] * 2 + R && tap('army-up', { l: i }, TIME.buy)) { did = true; log('army: upgraded', sp.b, sp.t); }
+      });
+      const ac = armyCalc();
+      if (ac.perHour && armyGrainNow() >= ac.perHour && tap('army-grain', {}, TIME.tap)) did = true;
+      if (have('wheat') > 40 && tap('army-feed', { id: 'wheat', n: have('wheat') - 30 }, TIME.tap)) did = true;
+      if (ac.room > ac.men && trainPlan().n && state.coins >= trainPlan().coins + R && tap('army-train', {}, TIME.tap)) { did = true; log('army: trained'); }
+    }
     return did;
   }
 

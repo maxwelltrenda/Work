@@ -595,6 +595,7 @@ function farmValue(s = state) {
     const st = C.core.stair;
     if (st) for (let n = 1; n <= (s.stair || 0); n++) v += Math.round(st.cost * Math.pow(st.grow, n - 1));
     if (C.core.bed) for (let n = 1; n <= (s.bed || 0); n++) v += (C.core.bed.levels[n] || {}).cost || 0;
+    if (C.army) v += armyValue(s);
     return v;
   } finally { state = keep; }
 }

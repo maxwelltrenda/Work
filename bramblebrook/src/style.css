@@ -861,3 +861,31 @@ h1, h2, h3, .brand b, .btn.big, .story b, .packet .band, .plot-empty, .pen-head 
 .war-last.won { border-color: var(--sun); }
 .war-last.lost { border-color: var(--accent); }
 .raid-offer { margin-top: 10px; padding: 10px 12px; border-radius: var(--r-sm); border: 1px solid var(--sun); background: var(--sun-soft); display: grid; gap: 8px; }
+
+/* ---------- your army (83-army.js) ---------- */
+.army-power .army-big { font-family: var(--display); font-size: 34px; line-height: 1; color: var(--sun); }
+.army-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.army-stat { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 7px 4px; display: grid; justify-items: center; gap: 1px; text-align: center; min-width: 0; }
+.army-stat span { font-size: 18px; line-height: 1.1; }
+.army-stat b { font-size: 15px; }
+.army-stat small { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
+.army-list { display: grid; gap: 6px; margin-bottom: 4px; }
+.army-land { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 12px; padding: 8px 10px; cursor: pointer; font: inherit; }
+.army-land.empty { border-style: dashed; background: transparent; }
+.army-land.empty .al-ic { color: var(--sun); font-weight: 700; }
+.army-land.next { cursor: default; background: linear-gradient(180deg, var(--surface-2), var(--surface)); }
+.al-ic { width: 38px; height: 38px; display: grid; place-items: center; font-size: 22px; border-radius: 10px; background: radial-gradient(circle at 50% 35%, var(--medal-a), var(--medal-b)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sun) 35%, transparent); }
+.al-body { display: grid; gap: 1px; min-width: 0; }
+.al-body small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.al-body b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.al-body i { font-style: normal; font-size: 12px; color: var(--muted); }
+.al-pips { display: flex; gap: 3px; margin-top: 2px; }
+.al-pips i { width: 9px; height: 4px; border-radius: 2px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+.al-pips i.on { background: var(--sun); box-shadow: none; }
+.al-pips i.locked { opacity: .35; }
+.al-stat { display: grid; justify-items: end; gap: 1px; font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.al-stat small { font-weight: 400; font-size: 11px; color: var(--muted); max-width: 120px; white-space: normal; text-align: right; }
+.army-blurb { margin: -2px 0 2px; }
+.army-crew, .army-up { display: grid; gap: 6px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+.army-crew .btn, .army-up .btn { justify-self: start; }
+.army-up small, .army-crew small { font-size: 12px; }

@@ -1,0 +1,87 @@
+{
+  "note": "Your army: lands bought in order, one building on each, upgraded through six tiers and manned by crews. Stats feed village wars and bosses on the server (supabase/army.sql reads state.army.pow). Costs follow Kingdoms at War's land curve: the first lands nearly free, then steep.",
+  "stats": [
+    { "id": "atk", "n": "Attack", "i": "⚔️", "use": "how hard your raids land and how often they win" },
+    { "id": "def", "n": "Defence", "i": "🛡️", "use": "how well you hold when other villages raid you" },
+    { "id": "spy", "n": "Spying", "i": "🦉", "use": "how often your scouts get through" },
+    { "id": "watch", "n": "Watch", "i": "🕯️", "use": "how often you catch scouts sent at you" }
+  ],
+  "regions": [
+    { "id": "marches", "n": "The Bramble Marches", "blurb": "Hedge-country past the last farm. Thieves' roads and old barrows.", "power": 0 },
+    { "id": "fells", "n": "The Ashen Fells", "blurb": "Burnt hills where nothing grows back right.", "power": 1500 },
+    { "id": "weald", "n": "The Drowned Weald", "blurb": "A forest that sank into the marsh, bells and all.", "power": 12000 },
+    { "id": "heights", "n": "The Gravewind Heights", "blurb": "Crags where the wind carries voices that aren't there.", "power": 60000 },
+    { "id": "reach", "n": "The Red Moon Reach", "blurb": "Where the Blood Moon hangs lowest. Nobody holds it for long.", "power": 250000 }
+  ],
+  "lands": [
+    { "n": "Hob's Croft", "c": 0 }, { "n": "Thistle Knoll", "c": 250 }, { "n": "Mill Hollow", "c": 600 }, { "n": "Crowfoot Rise", "c": 1500 }, { "n": "Old Toll Bridge", "c": 4000 },
+    { "n": "Brackenfield", "c": 10000 }, { "n": "Hangman's Copse", "c": 20000 }, { "n": "Wolfsbane Dell", "c": 40000 }, { "n": "The Sunken Barrow", "c": 75000 }, { "n": "Marchwarden's Hold", "c": 125000 },
+    { "n": "Cinder Gap", "c": 200000 }, { "n": "Greyscar Ridge", "c": 300000 }, { "n": "Emberfall", "c": 450000 }, { "n": "The Burnt Chapel", "c": 700000 }, { "n": "Soot Hollow", "c": 1000000 },
+    { "n": "Charwood", "c": 1500000 }, { "n": "Ashwater Tarn", "c": 2200000 }, { "n": "Blackthorn Pass", "c": 3000000 }, { "n": "The Smoking Cairn", "c": 4000000 }, { "n": "Fellwatch Keep", "c": 5500000 },
+    { "n": "Mirefen", "c": 7500000 }, { "n": "Weepwillow", "c": 10000000 }, { "n": "The Sunken Abbey", "c": 13000000 }, { "n": "Leechwater", "c": 17000000 }, { "n": "Bog Lantern", "c": 22000000 },
+    { "n": "Rotroot", "c": 28000000 }, { "n": "Drownbell Ford", "c": 35000000 }, { "n": "The Grey Shallows", "c": 45000000 }, { "n": "Hagmoor", "c": 55000000 }, { "n": "Weald's Heart", "c": 70000000 },
+    { "n": "Bonepeak", "c": 85000000 }, { "n": "Gallows Crag", "c": 100000000 }, { "n": "The Howling Stair", "c": 120000000 }, { "n": "Frostgrave", "c": 140000000 }, { "n": "Raven's Perch", "c": 165000000 },
+    { "n": "Wraith Hollow", "c": 190000000 }, { "n": "The Broken Crown", "c": 220000000 }, { "n": "Skyhold Ruins", "c": 250000000 }, { "n": "Stormcaller's Rest", "c": 290000000 }, { "n": "Gravewind Spire", "c": 330000000 },
+    { "n": "Bloodfield", "c": 380000000 }, { "n": "The Crimson Gate", "c": 430000000 }, { "n": "Scarlet Mire", "c": 490000000 }, { "n": "Moonfall Crater", "c": 550000000 }, { "n": "The Red Woods", "c": 620000000 },
+    { "n": "Hunter's Altar", "c": 700000000 }, { "n": "Cradle of Night", "c": 790000000 }, { "n": "The Thornthrone", "c": 890000000 }, { "n": "Vigil of the Red Moon", "c": 1000000000 }, { "n": "The Moon's Throne", "c": 1200000000 }
+  ],
+  "perRegion": 10,
+  "tiers": {
+    "power": [50, 150, 450, 1400, 4500, 15000],
+    "cost": [200, 2000, 25000, 300000, 4000000, 50000000],
+    "items": [
+      { "plank": 5 },
+      { "plank": 15, "block": 5 },
+      { "block": 20, "nails": 25 },
+      { "nails": 60, "ironbar": 10 },
+      { "ironbar": 30, "silverbar": 10 },
+      { "silverbar": 30, "goldbar": 12 }
+    ],
+    "refund": 0.8,
+    "note": "power: the building's stat points at each tier, split by its kind. A building can go one tier past the number of regions you hold land in."
+  },
+  "crew": {
+    "perTier": 5,
+    "share": 0.5,
+    "coins": [5, 30, 200, 1500, 12000, 100000],
+    "rations": [2, 6, 20, 60, 200, 600],
+    "foodTypes": ["crop", "fruit", "meal", "fish", "animal"],
+    "notFood": ["boot", "compass", "wool"],
+    "ration": 5,
+    "note": "A building holds perTier x tier crew. A full crew adds share x the building's stats. Crew cost depends on the building's tier. Food sent to the mess turns into rations: one per 'ration' coins of the food's worth, at least one."
+  },
+  "buildings": [
+    { "id": "barracks", "i": "🪓", "kind": "war", "split": { "atk": 1 }, "blurb": "Raiders who hit hard and never ask why.",
+      "n": ["Muster Hut", "Barracks", "Garrison", "War Hall", "Iron Keep", "Blood Moon Citadel"] },
+    { "id": "palisade", "i": "🧱", "kind": "war", "split": { "def": 1 }, "blurb": "Walls and the people on them.",
+      "n": ["Stake Fence", "Palisade", "Stone Wall", "Bastion", "Fortress Wall", "The Unbroken Wall"] },
+    { "id": "rookery", "i": "🦉", "kind": "war", "split": { "spy": 1 }, "blurb": "Birds and the quiet folk who read what they bring back.",
+      "n": ["Crow Loft", "Rookery", "Owl Tower", "Shadow Roost", "Whisper Spire", "The Thousand Eyes"] },
+    { "id": "lantern", "i": "🕯️", "kind": "war", "split": { "watch": 1 }, "blurb": "Lamplighters who see who comes in the dark.",
+      "n": ["Lantern Post", "Lantern Watch", "Beacon Tower", "Vigil House", "Ever-Burning Keep", "The Sleepless Light"] },
+    { "id": "magetower", "i": "🔮", "kind": "war", "split": { "atk": 0.6, "watch": 0.4 }, "blurb": "Battle-mages: fire for the enemy, wards against their eyes.",
+      "n": ["Hedge Witch's Hut", "Mage Tower", "Arcane Spire", "Sorcerer's Sanctum", "Tower of Stars", "The Moonfire Spire"] },
+    { "id": "kennels", "i": "🐺", "kind": "war", "split": { "atk": 0.5, "def": 0.5 }, "blurb": "War hounds: as good at the gate as on the hunt.",
+      "n": ["Dog Pens", "Kennels", "Wolf Run", "Warg Den", "Direwolf Lodge", "The Pack of Night"] },
+    { "id": "hollow", "i": "🕸️", "kind": "war", "split": { "spy": 0.4, "watch": 0.6 }, "blurb": "Witches who weave secrets in and keep them from getting out.",
+      "n": ["Spider Hollow", "Witch's Hollow", "Hexwood", "Shadow Weald", "The Weaving Dark", "The Veil"] },
+    { "id": "stone", "i": "🗿", "kind": "war", "split": { "atk": 0.25, "def": 0.25, "spy": 0.25, "watch": 0.25 }, "blurb": "Old stones that lend a little strength to everything.",
+      "n": ["Waystone", "Standing Stone", "Stone Circle", "Rune Henge", "Moonstone Ring", "The Heartstone"] },
+    { "id": "forge", "i": "⚒️", "kind": "forge", "pct": 5, "blurb": "Arms the whole army: every stat goes up. Only your best forge counts.",
+      "n": ["Smithy", "War Forge", "Iron Foundry", "Runesmithy", "Dragonfire Forge", "The Blood Forge"] },
+    { "id": "granary", "i": "🌾", "kind": "granary", "perHour": [20, 120, 800, 5000, 30000, 180000], "hours": 12, "max": 3, "blurb": "Grain for the army and coins for you. Up to three granaries pay out, holding 12 hours each.",
+      "n": ["Grain Shed", "Granary", "Storehouse", "Great Barn", "Tithe Hall", "The Golden Store"] },
+    { "id": "shrine", "i": "🌕", "kind": "shrine", "blurb": "Each tier adds 1 to your most courage and most raids. Only your best shrine counts.",
+      "n": ["Moon Altar", "Blood Moon Shrine", "Red Chapel", "Temple of the Hunt", "Moonwell Temple", "The Crimson Sanctum"] }
+  ],
+  "combat": {
+    "dmgScale": 250,
+    "dmgLog": 4,
+    "bossShare": 0.5,
+    "campDefence": 0.6,
+    "scoutBase": 50,
+    "scoutMin": 0.25,
+    "scoutMax": 0.95,
+    "note": "Server rules (supabase/army.sql), mirrored here for the screens: raid damage x (1 + log4(1 + Attack/250)), bosses get half that; raid odds = your attack / (yours + their defence); scouting odds = (50 + Spying) / (100 + Spying + their Watch)."
+  }
+}
