@@ -922,3 +922,6 @@ h1, h2, h3, .brand b, .btn.big, .story b, .packet .band, .plot-empty, .pen-head 
 .rank-chip.r-captain { color: var(--berry); border-color: color-mix(in srgb, var(--berry) 50%, var(--line)); }
 .rank-chip.r-warden { color: var(--sun); }
 .rank-pick { width: 100%; text-align: left; cursor: pointer; font: inherit; color: var(--ink); background: transparent; border: 0; border-bottom: 1px dashed var(--line); }
+.fr-row { grid-template-columns: 38px minmax(0, 1fr); }
+.fr-row .war-foe-btns { grid-column: 1 / -1; justify-content: flex-end; }
+.fr-why { display: block; color: var(--berry) !important; }

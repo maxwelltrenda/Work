@@ -104,6 +104,9 @@ const MOVES = {
 // a reward the server issued: coins, battle experience, and items (Battle Runes, a piece of gear)
 function giveGrant(g) {
   const c = Math.floor(+g.c || 0); if (c > 0) state.coins += c;
+  // coins carried off by a farm raid (supabase/farm_raids.sql): the grant says how many were lost, never below 0
+  const lost = g.items && typeof g.items === 'object' ? Math.floor(+g.items._lost || 0) : 0;
+  if (lost > 0) state.coins = Math.max(0, state.coins - lost);
   if (+g.xp > 0) addCombatXP(Math.floor(+g.xp));
   if (g.items && typeof g.items === 'object') for (const [id, n] of Object.entries(g.items)) { const q = Math.floor(+n || 0); if (I.items[id] && q > 0 && q <= 10000) addOrStash(id, q); }
 }

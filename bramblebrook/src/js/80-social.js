@@ -65,6 +65,7 @@ function noteGo(to, id) {
   if (to === 'village') goTown('village');
   else if (to === 'hands') { goTown('hands'); loadHands(true); }
   else if (to === 'war') { goTown('war'); loadWar(); }
+  else if (to === 'army') { goTown('army'); loadRaids(true); }
   else if (to === 'boss') { goTown('village'); loadVillage().then(() => { if (vil.raid && vil.raid.raid) openRaid(); else renderView(); }); }
   else if (to === 'profile' && id) openProfile(id);
   else if (to === 'dm' && id) openDm(id);

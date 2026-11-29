@@ -260,7 +260,7 @@ function viewArmy() {
   const grain = c.perHour ? (() => { const g = armyGrainNow(); return `<div class="card army-grain"><div class="row between"><h2>🌾 Granaries</h2><span class="chip plain">${fmtN(c.perHour)} an hour</span></div>
     <p class="sub">${fmtN(g)} of ${fmtN(c.grainCap)} coins waiting${g >= c.grainCap ? ': full, collect them' : ''}.</p>
     <div class="row"><button class="btn small${g > 0 ? ' sun' : ''}" data-act="army-grain" ${g > 0 ? '' : 'disabled'}>Collect</button></div></div>`; })() : '';
-  return power + mess + grain + armyLandsHTML();
+  return power + mess + grain + armyLandsHTML() + raidsHTML();
 }
 function armyLandsHTML() {
   const lands = armyLands(), next = armyNextLand(), per = armyPer(), out = [];
@@ -344,3 +344,66 @@ function armyTileLine() {
   return `Power ${fmtN(c.power)}${g ? ` · 🌾 ${fmtN(g)} waiting` : ''}`;
 }
 const armyTileDot = () => { if (!state.army) return false; const c = armyCalc(); return !!(c.perHour && armyGrainNow() >= c.grainCap); };
+
+/* ---------- farm raids: attack, steal and scout other farms outside wars (supabase/farm_raids.sql) ----------
+   Only farms with an army raid or get raided. The server keeps every rule (odds, the strongbox, protections, the
+   same raid and scout bars as village wars) and the coins: the raider's arrive as a grant played here; the farm hit
+   loses its share at its next save. */
+const fr = { targets: null, me: null, energy: null, log: null, at: 0, busy: false, loading: false };
+async function loadRaids(force) {
+  if (!socialOn() || !state.army || fr.loading || (!force && Date.now() - fr.at < 20000)) return;
+  fr.loading = true;
+  try {
+    const [t, l] = await Promise.all([rpc('farm_raid_targets'), rpc('farm_raid_log')]);
+    fr.targets = t.targets || []; fr.me = t.me; fr.energy = t.energy; fr.log = l || []; fr.at = Date.now();
+  } catch (e) { /* not there yet, or offline */ }
+  fr.loading = false;
+  if (state.tab === 'town' && sub('town') === 'army') renderView();
+}
+async function farmRaid(id, kind) {
+  if (fr.busy) return;
+  fr.busy = true; renderView();
+  try {
+    const r = await rpc('farm_raid', { p_target: id, p_kind: kind });
+    if (r.energy) fr.energy = r.energy;
+    if (r.grant) { doMove('grant', { g: String(r.grant), c: r.coins || 0, xp: r.xp || 0, why: 'farmraid' }); commit(); }
+    if (kind === 'scout' && r.won && r.report) raidReportSheet(r);
+    else if (kind === 'scout') { play('thud'); toast(`${r.name}'s watch caught your scouts (${r.chance}% odds). They know it was you.`, '', 4500); }
+    else if (r.won) { play('crit'); toast(r.coins ? `${kind === 'attack' ? 'You raided' : 'You slipped into'} ${r.name}'s farm: +${fmtN(r.coins)} coins, +${r.spoils} War Spoils${kind === 'steal' ? '. Nobody saw you.' : ''}` : `You got in, but everything ${r.name} has is in their strongbox.`, 'lvl', 4500); }
+    else { play('thud'); toast(kind === 'attack' ? `${r.name} drove you off (${r.chance}% odds).` : `${r.name}'s watch caught you stealing (${r.chance}% odds). They know it was you.`, '', 4500); }
+  } catch (e) { toast(String(e.message || e)); }
+  fr.busy = false;
+  await loadRaids(true);
+  if (typeof loadWar === 'function') loadWar();
+}
+function raidReportSheet(r) {
+  const p = r.report;
+  openSheet(`<h2>Scouted: ${esc(r.name)}</h2><p class="sub">Battle level ${p.lvl} · your scouts had ${r.chance}% odds</p>
+    <div class="stats"><div class="stat"><b>${fmtN(p.coins)}</b><span>coins on hand</span></div><div class="stat"><b>${fmtN(p.exposed)}</b><span>outside the strongbox (${fmtN(p.safe)} is safe)</span></div></div>
+    <div class="army-stats">${ARMY_KEYS.map(k => `<div class="army-stat"><span>${armyStat(k).i}</span><b class="num">${fmtN(p[k])}</b><small>${esc(armyStat(k).n)}</small></div>`).join('')}</div>
+    <p class="sub">Your odds now: ⚔️ attack ${p.attack_chance}% (takes 8–15% of what's outside the strongbox, and they'll know it was you) · 🕯️ steal ${p.steal_chance}% (3–8%, and nobody knows if you get away).</p>
+    <div class="sheet-btns"><button class="btn small" data-act="fr-go" data-id="${esc(r.target)}" data-k="attack">Attack</button><button class="btn small ghost" data-act="fr-go" data-id="${esc(r.target)}" data-k="steal">Steal</button><button class="btn small ghost" data-act="sheet-close">Later</button></div>`);
+}
+function raidsHTML() {
+  if (!state.army) return '';
+  if (!socialOn()) return '<div class="label">Raid a farm</div><div class="card"><p class="sub">Sign in to raid other players\' farms with your army.</p></div>';
+  if (!fr.targets) { loadRaids(); return '<div class="label">Raid a farm</div><div class="card"><p class="sub">Looking over the hedges…</p></div>'; }
+  const E = fr.energy || {}, busy = fr.busy ? 'disabled' : '';
+  const rows = fr.targets.slice(0, 12).map(t => `<div class="war-foe fr-row"><span class="war-foe-ic">🏚️</span>
+      <div class="war-foe-txt"><b>${esc(t.name)}</b><small>Level ${t.lvl} · army ${esc(t.band)}</small>${t.why ? `<small class="fr-why">${esc(t.why)}</small>` : ''}</div>
+      <div class="war-foe-btns"><button class="btn small ghost" data-act="fr-go" data-id="${esc(t.id)}" data-k="scout" ${t.scout_why || busy ? 'disabled' : ''}>Scout</button>
+        <button class="btn small ghost" data-act="fr-go" data-id="${esc(t.id)}" data-k="steal" ${t.why || busy ? 'disabled' : ''}>Steal</button>
+        <button class="btn small" data-act="fr-go" data-id="${esc(t.id)}" data-k="attack" ${t.why || busy ? 'disabled' : ''}>Attack</button></div></div>`).join('');
+  const log = (fr.log || []).slice(0, 10).map(x => {
+    const what = x.mine
+      ? `You ${x.kind === 'scout' ? 'scouted' : x.kind === 'steal' ? 'stole from' : 'raided'} ${esc(x.who)}${x.won ? (x.coins ? `: +${fmtN(x.coins)}` : '') : x.kind === 'scout' ? ' and were caught' : ' and were driven off'}`
+      : x.kind === 'steal' && x.won ? `Someone stole ${fmtN(x.coins)} coins` : `${esc(x.who)} ${x.kind === 'scout' ? 'was caught scouting you' : x.kind === 'steal' ? 'was caught stealing' : x.won ? `raided you: −${fmtN(x.coins)}` : 'tried to raid you and was driven off'}`;
+    const good = x.mine ? x.won : !x.won;
+    return `<div class="war-log-row ${good ? 'good' : 'bad'}"><span>${what}</span><small>${agoText(Date.parse(x.at))}</small></div>`;
+  }).join('');
+  return `<div class="label">Raid a farm</div>
+    <div class="card"><p class="sub">Attack is your Attack against their Defence and takes 8–15% of the coins they hold outside their strongbox (they'll know who). Steal is your Spying against their Watch: 3–8%, and nobody knows if you get away. Scout first to see what they hold. Raids and scouts use your war bars: ${Math.floor(E.raids || 0)} raids, ${Math.floor(E.scouts || 0)} scouts.</p>
+    <p class="sub">Only farms with an army raid or get raided. A tenth of every farm's worth sits in a strongbox nobody can take; new farms, much smaller armies and neighbours are safe.</p>
+    ${rows || '<p class="sub">No farms to raid yet: nobody else has claimed land.</p>'}</div>
+    ${log ? `<div class="label">Chronicle</div><div class="card">${log}</div>` : ''}`;
+}

@@ -49,7 +49,7 @@ function replay(s0, moves, opt = {}) {
     if (opt.at) {
       engineClock = Math.max(last, +opt.at); engineTick();
       if (srv) {   // rewards the phone never asked for (it closed first) are paid now, so nothing is lost
-        for (const x of Object.values(srv.grants)) if (!x.used) { x.used = true; giveGrant({ c: x.coins, xp: x.xp }); }
+        for (const x of Object.values(srv.grants)) if (!x.used) { x.used = true; giveGrant({ c: x.coins, xp: x.xp, items: x.items }); }
         state.vperks = srv.vperks;
       }
       syncStamina(); engineSettle();
