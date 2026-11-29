@@ -22,6 +22,7 @@ async function loadWar() {
   if (!socialOn() || wv.loading) return;
   wv.loading = true;
   try { takeWar(await rpc('war_status')); } catch (e) { /* offline: keep what we had */ }
+  try { wv.season = await rpc('war_season'); } catch (e) { /* the season shows next time */ }
   wv.loading = false;
   if (warOpenNow()) renderView();
   updateBadges();
@@ -193,8 +194,8 @@ function viewWar() {
   const W = wv.data;
   if (!W) { loadWar(); return '<div class="card"><p class="sub">Sounding the horn…</p></div>'; }
   if (!W.in_village) return '<div class="card"><h2>Village wars</h2><p class="sub">Join a village to go to war with your neighbours.</p><button class="btn small" data-act="sub" data-tab="town" data-sub="village">Find a village</button></div>';
-  if (!W.war) return warEnergyHTML(W) + warPeaceHTML(W);
-  return warSidesHTML(W.war, W.village) + warEnergyHTML(W) + warRosterHTML(W.war) + warLogHTML(W.war);
+  if (!W.war) return warEnergyHTML(W) + warPeaceHTML(W) + warSeasonHTML();
+  return warSidesHTML(W.war, W.village) + warEnergyHTML(W) + warRosterHTML(W.war) + warLogHTML(W.war) + warSeasonHTML();
 }
 
 /* ---------- the war shop, in the Market ---------- */
@@ -232,3 +233,20 @@ setInterval(() => {
   if (sig !== wv.last && !wv.busy) { wv.last = sig; renderView(); }
 }, 1000);
 setInterval(() => { if (warOpenNow() && !wv.busy && socialOn()) loadWar(); }, 15000);
+
+/* ---------- war seasons: eight weeks, every raid won scores its points (supabase/war_seasons.sql) ---------- */
+function warSeasonHTML() {
+  const S = wv.season;
+  if (!S || !S.season) return '';
+  const left = Date.parse(S.season.ends_at) - Date.parse(S.now);
+  const top = (S.top || []).slice(0, 8).map(t => `<li><span>${t.place}. ${esc(t.name)}${t.me ? ' (you)' : ''}</span><span>${fmtN(t.points)} pts · ${t.wins} won</span></li>`).join('');
+  const vill = (S.villages || []).slice(0, 3).map((v, i) => `<li><span>${i + 1}. ${esc(v.crest)} ${esc(v.name)}</span><span>${plural(v.wins, 'war')} won</span></li>`).join('');
+  const prize = (S.prizes || []).map(p => `${p.upto ? `top ${p.upto}` : 'everyone else who won a raid'}: ${fmtN(p.spoils)} spoils${p.apples ? ` + ${p.apples} 🍎` : ''}`).join(' · ');
+  const me = S.mine ? `You're ${ordinal(S.mine.place)} of ${S.mine.of} with ${fmtN(S.mine.points)} points.` : 'Win a raid to get on the board.';
+  const last = S.last ? `<p class="sub">Last season (${esc(S.last.season)}) you placed ${ordinal(S.last.place)}: +${fmtN(S.last.spoils)} War Spoils${S.last.apples ? `, +${S.last.apples} 🍎` : ''}.</p>` : '';
+  return `<div class="card war-season"><div class="row between"><h2>${esc(S.season.n.replace(/^the /, 'The '))}</h2><span class="chip plain">${untilText(left)} left</span></div>
+    <p class="sub">Every raid you win in a war (camps too) scores its points here. ${me}</p>
+    ${top ? `<div class="label">Fighters</div><ol class="raid-top-list">${top}</ol>` : ''}
+    ${vill ? `<div class="label">Villages</div><ol class="raid-top-list">${vill}</ol>` : ''}
+    <p class="sub">When it ends: ${esc(prize)}.</p>${last}</div>`;
+}
