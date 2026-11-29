@@ -1,545 +1,570 @@
 {
-  "_about": "First-time tutorials. Each tour runs the first time its screen opens; the ? button replays it. A step points at the first element matching `target` (a CSS selector); with no target, or none on screen, the card sits in the middle. `unlock` skips the tour until that feature opens.",
-  "tours": {
-    "home": {
-      "title": "Your valley",
-      "steps": [
-        {
-          "target": ".hub-grid",
-          "title": "Everything starts here",
-          "text": "Every place in the valley is a tile. Tap one to go there; each says what's waiting. ‹ Home at the top brings you back."
-        },
-        {
-          "target": "#tabs",
-          "title": "Four pages",
-          "text": "Home for everything you do, Profile for you and your bag, Village for other players and the townsfolk, and the Market for buying and selling."
-        }
-      ]
+ "_about": "First-time tutorials. Each tour runs the first time its screen opens; the ? button replays it. A step points at the first element matching `target` (a CSS selector); with no target, or none on screen, the card sits in the middle. `unlock` skips the tour until that feature opens.",
+ "tours": {
+  "home": {
+   "title": "Your valley",
+   "steps": [
+    {
+     "target": ".hub-grid",
+     "title": "Everything starts here",
+     "text": "Every place in the valley is a tile. Tap one to go there; each says what's waiting. ‹ Home at the top brings you back."
     },
-    "farm-fields": {
-      "title": "Your farm",
-      "steps": [
-        {
-          "title": "Welcome to the farm",
-          "text": "This is where most days start. Here's a quick look around. Tap Next to keep going, or Skip if you'd rather explore."
-        },
-        {
-          "target": ".coins",
-          "title": "Coins",
-          "text": "Everything you grow, catch and make can be sold for coins. You'll spend them on seeds, animals and upgrades."
-        },
-        {
-          "target": ".stam",
-          "title": "Stamina",
-          "text": "Exploring and mining use stamina. It refills on its own, and meals from the kitchen top it up."
-        },
-        {
-          "target": "#skills",
-          "title": "Your six skills",
-          "text": "Everything you do earns experience. Each new level unlocks seeds, places, recipes or a bonus. Tap one to see how close the next level is."
-        },
-        {
-          "target": ".journal-btn",
-          "title": "Your journal",
-          "text": "The main story lives here, along with Wren's lost journal pages. A red dot means the story needs you."
-        },
-        {
-          "target": ".view .story",
-          "title": "What to do next",
-          "text": "The next story step always shows up here. Tap it to read what's needed or to talk to someone."
-        },
-        {
-          "target": ".packets",
-          "title": "Seed packets",
-          "text": "Pick a packet. Each one shows how long it takes to grow and what the crop sells for. More unlock as your Farming level goes up."
-        },
-        {
-          "target": ".plots",
-          "title": "Your fields",
-          "text": "Tap an empty plot to sow the packet you picked. Crops grow in real time, even while you're away. Tap Ready plots to harvest."
-        },
-        {
-          "target": ".farm-actions",
-          "title": "One plot, or the whole field",
-          "text": "Harvest or sow here. The Big Basket and Seed Bag perks (Market, then Perks) let you do several plots in one tap."
-        },
-        {
-          "target": ".tabs-in",
-          "title": "The rest of the valley",
-          "text": "The wilds, fishing, crafting, the town and your bag are all down here. Each one shows a quick tour the first time you open it."
-        }
-      ]
-    },
-    "journal": {
-      "title": "Your journal",
-      "steps": [
-        {
-          "target": ".sheet .steps, .sheet [data-act='story']",
-          "title": "The story so far",
-          "text": "Each chapter has a few steps. Finished ones get a tick. The current one shows exactly what's still needed."
-        },
-        {
-          "target": ".sheet .inv",
-          "title": "Wren's journal pages",
-          "text": "Every chapter you finish turns up one of Wren's lost pages. Tap a page to read it."
-        }
-      ]
-    },
-    "farm-orchard": {
-      "title": "Orchard",
-      "unlock": "orchard",
-      "steps": [
-        {
-          "target": ".trees",
-          "title": "Plant once, pick forever",
-          "text": "A tree costs coins once and keeps fruiting. Each one holds two harvests, so check back before it fills up."
-        },
-        {
-          "target": "[data-act='harvest-trees']",
-          "title": "Pick everything",
-          "text": "Pick every ripe tree in one tap."
-        }
-      ]
-    },
-    "farm-animals": {
-      "title": "Animals",
-      "unlock": "coop",
-      "steps": [
-        {
-          "target": ".view .pen",
-          "title": "Your animals",
-          "text": "Each animal makes something on its own: eggs, milk, honey or wool. Collect it before the pen fills up."
-        },
-        {
-          "target": ".pet-row",
-          "title": "Once a day",
-          "text": "Tap each animal once a day to pet it, for a little bonus. They like it too."
-        }
-      ]
-    },
-    "farm-pets": {
-      "title": "Pets",
-      "unlock": "coop",
-      "steps": [
-        {
-          "target": ".view .pen",
-          "title": "A friend for the farm",
-          "text": "Pets wander off and bring things home: flowers, fish or shiny stones. Their favourite snack makes them twice as quick for the day."
-        }
-      ]
-    },
-    "wilds-explore": {
-      "title": "Exploring",
-      "steps": [
-        {
-          "target": ".areas",
-          "title": "Choose a place",
-          "text": "Tap a place to go there. Each one has its own finds; the ones you haven't found yet show as a question mark. New places open with your Foraging level and the story."
-        },
-        {
-          "target": ".place-card .place-stars",
-          "title": "Get to know it",
-          "text": "Every trip you make in a place counts toward its rank. Each rank makes rare finds likelier there, and pays coins once."
-        }
-      ]
-    },
-    "wilds-place": {
-      "title": "A place of its own",
-      "steps": [
-        {
-          "target": ".place-hero",
-          "title": "Head out",
-          "text": "Each trip costs 1 stamina and finds something, or nothing. The back button takes you to the other places."
-        },
-        {
-          "target": ".finds",
-          "title": "Found here",
-          "text": "Everything this place hides, and how many of each you've found here. Tap one to see what it's for."
-        },
-        {
-          "target": ".place-rank",
-          "title": "Its rank",
-          "text": "Trips here raise this place's rank. Each rank makes rare finds a little likelier here and pays coins once."
-        }
-      ]
-    },
-    "wilds-mine": {
-      "title": "The Mine",
-      "unlock": "mine",
-      "steps": [
-        {
-          "target": ".trail.mine",
-          "title": "Dig for ore and gems",
-          "text": "Every dig costs 1 stamina. Deeper floors hide better ore, gems and, very far down, star shards."
-        },
-        {
-          "target": ".trail.mine .depth",
-          "title": "Finding the way down",
-          "text": "Keep digging until you find the way down, then take it. Floors 10, 20 and 25 need a higher Mining level."
-        },
-        {
-          "target": ".view .card:last-child",
-          "title": "The old lift",
-          "text": "Once you reach a landing, the lift can take you straight back to it next time."
-        }
-      ]
-    },
-    "fish": {
-      "title": "Fishing",
-      "steps": [
-        {
-          "target": ".spot-list",
-          "title": "Where to fish",
-          "text": "Tap a spot to go there. Each one has its own fish. New waters open with the story and your Fishing level."
-        }
-      ]
-    },
-    "fish-water": {
-      "title": "At the water",
-      "steps": [
-        {
-          "target": ".bait-row",
-          "title": "Bait",
-          "text": "Every cast uses one bait. Worms are cheap at the store. Lures widen the green zone. Glow grubs tempt the legendary fish."
-        },
-        {
-          "target": "#pond",
-          "title": "Cast and wait",
-          "text": "Tap Cast, then wait for the bobber to dip. When the bar appears, tap the button again while the marker is inside the green zone."
-        },
-        {
-          "target": "#cast-btn",
-          "title": "One button does it all",
-          "text": "This button casts, reels in and casts again. Tap it the moment the marker is inside the green zone."
-        },
-        {
-          "target": ".finds",
-          "title": "In these waters",
-          "text": "Every catch here counts toward this spot's rank. Each rank makes rare fish a little likelier here and pays coins once."
-        }
-      ]
-    },
-    "make-workshop": {
-      "title": "Workshop",
-      "steps": [
-        {
-          "target": ".view .recipe",
-          "title": "Recipes",
-          "text": "Each recipe turns raw goods into something worth more, or something people need. More unlock as your Crafting level rises."
-        },
-        {
-          "target": ".view .recipe .needs",
-          "title": "What it takes",
-          "text": "These show what you have and what you need. Red means you're short."
-        },
-        {
-          "target": ".view .recipe .row",
-          "title": "Make one at a time",
-          "text": "Craft one at a time. The Batch Maker perk (Market, then Perks) lets you make several at once."
-        }
-      ]
-    },
-    "make-kitchen": {
-      "title": "Kitchen",
-      "unlock": "kitchen",
-      "steps": [
-        {
-          "target": ".view .recipe",
-          "title": "Cooking",
-          "text": "Meals are worth a lot more than their ingredients. Many also restore stamina or give a boost for a while."
-        },
-        {
-          "target": "#buffs, .skills",
-          "title": "Boosts",
-          "text": "Active boosts show at the top of the screen with the time left, like Lucky or Steady Hands."
-        }
-      ]
-    },
-    "make-bench": {
-      "title": "Workbench",
-      "unlock": "forge",
-      "steps": [
-        {
-          "target": ".view .card",
-          "title": "Crafts while you're away",
-          "text": "Queue up a recipe and the bench makes them one at a time, even with the game closed. It uses the materials up front."
-        },
-        {
-          "title": "Come back and collect",
-          "text": "Take whatever's finished whenever you like. Stopping early gives back the materials for anything not yet made."
-        }
-      ]
-    },
-    "make-cellar": {
-      "title": "Cellar",
-      "unlock": "kitchen",
-      "steps": [
-        {
-          "target": ".view .card",
-          "title": "Patience pays",
-          "text": "Fill a cask and leave it. It's ready to bottle after a while, but leave it longer and it becomes a vintage worth more than twice as much."
-        }
-      ]
-    },
-    "town-people": {
-      "title": "The people of Bramblebrook",
-      "steps": [
-        {
-          "target": ".view .npc",
-          "title": "Your neighbours",
-          "text": "Everyone in the valley has their own story. More people turn up as you explore further."
-        },
-        {
-          "target": ".view .npc .hearts",
-          "title": "Friendship",
-          "text": "Hearts grow when you help, chat and give gifts. At certain hearts they'll share something personal with you."
-        },
-        {
-          "target": ".view .npc .needs",
-          "title": "Requests",
-          "text": "Each person asks for something in turn. Bring what they need, tap Give items, and they'll pay you back well."
-        },
-        {
-          "target": ".view [data-act='gift']",
-          "title": "One gift a day",
-          "text": "Give each person one gift a day. Everyone has favourites. Finding them out is half the fun."
-        }
-      ]
-    },
-    "town-shops": {
-      "title": "Shops",
-      "steps": [
-        {
-          "target": "[data-tour='store']",
-          "title": "The general store",
-          "text": "Bait, extra farm plots and barn upgrades. A bigger barn holds more of each item."
-        },
-        {
-          "target": "[data-tour='exchange']",
-          "title": "The Valley Exchange",
-          "text": "Prices here change every few hours. Green arrows pay more than usual. Watch for your best crops going up."
-        }
-      ]
-    },
-    "town-board": {
-      "title": "The board",
-      "steps": [
-        {
-          "target": "[data-tour='daily']",
-          "title": "Daily gift",
-          "text": "Open a gift each day you visit. Come back days in a row and the gifts get bigger."
-        },
-        {
-          "target": "[data-tour='festival']",
-          "title": "This season's festival",
-          "text": "Each season brings a festival. Fill its requests for ribbons, and spend them at the stall, including a keepsake you can only get this season."
-        },
-        {
-          "target": "[data-tour='chores']",
-          "title": "Today's chores",
-          "text": "Three small goals that change every midnight. Tap Claim when one is done."
-        }
-      ]
-    },
-    "town-mail": {
-      "title": "Mail",
-      "steps": [
-        {
-          "title": "Letters",
-          "text": "Folks write as they get to know you. Some letters come with a small gift inside, so open them all."
-        }
-      ]
-    },
-    "bag-items": {
-      "title": "Your bag",
-      "steps": [
-        {
-          "target": ".view .slot",
-          "title": "Everything you own",
-          "text": "Tap any item to sell it, lock it, eat it, or see where it comes from and who loves it."
-        },
-        {
-          "target": ".view [data-act='sell-type']",
-          "title": "Sell all",
-          "text": "Sell a whole group at once. Locked items are always kept."
-        },
-        {
-          "target": ".subtabs",
-          "title": "More in here",
-          "text": "The almanac tracks everything you've found and your mastery stars. Feats are achievements. Perks are bonuses you choose."
-        }
-      ]
-    },
-    "bag-perks": {
-      "title": "Perks",
-      "steps": [
-        {
-          "target": ".view .card",
-          "title": "Perk points",
-          "text": "You earn a point for every few skill levels across all six skills."
-        },
-        {
-          "target": ".view .feat",
-          "title": "Pick your bonuses",
-          "text": "Spend points on whatever suits how you play: faster crops, better prices, more stamina and more. You can refund them later for a few coins."
-        }
-      ]
-    },
-    "town-inn": {
-      "title": "The Lantern & Ladle",
-      "steps": [
-        {
-          "target": ".view .inn",
-          "title": "The inn",
-          "text": "Tess runs the inn and keeps the quest board. Drop in for a rumor of the day about where to look next."
-        },
-        {
-          "target": ".view .adv",
-          "title": "The quest board",
-          "text": "Quests are short stories with choices. The diamonds show how tricky they are. Some open as the story goes on, and delves turn up when you dig deep enough."
-        },
-        {
-          "target": ".view .adv .btn",
-          "title": "Bring a friend",
-          "text": "Friends at three hearts or more can come along. When a roll matches what they're good at, you roll two dice and keep the better one."
-        },
-        {
-          "title": "Rolling the dice",
-          "text": "Some choices on a quest need a dice roll. The game rolls a 20-sided die for you, adds your bonus, and checks it against a target number. You'll see your chance before you choose, and a friend along makes it easier."
-        }
-      ]
-    },
-    "bag-sheet": {
-      "title": "Your character",
-      "steps": [
-        {
-          "target": ".view .sheet-hero",
-          "title": "Your character sheet",
-          "text": "Your background, level and Inspiration (✦). Inspiration is a second chance: spend one to roll the dice again after a miss."
-        },
-        {
-          "target": ".view .check-row",
-          "title": "Roll bonuses",
-          "text": "When a choice needs a dice roll, this number is added to the die. Bigger numbers make success more likely. Your background gives one skill an extra +2."
-        },
-        {
-          "target": ".view .charm",
-          "title": "Charms",
-          "text": "Wear up to three charms for small, lasting bonuses. Rare ones turn up on quests, in delves and from new creature friends."
-        }
-      ]
-    },
-    "bag-bestiary": {
-      "title": "Bestiary",
-      "steps": [
-        {
-          "target": ".view .beast",
-          "title": "Creatures of the valley",
-          "text": "Gentle creatures live all over the valley. Meet them while exploring or digging, win them over, and they are recorded here."
-        }
-      ]
-    },
-    "dice-choice": {
-      "title": "Dice rolls",
-      "steps": [
-        {
-          "target": "#scene-root .choice small",
-          "title": "This choice needs a dice roll",
-          "text": "Some choices aren't certain. When you pick one, the game rolls a 20-sided die for you: a number from 1 to 20, like flipping a very big coin."
-        },
-        {
-          "target": "#scene-root .choice small",
-          "title": "What the numbers mean",
-          "text": "\"Need 11 or more\" is the target. The die plus your bonus has to reach it. The percentage is your chance of success, already worked out for you."
-        },
-        {
-          "title": "No wrong answers",
-          "text": "Failing a roll never hurts you. The story just goes a different way. Pick whatever sounds fun."
-        }
-      ]
-    },
-    "dice-roll": {
-      "title": "How the roll went",
-      "steps": [
-        {
-          "target": "#scene-root .dice-row",
-          "title": "Your die",
-          "text": "This is a 20-sided die, called a d20. It landed on the number in the middle. Sometimes two dice appear: a friend is helping, so you keep the better one and the other fades out."
-        },
-        {
-          "target": "#scene-root .dice-label",
-          "title": "Your target and your bonus",
-          "text": "Your bonus comes from your skill level, your background and any charms. It gets added to the die, and the total has to reach the target."
-        },
-        {
-          "target": "#dice-result",
-          "title": "The result",
-          "text": "A 20 is the best roll there is. It always works and gives you Inspiration. A 1 always goes a little wrong, but only in a funny way."
-        },
-        {
-          "target": "#dice-btns",
-          "title": "Carry on",
-          "text": "Tap Continue to see what happens next. If you have Inspiration (✦), you can spend it to roll again after a miss."
-        }
-      ]
-    },
-    "dice-reroll": {
-      "title": "A second chance",
-      "steps": [
-        {
-          "target": "#dice-btns [data-dice=\"reroll\"]",
-          "title": "Inspiration",
-          "text": "That roll missed, but you have Inspiration (✦). Spend one to roll again, or tap Continue to see where the story goes. Either way is fine."
-        }
-      ]
-    },
-    "battle": {
-      "title": "Your first battle",
-      "steps": [
-        {
-          "target": "#bfield",
-          "title": "The battlefield",
-          "text": "Your side is on the left, the foes are on the right. The bar under each one is their hit points. When it runs out, they're out of the fight."
-        },
-        {
-          "target": "#bfield .bunit.foe",
-          "title": "Front row and back row",
-          "text": "Whoever stands at the front protects the back. Swords and claws can only reach the front row until it's empty. Bows and spells reach anyone."
-        },
-        {
-          "target": ".blog",
-          "title": "Taking turns",
-          "text": "Everyone takes a turn in order. Each attack rolls a 20-sided die plus a bonus. If the total reaches the target's armour, it hits. The log shows every roll."
-        },
-        {
-          "title": "Your turn",
-          "text": "On your turn, pick a move, then tap who to use it on. Friends who came along take their own turns. Losing costs nothing: everyone just limps home."
-        }
-      ]
-    },
-    "raid": {
-      "title": "Village boss",
-      "steps": [
-        {
-          "target": "#scene-root .raid-stage",
-          "title": "Everyone fights this one",
-          "text": "Every neighbour in your village is fighting the same boss, from the website or from Claude. It stays for two days."
-        },
-        {
-          "target": "#scene-root .raid-bar.might",
-          "title": "Two bars to fill",
-          "text": "Each phase has a Might bar and a Magic bar. Fill both and the boss moves to its next phase. Beat the last phase and the village wins."
-        },
-        {
-          "target": "#scene-root .raid-btns",
-          "title": "Strike or cast",
-          "text": "Each attack costs 1 courage, and courage refills fully every hour. Your class hits its own bar harder: fighters, rogues and rangers on Might, wizards, clerics and bards on Magic."
-        },
-        {
-          "title": "Rewards for joining in",
-          "text": "When the boss falls, everyone who fought gets coins and battle experience for every attack they made, plus a victory share."
-        }
-      ]
+    {
+     "target": "#tabs",
+     "title": "Four pages",
+     "text": "Home for everything you do, Profile for you and your bag, Village for other players and the townsfolk, and the Market for buying and selling."
     }
+   ]
+  },
+  "farm-fields": {
+   "title": "Your farm",
+   "steps": [
+    {
+     "title": "Welcome to the farm",
+     "text": "This is where most days start. Here's a quick look around. Tap Next to keep going, or Skip if you'd rather explore."
+    },
+    {
+     "target": ".coins",
+     "title": "Coins",
+     "text": "Everything you grow, catch and make can be sold for coins. You'll spend them on seeds, animals and upgrades."
+    },
+    {
+     "target": ".stam",
+     "title": "Stamina",
+     "text": "Exploring and mining use stamina. It refills on its own, and meals from the kitchen top it up."
+    },
+    {
+     "target": "#skills",
+     "title": "Your six skills",
+     "text": "Everything you do earns experience. Each new level unlocks seeds, places, recipes or a bonus. Tap one to see how close the next level is."
+    },
+    {
+     "target": ".journal-btn",
+     "title": "Your journal",
+     "text": "The main story lives here, along with Wren's lost journal pages. A red dot means the story needs you."
+    },
+    {
+     "target": ".view .story",
+     "title": "What to do next",
+     "text": "The next story step always shows up here. Tap it to read what's needed or to talk to someone."
+    },
+    {
+     "target": ".packets",
+     "title": "Seed packets",
+     "text": "Pick a packet. Each one shows how long it takes to grow and what the crop sells for. More unlock as your Farming level goes up."
+    },
+    {
+     "target": ".plots",
+     "title": "Your fields",
+     "text": "Tap an empty plot to sow the packet you picked. Crops grow in real time, even while you're away. Tap Ready plots to harvest."
+    },
+    {
+     "target": ".farm-actions",
+     "title": "One plot, or the whole field",
+     "text": "Harvest or sow here. The Big Basket and Seed Bag perks (Market, then Perks) let you do several plots in one tap."
+    },
+    {
+     "target": ".tabs-in",
+     "title": "The rest of the valley",
+     "text": "The wilds, fishing, crafting, the town and your bag are all down here. Each one shows a quick tour the first time you open it."
+    }
+   ]
+  },
+  "journal": {
+   "title": "Your journal",
+   "steps": [
+    {
+     "target": ".sheet .steps, .sheet [data-act='story']",
+     "title": "The story so far",
+     "text": "Each chapter has a few steps. Finished ones get a tick. The current one shows exactly what's still needed."
+    },
+    {
+     "target": ".sheet .inv",
+     "title": "Wren's journal pages",
+     "text": "Every chapter you finish turns up one of Wren's lost pages. Tap a page to read it."
+    }
+   ]
+  },
+  "farm-orchard": {
+   "title": "Orchard",
+   "unlock": "orchard",
+   "steps": [
+    {
+     "target": ".trees",
+     "title": "Plant once, pick forever",
+     "text": "A tree costs coins once and keeps fruiting. Each one holds two harvests, so check back before it fills up."
+    },
+    {
+     "target": "[data-act='harvest-trees']",
+     "title": "Pick everything",
+     "text": "Pick every ripe tree in one tap."
+    }
+   ]
+  },
+  "farm-animals": {
+   "title": "Animals",
+   "unlock": "coop",
+   "steps": [
+    {
+     "target": ".view .pen",
+     "title": "Your animals",
+     "text": "Each animal makes something on its own: eggs, milk, honey or wool. Collect it before the pen fills up."
+    },
+    {
+     "target": ".pet-row",
+     "title": "Once a day",
+     "text": "Tap each animal once a day to pet it, for a little bonus. They like it too."
+    }
+   ]
+  },
+  "farm-pets": {
+   "title": "Pets",
+   "unlock": "coop",
+   "steps": [
+    {
+     "target": ".view .pen",
+     "title": "A friend for the farm",
+     "text": "Pets wander off and bring things home: flowers, fish or shiny stones. Their favourite snack makes them twice as quick for the day."
+    }
+   ]
+  },
+  "wilds-explore": {
+   "title": "Exploring",
+   "steps": [
+    {
+     "target": ".areas",
+     "title": "Choose a place",
+     "text": "Tap a place to go there. Each one has its own finds; the ones you haven't found yet show as a question mark. New places open with your Foraging level and the story."
+    },
+    {
+     "target": ".place-card .place-stars",
+     "title": "Get to know it",
+     "text": "Every trip you make in a place counts toward its rank. Each rank makes rare finds likelier there, and pays coins once."
+    }
+   ]
+  },
+  "wilds-place": {
+   "title": "A place of its own",
+   "steps": [
+    {
+     "target": ".place-hero",
+     "title": "Head out",
+     "text": "Each trip costs 1 stamina and finds something, or nothing. The back button takes you to the other places."
+    },
+    {
+     "target": ".finds",
+     "title": "Found here",
+     "text": "Everything this place hides, and how many of each you've found here. Tap one to see what it's for."
+    },
+    {
+     "target": ".place-rank",
+     "title": "Its rank",
+     "text": "Trips here raise this place's rank. Each rank makes rare finds a little likelier here and pays coins once."
+    }
+   ]
+  },
+  "wilds-mine": {
+   "title": "The Mine",
+   "unlock": "mine",
+   "steps": [
+    {
+     "target": ".trail.mine",
+     "title": "Dig for ore and gems",
+     "text": "Every dig costs 1 stamina. Deeper floors hide better ore, gems and, very far down, star shards."
+    },
+    {
+     "target": ".trail.mine .depth",
+     "title": "Finding the way down",
+     "text": "Keep digging until you find the way down, then take it. Floors 10, 20 and 25 need a higher Mining level."
+    },
+    {
+     "target": ".view .card:last-child",
+     "title": "The old lift",
+     "text": "Once you reach a landing, the lift can take you straight back to it next time."
+    }
+   ]
+  },
+  "fish": {
+   "title": "Fishing",
+   "steps": [
+    {
+     "target": ".spot-list",
+     "title": "Where to fish",
+     "text": "Tap a spot to go there. Each one has its own fish. New waters open with the story and your Fishing level."
+    }
+   ]
+  },
+  "fish-water": {
+   "title": "At the water",
+   "steps": [
+    {
+     "target": ".bait-row",
+     "title": "Bait",
+     "text": "Every cast uses one bait. Worms are cheap at the store. Lures widen the green zone. Glow grubs tempt the legendary fish."
+    },
+    {
+     "target": "#pond",
+     "title": "Cast and wait",
+     "text": "Tap Cast, then wait for the bobber to dip. When the bar appears, tap the button again while the marker is inside the green zone."
+    },
+    {
+     "target": "#cast-btn",
+     "title": "One button does it all",
+     "text": "This button casts, reels in and casts again. Tap it the moment the marker is inside the green zone."
+    },
+    {
+     "target": ".finds",
+     "title": "In these waters",
+     "text": "Every catch here counts toward this spot's rank. Each rank makes rare fish a little likelier here and pays coins once."
+    }
+   ]
+  },
+  "make-workshop": {
+   "title": "Workshop",
+   "steps": [
+    {
+     "target": ".view .recipe",
+     "title": "Recipes",
+     "text": "Each recipe turns raw goods into something worth more, or something people need. More unlock as your Crafting level rises."
+    },
+    {
+     "target": ".view .recipe .needs",
+     "title": "What it takes",
+     "text": "These show what you have and what you need. Red means you're short."
+    },
+    {
+     "target": ".view .recipe .row",
+     "title": "Make one at a time",
+     "text": "Craft one at a time. The Batch Maker perk (Market, then Perks) lets you make several at once."
+    }
+   ]
+  },
+  "make-kitchen": {
+   "title": "Kitchen",
+   "unlock": "kitchen",
+   "steps": [
+    {
+     "target": ".view .recipe",
+     "title": "Cooking",
+     "text": "Meals are worth a lot more than their ingredients. Many also restore stamina or give a boost for a while."
+    },
+    {
+     "target": "#buffs, .skills",
+     "title": "Boosts",
+     "text": "Active boosts show at the top of the screen with the time left, like Lucky or Steady Hands."
+    }
+   ]
+  },
+  "make-bench": {
+   "title": "Workbench",
+   "unlock": "forge",
+   "steps": [
+    {
+     "target": ".view .card",
+     "title": "Crafts while you're away",
+     "text": "Queue up a recipe and the bench makes them one at a time, even with the game closed. It uses the materials up front."
+    },
+    {
+     "title": "Come back and collect",
+     "text": "Take whatever's finished whenever you like. Stopping early gives back the materials for anything not yet made."
+    }
+   ]
+  },
+  "make-cellar": {
+   "title": "Cellar",
+   "unlock": "kitchen",
+   "steps": [
+    {
+     "target": ".view .card",
+     "title": "Patience pays",
+     "text": "Fill a cask and leave it. It's ready to bottle after a while, but leave it longer and it becomes a vintage worth more than twice as much."
+    }
+   ]
+  },
+  "town-people": {
+   "title": "The people of Bramblebrook",
+   "steps": [
+    {
+     "target": ".view .npc",
+     "title": "Your neighbours",
+     "text": "Everyone in the valley has their own story. More people turn up as you explore further."
+    },
+    {
+     "target": ".view .npc .hearts",
+     "title": "Friendship",
+     "text": "Hearts grow when you help, chat and give gifts. At certain hearts they'll share something personal with you."
+    },
+    {
+     "target": ".view .npc .needs",
+     "title": "Requests",
+     "text": "Each person asks for something in turn. Bring what they need, tap Give items, and they'll pay you back well."
+    },
+    {
+     "target": ".view [data-act='gift']",
+     "title": "One gift a day",
+     "text": "Give each person one gift a day. Everyone has favourites. Finding them out is half the fun."
+    }
+   ]
+  },
+  "town-shops": {
+   "title": "Shops",
+   "steps": [
+    {
+     "target": "[data-tour='store']",
+     "title": "The general store",
+     "text": "Bait, extra farm plots and barn upgrades. A bigger barn holds more of each item."
+    },
+    {
+     "target": "[data-tour='exchange']",
+     "title": "The Valley Exchange",
+     "text": "Prices here change every few hours. Green arrows pay more than usual. Watch for your best crops going up."
+    }
+   ]
+  },
+  "town-board": {
+   "title": "The board",
+   "steps": [
+    {
+     "target": "[data-tour='daily']",
+     "title": "Daily gift",
+     "text": "Open a gift each day you visit. Come back days in a row and the gifts get bigger."
+    },
+    {
+     "target": "[data-tour='festival']",
+     "title": "This season's festival",
+     "text": "Each season brings a festival. Fill its requests for ribbons, and spend them at the stall, including a keepsake you can only get this season."
+    },
+    {
+     "target": "[data-tour='chores']",
+     "title": "Today's chores",
+     "text": "Three small goals that change every midnight. Tap Claim when one is done."
+    }
+   ]
+  },
+  "town-mail": {
+   "title": "Mail",
+   "steps": [
+    {
+     "title": "Letters",
+     "text": "Folks write as they get to know you. Some letters come with a small gift inside, so open them all."
+    }
+   ]
+  },
+  "bag-items": {
+   "title": "Your bag",
+   "steps": [
+    {
+     "target": ".view .slot",
+     "title": "Everything you own",
+     "text": "Tap any item to sell it, lock it, eat it, or see where it comes from and who loves it."
+    },
+    {
+     "target": ".view [data-act='sell-type']",
+     "title": "Sell all",
+     "text": "Sell a whole group at once. Locked items are always kept."
+    },
+    {
+     "target": ".subtabs",
+     "title": "More in here",
+     "text": "The almanac tracks everything you've found and your mastery stars. Feats are achievements. Perks are bonuses you choose."
+    }
+   ]
+  },
+  "bag-perks": {
+   "title": "Perks",
+   "steps": [
+    {
+     "target": ".view .card",
+     "title": "Perk points",
+     "text": "You earn a point for every few skill levels across all six skills."
+    },
+    {
+     "target": ".view .feat",
+     "title": "Pick your bonuses",
+     "text": "Spend points on whatever suits how you play: faster crops, better prices, more stamina and more. You can refund them later for a few coins."
+    }
+   ]
+  },
+  "town-inn": {
+   "title": "The Lantern & Ladle",
+   "steps": [
+    {
+     "target": ".view .inn",
+     "title": "The inn",
+     "text": "Tess runs the inn and keeps the quest board. Drop in for a rumor of the day about where to look next."
+    },
+    {
+     "target": ".view .adv",
+     "title": "The quest board",
+     "text": "Quests are short stories with choices. The diamonds show how tricky they are. Some open as the story goes on, and delves turn up when you dig deep enough."
+    },
+    {
+     "target": ".view .adv .btn",
+     "title": "Bring a friend",
+     "text": "Friends at three hearts or more can come along. When a roll matches what they're good at, you roll two dice and keep the better one."
+    },
+    {
+     "title": "Rolling the dice",
+     "text": "Some choices on a quest need a dice roll. The game rolls a 20-sided die for you, adds your bonus, and checks it against a target number. You'll see your chance before you choose, and a friend along makes it easier."
+    }
+   ]
+  },
+  "bag-sheet": {
+   "title": "Your character",
+   "steps": [
+    {
+     "target": ".view .sheet-hero",
+     "title": "Your character sheet",
+     "text": "Your background, level and Inspiration (✦). Inspiration is a second chance: spend one to roll the dice again after a miss."
+    },
+    {
+     "target": ".view .check-row",
+     "title": "Roll bonuses",
+     "text": "When a choice needs a dice roll, this number is added to the die. Bigger numbers make success more likely. Your background gives one skill an extra +2."
+    },
+    {
+     "target": ".view .charm",
+     "title": "Charms",
+     "text": "Wear up to three charms for small, lasting bonuses. Rare ones turn up on quests, in delves and from new creature friends."
+    }
+   ]
+  },
+  "bag-bestiary": {
+   "title": "Bestiary",
+   "steps": [
+    {
+     "target": ".view .beast",
+     "title": "Creatures of the valley",
+     "text": "Gentle creatures live all over the valley. Meet them while exploring or digging, win them over, and they are recorded here."
+    }
+   ]
+  },
+  "dice-choice": {
+   "title": "Dice rolls",
+   "steps": [
+    {
+     "target": "#scene-root .choice small",
+     "title": "This choice needs a dice roll",
+     "text": "Some choices aren't certain. When you pick one, the game rolls a 20-sided die for you: a number from 1 to 20, like flipping a very big coin."
+    },
+    {
+     "target": "#scene-root .choice small",
+     "title": "What the numbers mean",
+     "text": "\"Need 11 or more\" is the target. The die plus your bonus has to reach it. The percentage is your chance of success, already worked out for you."
+    },
+    {
+     "title": "No wrong answers",
+     "text": "Failing a roll never hurts you. The story just goes a different way. Pick whatever sounds fun."
+    }
+   ]
+  },
+  "dice-roll": {
+   "title": "How the roll went",
+   "steps": [
+    {
+     "target": "#scene-root .dice-row",
+     "title": "Your die",
+     "text": "This is a 20-sided die, called a d20. It landed on the number in the middle. Sometimes two dice appear: a friend is helping, so you keep the better one and the other fades out."
+    },
+    {
+     "target": "#scene-root .dice-label",
+     "title": "Your target and your bonus",
+     "text": "Your bonus comes from your skill level, your background and any charms. It gets added to the die, and the total has to reach the target."
+    },
+    {
+     "target": "#dice-result",
+     "title": "The result",
+     "text": "A 20 is the best roll there is. It always works and gives you Inspiration. A 1 always goes a little wrong, but only in a funny way."
+    },
+    {
+     "target": "#dice-btns",
+     "title": "Carry on",
+     "text": "Tap Continue to see what happens next. If you have Inspiration (✦), you can spend it to roll again after a miss."
+    }
+   ]
+  },
+  "dice-reroll": {
+   "title": "A second chance",
+   "steps": [
+    {
+     "target": "#dice-btns [data-dice=\"reroll\"]",
+     "title": "Inspiration",
+     "text": "That roll missed, but you have Inspiration (✦). Spend one to roll again, or tap Continue to see where the story goes. Either way is fine."
+    }
+   ]
+  },
+  "battle": {
+   "title": "Your first battle",
+   "steps": [
+    {
+     "target": "#bfield",
+     "title": "The battlefield",
+     "text": "Your side is on the left, the foes are on the right. The bar under each one is their hit points. When it runs out, they're out of the fight."
+    },
+    {
+     "target": "#bfield .bunit.foe",
+     "title": "Front row and back row",
+     "text": "Whoever stands at the front protects the back. Swords and claws can only reach the front row until it's empty. Bows and spells reach anyone."
+    },
+    {
+     "target": ".blog",
+     "title": "Taking turns",
+     "text": "Everyone takes a turn in order. Each attack rolls a 20-sided die plus a bonus. If the total reaches the target's armour, it hits. The log shows every roll."
+    },
+    {
+     "title": "Your turn",
+     "text": "On your turn, pick a move, then tap who to use it on. Friends who came along take their own turns. Losing costs nothing: everyone just limps home."
+    }
+   ]
+  },
+  "raid": {
+   "title": "Village boss",
+   "steps": [
+    {
+     "target": "#scene-root .raid-stage",
+     "title": "Everyone fights this one",
+     "text": "Every neighbour in your village is fighting the same boss, from the website or from Claude. It stays for two days."
+    },
+    {
+     "target": "#scene-root .raid-bar.might",
+     "title": "Two bars to fill",
+     "text": "Each phase has a Might bar and a Magic bar. Fill both and the boss moves to its next phase. Beat the last phase and the village wins."
+    },
+    {
+     "target": "#scene-root .raid-btns",
+     "title": "Strike or cast",
+     "text": "Each attack costs 1 courage, and courage refills fully every hour. Your class hits its own bar harder: fighters, rogues and rangers on Might, wizards, clerics and bards on Magic."
+    },
+    {
+     "title": "Rewards for joining in",
+     "text": "When the boss falls, everyone who fought gets coins and battle experience for every attack they made, plus a victory share."
+    }
+   ]
+  },
+  "army": {
+   "title": "Your army",
+   "steps": [
+    {
+     "target": ".army-power",
+     "title": "Power",
+     "text": "Your army's strength in four stats. Attack wins raids and hits bosses harder, Defence holds off raiders, Spying gets your scouts through, and Watch catches theirs."
+    },
+    {
+     "target": ".army-list",
+     "title": "One building per land",
+     "text": "Tap an empty land to raise a building on it. Every building climbs six tiers, and pushing into the next region lets them climb higher."
+    },
+    {
+     "target": ".army-mess",
+     "title": "Crews",
+     "text": "War buildings hold soldiers. Send food from your farm to the mess for rations, then train crews: a full crew adds half again to its building."
+    },
+    {
+     "target": ".army-land.next",
+     "title": "More land",
+     "text": "Buy the next land when you can afford it. Each new region needs more Power before it lets you in."
+    }
+   ]
   }
+ }
 }

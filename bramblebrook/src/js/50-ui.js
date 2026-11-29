@@ -509,7 +509,7 @@ function handle(act, el, e) {
     case 'army-down-ask': armyDownAsk(+el.dataset.l); return false;
     case 'army-mess': armyMessSheet(); return false;
     case 'fr-go': closeSheet(); farmRaid(id, el.dataset.k); return false;
-    case 'army-land': if (!armyBuyLand()) return false; break;
+    case 'army-land': if (!armyBuyLand()) return false; if (armyLands().length === 1 && !mv.replaying) setTimeout(() => maybeTourNow('army'), 600); break;
     case 'army-build': if (!armyBuild(+el.dataset.l, el.dataset.b)) return false; if (sheetOpen()) armySpotSheet(+el.dataset.l); break;
     case 'army-up': if (!armyUpgrade(+el.dataset.l)) return false; if (sheetOpen()) armySpotSheet(+el.dataset.l); break;
     case 'army-down': if (!armyDemolish(+el.dataset.l)) return false; if (sheetOpen()) closeSheet(); break;
