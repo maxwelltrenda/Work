@@ -229,20 +229,25 @@ function mineBand(floor) { const b = C.core.mine.bands; return b.find(x => floor
 const mineMax = () => (C.core.mine.endless ? 999 : C.core.mine.floors);
 function mineCheckpoints() { const out = C.core.mine.checkpoints.slice(); for (let f = 30; f <= state.mine.deepest; f += 10) if (!out.includes(f)) out.push(f); return out; }
 function mineGate(floor) { return C.core.mine.gates[floor] || 0; }
+// past floor 30 the way down gets harder to find the deeper you go: twice as long by floor 180, about seven times at
+// the very bottom, so floor 999 is a goal for months rather than weeks (the finds keep getting richer meanwhile)
+const mineDepthDrag = floor => (floor > 30 ? 1 + (floor - 30) / 150 : 1);
+// and the rare finds (gems, Star Shards) grow richer: twice as likely by floor 130, at most four times from floor 330
+const mineDepthLuck = floor => (floor > 30 ? 1 + Math.min(3, (floor - 30) / 100) : 1);
 function dig(n) {
   if (!unlocked('mine')) return;
   syncStamina();
   const times = n === 'all' ? staminaLeft() : Math.min(+n, staminaLeft());
   if (times <= 0) { toast('Out of stamina. Rest, or eat something from the kitchen.'); return; }
   const m = state.mine, band = mineBand(m.floor);
-  const lucky = (buffOn('lucky') ? 2 : 1) * (1 + perkVal('keeneye') / 100) * (1 + charmFx('luck') / 100) * (m.floor > 30 ? 1 + (m.floor - 30) * 0.05 : 1);
+  const lucky = (buffOn('lucky') ? 2 : 1) * (1 + perkVal('keeneye') / 100) * (1 + charmFx('luck') / 100) * mineDepthLuck(m.floor);
   const table = Object.entries(band.drops).map(([k, w]) => [k, k !== 'none' && w < 3 ? w * lucky : w]);
   for (const r of C.core.mine.rare) if (m.floor >= r.from) table.push([r.item, r.w * lucky]);
   const found = {}, full = new Set();
   let stairsAt = 0;
   for (let k = 0; k < times; k++) {
     if (!m.stairs && m.floor < mineMax()) {
-      const p = Math.max(0.04, C.core.mine.stairs + lvl('mining') * 0.004 + (buffOn('miner') ? 0.08 : 0) + perkVal('prospector') / 100 + charmFx('stairs') / 100 - (m.floor > 30 ? Math.min(0.06, (m.floor - 30) * 0.002) : 0));
+      const p = Math.max(0.04, C.core.mine.stairs + lvl('mining') * 0.004 + (buffOn('miner') ? 0.08 : 0) + perkVal('prospector') / 100 + charmFx('stairs') / 100 - (m.floor > 30 ? Math.min(0.06, (m.floor - 30) * 0.002) : 0)) / mineDepthDrag(m.floor);
       if (rand() < p) { m.stairs = true; stairsAt = k + 1; }
     }
     let [id] = pickWeighted(table);

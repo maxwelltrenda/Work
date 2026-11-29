@@ -3361,6 +3361,54 @@
    }
   },
   {
+   "id": "deep100",
+   "n": "Deeper Than Roots",
+   "desc": "Reach floor 100 of the mine",
+   "stat": "deepest",
+   "goal": 100,
+   "give": {
+    "items": {
+     "starshard": 2
+    }
+   }
+  },
+  {
+   "id": "deep250",
+   "n": "Where the Lamps Go Out",
+   "desc": "Reach floor 250 of the mine",
+   "stat": "deepest",
+   "goal": 250,
+   "give": {
+    "items": {
+     "starshard": 4
+    }
+   }
+  },
+  {
+   "id": "deep500",
+   "n": "Halfway to the Heart",
+   "desc": "Reach floor 500 of the mine",
+   "stat": "deepest",
+   "goal": 500,
+   "give": {
+    "items": {
+     "starshard": 8
+    }
+   }
+  },
+  {
+   "id": "deep999",
+   "n": "The Bottom of the World",
+   "desc": "Reach floor 999, the bottom of the mine",
+   "stat": "deepest",
+   "goal": 999,
+   "give": {
+    "items": {
+     "starshard": 15
+    }
+   }
+  },
+  {
    "id": "bottle10",
    "n": "Cellar Master",
    "desc": "Bottle 10 aged goods",
