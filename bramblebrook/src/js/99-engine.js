@@ -17,7 +17,7 @@ function engineDrain(notes) {
 }
 // what the page does every 30 seconds, and after every action (commit), minus the drawing
 function engineTick() { checkMail(); ensureChores(); checkLogin(); armyRecalc(); eventTick(); }
-function engineSettle() { storyCheck(); checkMail(); checkAchievements(); checkReveals(ENGINE || mv.replaying > 0); }
+function engineSettle() { storyCheck(); checkMail(); checkAchievements(); checkReveals(ENGINE || mv.replaying > 0); eventSettle(); }
 
 // opt: { from: time of the last move already applied, notAfter: latest allowed move time, at: the moment to settle at,
 //        server: { grants: {id: {coins, xp}}, vperks, canGift } — the server's own records (see MOVES.vperks, pay, grant) }

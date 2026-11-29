@@ -40,6 +40,13 @@ function eventTick() {
   if (!state.event || state.event.key !== e.key) state.event = { key: e.key, id: e.def.id, base: eventCounters(), got: [], all: false, score: 0 };
   state.event.score = eventScore(e);
 }
+// after every move, on both sides: the score follows the counters at once (a burst of moves played in one go
+// would otherwise leave the phone's score a move behind the server's)
+function eventSettle() {
+  if (!state.event || !EVC() || !featureOn('events')) return;
+  const e = currentEvent();
+  if (e && e.key === state.event.key) state.event.score = eventScore(e);
+}
 // the leaderboard score: each mission counts its share of the target, up to five times over (supabase/event_board.sql)
 function eventScore(e) {
   const now_ = eventCounters(), base = state.event.base || {};

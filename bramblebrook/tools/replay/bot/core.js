@@ -229,7 +229,28 @@
       for (const [id, n] of Object.entries(q.want)) out.hold[id] = (out.hold[id] || 0) + n;
       expand(q.want, virt, out, 'req');
     }
+    // the army's next upgrade (or build) asks for goods like a request does: planks, blocks, nails, bars
+    const aw = armyGoodsWant();
+    if (aw) {
+      const probe = { hold: {}, raw: {}, makes: [], skills: {} };
+      expand(aw, Object.assign({}, virt), probe, 'army');
+      if ((probe.skills.crafting || 0) <= lvl('crafting') && !Object.keys(probe.raw).some(id => !rawObtainable(id))) {
+        for (const [id, n] of Object.entries(aw)) out.hold[id] = (out.hold[id] || 0) + n;
+        expand(aw, virt, out, 'army');
+      }
+    }
     return out;
+  }
+  // goods for the cheapest building the bot could afford to put up or upgrade next, if it lacks them
+  function armyGoodsWant() {
+    if (!state.army || CFG.army === false || typeof buildCost !== 'function') return null;
+    const lands = armyLands();
+    let t = 0;
+    if (lands.some(sp => !sp)) t = 1;
+    else { const low = lands.reduce((m, sp) => (sp.t < armyTierCap() ? Math.min(m, sp.t + 1) : m), 99); if (low < 99) t = low; }
+    if (!t || state.coins < AC().tiers.cost[t - 1] * 2 + 120) return null;
+    const c = buildCost(t);
+    return costProblems({ items: c.items }).length ? Object.assign({}, c.items) : null;
   }
   function rawObtainable(id) {
     for (const s of SRC[id] || []) {
@@ -256,6 +277,10 @@
     if (RESERVE_IDS.has(id)) k = Math.max(k, Math.min(cap(), 30));
     return k;
   }
+  // rations the empty crew posts would eat, and whether the mess has fewer than that
+  const messWant = () => (state.army && typeof crewCap === 'function' && CFG.army !== false)
+    ? armyLands().reduce((s, sp) => s + (sp ? Math.max(0, crewCap(sp) - (sp.c | 0)) * AC().crew.rations[sp.t - 1] : 0), 0) : 0;
+  const messShort = () => (state.army ? (state.army.rations || 0) < messWant() : false);
   function sellSurplus(force) {
     const story = storyNeeds(), req = requestNeeds(story);
     let earned = 0, kinds = 0;
@@ -266,6 +291,8 @@
       if (extra <= 0) continue;
       // sell everything surplus when we want coins or the barn is near full of it
       if (!force && have(id) < cap() * 0.8 && I.items[id].s * extra < 40) continue;
+      // a player building an army sends spare food to the mess rather than the market while crews wait for rations
+      if (messShort() && isFood(id) && !(state.locked || {})[id] && tap('army-feed', { id, n: extra }, TIME.sell)) { kinds++; continue; }
       const before = state.coins;
       if (extra >= have(id)) tap('sell', { id, n: 'all' }, TIME.sell);
       else tap('sell', { id, n: extra }, TIME.sell);
@@ -504,7 +531,18 @@
       });
       const ac = armyCalc();
       if (ac.perHour && armyGrainNow() >= ac.perHour && tap('army-grain', {}, TIME.tap)) did = true;
-      if (have('wheat') > 40 && tap('army-feed', { id: 'wheat', n: have('wheat') - 30 }, TIME.tap)) did = true;
+      // spare food goes to the mess: whatever the story and the open requests don't want, keeping a few of each,
+      // and only while the rations on hand won't fill the empty posts
+      const want = messWant();
+      if ((state.army.rations || 0) < want) {
+        const st = storyNeeds(), rq = requestNeeds(st), left = st.virt || state.inv;
+        for (const id of Object.keys(state.inv)) {
+          if (!isFood(id) || (state.locked || {})[id]) continue;
+          const spare = Math.min(have(id), left[id] || 0) - (rq.hold[id] || 0) - (rq.raw[id] || 0) - 10;
+          if (spare >= 5 && tap('army-feed', { id, n: spare }, TIME.tap)) did = true;
+          if ((state.army.rations || 0) >= want) break;
+        }
+      }
       if (ac.room > ac.men && trainPlan().n && state.coins >= trainPlan().coins + R && tap('army-train', {}, TIME.tap)) { did = true; log('army: trained'); }
     }
     return did;
