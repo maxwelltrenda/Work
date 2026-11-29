@@ -3463,6 +3463,316 @@
    "give": {
     "coins": 300
    }
+  },
+  {
+   "id": "army1",
+   "n": "Land of Your Own",
+   "desc": "Claim your first land past the hedges",
+   "stat": "armylands",
+   "goal": 1,
+   "give": {
+    "coins": 200
+   },
+   "group": "battle"
+  },
+  {
+   "id": "lands10",
+   "n": "Marcher Lord",
+   "desc": "Hold all ten lands of the Bramble Marches",
+   "stat": "armylands",
+   "goal": 10,
+   "give": {
+    "items": {
+     "block": 40,
+     "nails": 60
+    }
+   },
+   "group": "battle"
+  },
+  {
+   "id": "lands20",
+   "n": "Through the Ashes",
+   "desc": "Hold every land in the Ashen Fells (20 in all)",
+   "stat": "armylands",
+   "goal": 20,
+   "give": {
+    "items": {
+     "ironbar": 30
+    }
+   },
+   "group": "battle"
+  },
+  {
+   "id": "lands30",
+   "n": "Bells Under the Water",
+   "desc": "Hold every land in the Drowned Weald (30 in all)",
+   "stat": "armylands",
+   "goal": 30,
+   "give": {
+    "items": {
+     "silverbar": 30
+    }
+   },
+   "group": "battle"
+  },
+  {
+   "id": "lands40",
+   "n": "Above the Wind",
+   "desc": "Hold every land on the Gravewind Heights (40 in all)",
+   "stat": "armylands",
+   "goal": 40,
+   "give": {
+    "items": {
+     "goldbar": 25
+    }
+   },
+   "group": "battle"
+  },
+  {
+   "id": "lands50",
+   "n": "The Moon's Throne",
+   "desc": "Hold all fifty lands, the Red Moon Reach included",
+   "stat": "armylands",
+   "goal": 50,
+   "give": {
+    "items": {
+     "starshard": 12
+    }
+   },
+   "group": "battle"
+  },
+  {
+   "id": "power1k",
+   "n": "A Force to Reckon With",
+   "desc": "Raise your army's power to 1,000",
+   "stat": "armypower",
+   "goal": 1000,
+   "give": {
+    "coins": 2000
+   },
+   "group": "battle"
+  },
+  {
+   "id": "power10k",
+   "n": "Warband",
+   "desc": "Raise your army's power to 10,000",
+   "stat": "armypower",
+   "goal": 10000,
+   "give": {
+    "items": {
+     "boss_rune": 20
+    }
+   },
+   "group": "battle"
+  },
+  {
+   "id": "power100k",
+   "n": "Host",
+   "desc": "Raise your army's power to 100,000",
+   "stat": "armypower",
+   "goal": 100000,
+   "give": {
+    "items": {
+     "starshard": 3
+    }
+   },
+   "group": "battle"
+  },
+  {
+   "id": "power1m",
+   "n": "Legion",
+   "desc": "Raise your army's power to 1,000,000",
+   "stat": "armypower",
+   "goal": 1000000,
+   "give": {
+    "items": {
+     "starshard": 8
+    }
+   },
+   "group": "battle"
+  },
+  {
+   "id": "soldiers100",
+   "n": "Full Mess",
+   "desc": "Train 100 soldiers",
+   "stat": "soldiers",
+   "goal": 100,
+   "give": {
+    "coins": 1500
+   },
+   "group": "battle"
+  },
+  {
+   "id": "soldiers1000",
+   "n": "Standing Army",
+   "desc": "Train 1,000 soldiers",
+   "stat": "soldiers",
+   "goal": 1000,
+   "give": {
+    "items": {
+     "ironbar": 15
+    }
+   },
+   "group": "battle"
+  },
+  {
+   "id": "tier6",
+   "n": "Built to Last",
+   "desc": "Raise a building to its sixth tier",
+   "stat": "besttier",
+   "goal": 6,
+   "give": {
+    "items": {
+     "starshard": 5
+    }
+   },
+   "group": "battle"
+  },
+  {
+   "id": "fight1",
+   "n": "Blooded",
+   "desc": "Win your first fight in the training yard",
+   "stat": "fightwins",
+   "goal": 1,
+   "give": {
+    "coins": 100
+   },
+   "group": "battle"
+  },
+  {
+   "id": "fight100",
+   "n": "Yard Veteran",
+   "desc": "Win 100 fights",
+   "stat": "fightwins",
+   "goal": 100,
+   "give": {
+    "items": {
+     "boss_rune": 10
+    }
+   },
+   "group": "battle"
+  },
+  {
+   "id": "class10",
+   "n": "Seasoned",
+   "desc": "Reach battle level 10",
+   "stat": "combatlvl",
+   "goal": 10,
+   "give": {
+    "coins": 3000
+   },
+   "group": "battle"
+  },
+  {
+   "id": "hunt1",
+   "n": "On the Hunt",
+   "desc": "Finish a weekly or monthly hunt",
+   "stat": "huntswon",
+   "goal": 1,
+   "give": {
+    "coins": 500
+   },
+   "group": "battle"
+  },
+  {
+   "id": "hunt12",
+   "n": "Hunter of the Year",
+   "desc": "Finish 12 hunts",
+   "stat": "huntswon",
+   "goal": 12,
+   "give": {
+    "items": {
+     "boss_rune": 25
+    }
+   },
+   "group": "battle"
+  },
+  {
+   "id": "war1",
+   "n": "First Blood",
+   "desc": "Win a raid in a village war",
+   "stat": "warwins",
+   "goal": 1,
+   "give": {
+    "coins": 1000
+   },
+   "group": "battle"
+  },
+  {
+   "id": "war50",
+   "n": "Warlord",
+   "desc": "Win 50 raids in village wars",
+   "stat": "warwins",
+   "goal": 50,
+   "give": {
+    "items": {
+     "starshard": 3
+    }
+   },
+   "group": "battle"
+  },
+  {
+   "id": "farmraid1",
+   "n": "Night Raider",
+   "desc": "Win a raid on another farm",
+   "stat": "farmraids",
+   "goal": 1,
+   "give": {
+    "coins": 500
+   },
+   "group": "battle"
+  },
+  {
+   "id": "herald",
+   "n": "Against the Red Moon",
+   "desc": "Strike the Herald of the Red Moon",
+   "stat": "heraldstrikes",
+   "goal": 1,
+   "give": {
+    "items": {
+     "boss_rune": 5
+    }
+   },
+   "group": "battle"
+  },
+  {
+   "id": "events5",
+   "n": "Weekend Warrior",
+   "desc": "Finish every mission of 5 weekend events",
+   "stat": "events",
+   "goal": 5,
+   "give": {
+    "items": {
+     "boss_rune": 15
+    }
+   },
+   "group": "battle"
+  },
+  {
+   "id": "titles3",
+   "n": "Many Names",
+   "desc": "Earn 3 titles",
+   "stat": "titles",
+   "goal": 3,
+   "give": {
+    "items": {
+     "oldcoin": 3
+    }
+   },
+   "group": "battle"
+  },
+  {
+   "id": "road",
+   "n": "The Long Road",
+   "desc": "Walk the Long Road to its end",
+   "stat": "roadsteps",
+   "goal": -1,
+   "give": {
+    "items": {
+     "starshard": 5
+    }
+   },
+   "group": "battle"
   }
  ],
  "workbench": {

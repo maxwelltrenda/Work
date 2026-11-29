@@ -327,6 +327,7 @@ p { margin: 0; }
 .feat.got .medal { background: var(--sun); color: var(--dark-ink); }
 .feat .what { flex: 1; min-width: 0; }
 .feat .what small { display: block; color: var(--muted); font-size: 12px; }
+.feat > .sub { flex: 0 1 38%; text-align: right; font-size: 12px; }
 .online-form { display: grid; gap: 6px; }
 .online-form input { width: 100%; font: 16px var(--body); background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 11px 12px; }
 .online-form input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }

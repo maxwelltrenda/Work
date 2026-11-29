@@ -502,10 +502,16 @@ function viewAlmanac() {
   return `<p class="sub">The number under each item is how many you've gathered in all. Gathering lots earns mastery stars (★), coins and a better sale price.</p>${groups}`;
 }
 function viewFeats() {
-  return `<div class="card">${I.ach.map(a => {
+  const row = a => {
     const got = state.ach[a.id], v = Math.min(statValue(a.stat), achGoal(a));
     return `<div class="feat${got ? ' got' : ''}"><span class="medal">${got ? '★' : ''}</span><div class="what"><b>${esc(a.n)}</b><small>${esc(a.desc)}${got ? '' : ` · ${fmtN(v)}/${fmtN(achGoal(a))}`}</small></div><span class="sub">${esc(giveSummary(a.give))}</span></div>`;
-  }).join('')}</div>`;
+  };
+  // the valley's feats, then the fighting half's (shown once the army or the inn is open to you)
+  const valley = I.ach.filter(a => a.group !== 'battle'), battle = I.ach.filter(a => a.group === 'battle');
+  const showBattle = featureOn('town:army') || myClass() || battle.some(a => state.ach[a.id]);
+  const head = (t, list) => `<div class="row between"><h2>${t}</h2><span class="chip plain">${list.filter(a => state.ach[a.id]).length}/${list.length}</span></div>`;
+  return `<div class="card">${head('The valley', valley)}${valley.map(row).join('')}</div>
+    ${showBattle ? `<div class="card">${head('Battle and the army', battle)}${battle.map(row).join('')}</div>` : ''}`;
 }
 function viewSettings() {
   const s = state.stats;

@@ -694,12 +694,22 @@ function statValue(kind) {
     case 'pets': return Object.keys(state.pets || {}).length;
     case 'creatures': return Object.keys(state.bestiary || {}).length;
     case 'delves': return Object.keys(state.delvesDone || {}).length;
+    // the fighting half: the army, the training yard, hunts and the Long Road
+    case 'armylands': return state.army ? armyLands().length : 0;
+    case 'armypower': return armyPower();
+    case 'soldiers': return (state.army && state.army.trained) || 0;
+    case 'besttier': return armyLands().reduce((m, sp) => Math.max(m, sp ? sp.t : 0), 0);
+    case 'fightwins': return Object.values((state.combat && state.combat.wins) || {}).reduce((x, n) => x + (+n || 0), 0);
+    case 'combatlvl': return myClass() ? classLevel((state.combat && state.combat.xp) || 0).lvl : 0;
+    case 'huntswon': return (state.hunts && state.hunts.won) || 0;
+    case 'titles': return (state.road && state.road.titles.length) || 0;
+    case 'roadsteps': return Math.min(roadAt(), roadGoals().length);
     default: return state.stats[kind] || 0;
   }
 }
 function achGoal(a) {
   if (a.goal !== -1) return a.goal;
-  return { adventures: I.advs.length, pages: I.pages.length, fishkinds: I.fishKinds.length, chapters: I.chapters.length, creatures: (C.bestiary.creatures || []).length }[a.stat] || 1;
+  return { adventures: I.advs.length, pages: I.pages.length, fishkinds: I.fishKinds.length, chapters: I.chapters.length, creatures: (C.bestiary.creatures || []).length, roadsteps: roadGoals().length }[a.stat] || 1;
 }
 function checkAchievements() {
   for (const a of I.ach) {

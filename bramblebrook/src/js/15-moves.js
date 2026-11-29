@@ -99,6 +99,8 @@ const MOVES = {
     if (srv) { const x = srv.grants[a.g]; if (!x || x.used) return; x.used = true; g = { c: x.coins, xp: x.xp, items: x.items }; }
     giveGrant(g);
     if (a.why === 'war' && g.c > 0) state.stats.warwins = (state.stats.warwins || 0) + 1;   // a won raid (the Long Road counts them)
+    if (a.why === 'farmraid' && g.c > 0) state.stats.farmraids = (state.stats.farmraids || 0) + 1;   // a won raid on another farm (a feat)
+    if (a.why === 'worldboss') state.stats.heraldstrikes = (state.stats.heraldstrikes || 0) + 1;   // a strike on the Herald (a feat)
   },
 };
 // a reward the server issued: coins, battle experience, and items (Battle Runes, a piece of gear)
