@@ -72,6 +72,17 @@ function roadWear(i) {
   return true;
 }
 
+/* a goal whose place hasn't opened yet says when it will, instead of offering a button to a closed door */
+const ROAD_GATES = { inn: 'town:inn', war: 'town:war', hands: 'town:hands', village: 'town:village', army: 'town:army' };
+function roadWaits(g) {
+  const key = g.go && g.go[0] === 'town' ? ROAD_GATES[g.go[1]] : null;
+  if (!key || featureOn(key)) return '';
+  if (key === 'town:inn') return dayNumber() < 5 ? `The inn opens on day 5 (it's day ${dayNumber()}). Your army can keep growing meanwhile.` : 'The inn opens once there\'s an adventure to take on. Keep exploring.';
+  if (key === 'town:war') return 'Village wars open on day 3, or as soon as you live in a village.';
+  if (key === 'town:hands') return 'Farmhands open on day 4.';
+  if (key === 'town:army') return 'Your army opens on day 2.';
+  return '';
+}
 /* the Home banner: the goal you're on, a way there, and the reward */
 function roadBanner() {
   if (!featureOn('road')) return '';
@@ -81,8 +92,9 @@ function roadBanner() {
   return `<div class="road-card${done ? ' done' : ''}"><span class="label">The Long Road · ${esc(ch.n)} · ${roadAt() + 1}/${roadGoals().length}</span>
     <b>${esc(g.t)}</b>${b > 1 ? `<div class="row" style="gap:10px"><span class="num" style="font-size:13px">${fmtN(a)}/${fmtN(b)}</span><span style="flex:1">${progressBar(a, b)}</span></div>` : ''}
     <small class="muted">Reward: ${esc(roadGiveText(g))}${g.gi === ch.goals.length - 1 ? ` and the title "${esc(ch.title)}"` : ''}</small>
+    ${!done && roadWaits(g) ? `<small class="road-wait">${esc(roadWaits(g))}</small>` : ''}
     <div class="row">${done ? '<button class="btn small sun" data-act="road-claim">Claim it</button>'
-      : `<button class="btn small" data-act="go" data-tab="${g.go[0]}" data-sub="${g.go[1] || ''}">Go there</button>${g.online && !socialOn() ? '<button class="btn small ghost" data-act="road-skip">Skip (needs signing in)</button>' : ''}`}</div></div>`;
+      : `${roadWaits(g) ? '' : `<button class="btn small" data-act="go" data-tab="${g.go[0]}" data-sub="${g.go[1] || ''}">Go there</button>`}${g.online && !socialOn() ? '<button class="btn small ghost" data-act="road-skip">Skip (needs signing in)</button>' : ''}`}</div></div>`;
 }
 /* Profile: the road so far and the titles you've earned */
 function roadCard() {

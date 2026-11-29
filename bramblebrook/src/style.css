@@ -938,3 +938,4 @@ h1, h2, h3, .brand b, .btn.big, .story b, .packet .band, .plot-empty, .pen-head 
 .rank-row:nth-child(-n+3) .rank-place { color: var(--sun); }
 .rank-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .rank-mine { margin: 6px 0 0; font-size: 14px; }
+.road-wait { display: block; color: var(--sun); font-size: 12px; margin-top: 2px; }
