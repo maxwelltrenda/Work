@@ -22,6 +22,15 @@ function currentEvent(t = now()) {
   const def = E.themes[Math.floor(f / 7) % E.themes.length];
   return { key: `wk-${f}`, def, blood: false, ends: dayStart(t) + (f + 4 - farmDayNo(t)) * 86400000 };
 }
+// whether you can work on a mission yet: the army's missions need the army, the fights need a class, digging needs the mine
+const MISSION_NEEDS = { fed: 'army', trained: 'army', raised: 'army', fights: 'class', hunts: 'class', runes: 'class', digs: 'mine' };
+const MISSION_WHY = { army: 'opens with your army', class: 'opens when you choose a class at the inn', mine: 'opens with the mine' };
+function missionOpen(m) {
+  const need = MISSION_NEEDS[m.k];
+  return !need || (need === 'army' ? featureOn('town:army') : need === 'class' ? !!myClass() : unlocked('mine'));
+}
+// an event worth showing a new farmer: one with at least one mission they can do now
+const eventJoinable = () => { const e = currentEvent(); return !!e && e.def.missions.some(missionOpen); };
 const eventFx = k => { const e = currentEvent(); return e && featureOn('events') ? (e.def.fx[k] || 0) : 0; };
 const eventOn = id => { const e = currentEvent(); return !!(e && featureOn('events') && (e.def.id === id || (e.blood && e.def.fx[id]))); };
 // the counters missions read
@@ -89,8 +98,8 @@ function eventBanner() {
   const e = currentEvent(); if (!e) return '';
   const mine = eventMine(), got = mine ? state.event.got : [];
   const rows = e.def.missions.map((m, i) => {
-    const [a, b] = mine ? missionProgress(m) : [0, m.n], done = got.includes(i), ready = !done && a >= b;
-    return `<div class="ev-m${done ? ' done' : ''}"><span>${done ? '✓' : `${fmtN(a)}/${fmtN(b)}`}</span><b>${esc(m.t)}</b>${ready ? `<button class="btn small sun" data-act="event-claim" data-i="${i}">Claim</button>` : ''}</div>`;
+    const [a, b] = mine ? missionProgress(m) : [0, m.n], done = got.includes(i), ready = !done && a >= b, open = done || ready || a > 0 || missionOpen(m);
+    return `<div class="ev-m${done ? ' done' : ''}${open ? '' : ' shut'}"><span>${done ? '✓' : open ? `${fmtN(a)}/${fmtN(b)}` : '🔒'}</span><b>${esc(m.t)}${open ? '' : `<small>${esc(MISSION_WHY[MISSION_NEEDS[m.k]])}</small>`}</b>${ready ? `<button class="btn small sun" data-act="event-claim" data-i="${i}">Claim</button>` : ''}</div>`;
   }).join('');
   return `<div class="ev-card${e.blood ? ' blood' : ''}"><div class="row between"><span class="label">${e.blood ? 'Once a year' : 'This weekend'} · ends in ${untilText(e.ends - now())}</span><span class="emo" style="--s:26px">${e.def.i}</span></div>
     <b class="ev-n">${esc(e.def.n)}</b><p class="sub">${esc(e.def.blurb)}</p>${rows}

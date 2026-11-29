@@ -1,5 +1,8 @@
 /* ---------- gradual reveal: tabs, sub-tabs, skills and systems appear as they become useful ----------
-   After the prologue, the town opens up over the first week: board on day 2, almanac day 3, inn day 5, bestiary day 7. */
+   After the prologue, the town opens up over the first week: board on day 2, almanac day 3, inn day 5, bestiary day 7.
+   The fighting half comes the same way rather than all at the prologue's end: the army and the Long Road on day 2,
+   village wars on day 3 (or as soon as you live in a village), farmhands on day 4, and weekend events the first
+   weekend there's a mission you can actually do. Anything you've already started stays open. */
 const FEATURES = {
   'tab:fish': () => chapterDone('prologue') || lvl('fishing') > 1,
   'tab:make': () => chapterDone('prologue') || lvl('crafting') > 1,
@@ -15,12 +18,12 @@ const FEATURES = {
   'make:cellar': () => unlocked(C.core.cellar.unlock),
   'town:board': () => chapterDone('prologue') && dayNumber() >= 2,
   'town:village': () => ONLINE.social && chapterDone('prologue'),
-  'town:army': () => !!C.army && chapterDone('prologue'),
-  'events': () => chapterDone('prologue'),
+  'town:army': () => !!C.army && (!!state.army || (chapterDone('prologue') && dayNumber() >= 2)),
+  'events': () => chapterDone('prologue') && (!!state.event || eventJoinable()),
   'hunts': () => !!C.hunts && chapterDone('prologue') && !!myClass(),
-  'road': () => !!C.road && !!C.army && chapterDone('prologue'),
-  'town:war': () => ONLINE.social && chapterDone('prologue'),
-  'town:hands': () => ONLINE.social && chapterDone('prologue'),
+  'road': () => !!C.road && !!C.army && (roadAt() > 0 || featureOn('town:army')),
+  'town:war': () => ONLINE.social && chapterDone('prologue') && (dayNumber() >= 3 || !!state.vperks || (state.stats.warwins || 0) > 0),
+  'town:hands': () => ONLINE.social && chapterDone('prologue') && (dayNumber() >= 4 || (state.stats.hired || 0) > 0),
   'chatbar': () => ONLINE.social && chapterDone('prologue'),
   'town:mail': () => state.mail.length > 0,
   'bag:almanac': () => chapterDone('prologue') && dayNumber() >= 3,
