@@ -18,4 +18,7 @@ ok(!Object.keys(r.state.inv).some(k => k.startsWith('_')), 'nothing odd lands in
 // the raider plays their grant as a move, like a war raid
 r = E.replay(s0, [{ n: 'grant', a: { g: '9', c: 19526, xp: 10, why: 'farmraid' }, t: t + 1000 }], { at: t + 2000, server: { grants: { 9: { coins: 19526, xp: 10, items: {} } } } });
 ok(r.state.coins === 69526, 'the raider gets the coins: ' + r.state.coins);
+// a title the server awards (the Blood Moon's Moonbreakers) lands in the titles you can wear
+r = E.replay(s0, [], { at: t, server: { grants: { 10: { coins: 0, xp: 0, items: { _title: 'Moonbreaker (2026)' } } } } });
+ok(r.state.road && r.state.road.titles.includes('Moonbreaker (2026)') && r.state.road.title === 'Moonbreaker (2026)', 'an awarded title is worn: ' + JSON.stringify(r.state.road));
 process.exit(fail.length ? 1 : 0);

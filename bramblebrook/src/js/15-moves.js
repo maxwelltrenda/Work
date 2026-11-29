@@ -107,6 +107,9 @@ function giveGrant(g) {
   // coins carried off by a farm raid (supabase/farm_raids.sql): the grant says how many were lost, never below 0
   const lost = g.items && typeof g.items === 'object' ? Math.floor(+g.items._lost || 0) : 0;
   if (lost > 0) state.coins = Math.max(0, state.coins - lost);
+  // a title the server awards (the Blood Moon's Moonbreakers, supabase/world_boss.sql): yours to wear
+  const title = g.items && typeof g.items === 'object' && typeof g.items._title === 'string' ? g.items._title.slice(0, 60) : '';
+  if (title) { const r = roadRec(); if (!r.titles.includes(title)) { r.titles.push(title); r.title = title; } }
   if (+g.xp > 0) addCombatXP(Math.floor(+g.xp));
   if (g.items && typeof g.items === 'object') for (const [id, n] of Object.entries(g.items)) { const q = Math.floor(+n || 0); if (I.items[id] && q > 0 && q <= 10000) addOrStash(id, q); }
 }

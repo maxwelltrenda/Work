@@ -87,7 +87,7 @@ function eventBanner() {
   }).join('');
   return `<div class="ev-card${e.blood ? ' blood' : ''}"><div class="row between"><span class="label">${e.blood ? 'Once a year' : 'This weekend'} · ends in ${untilText(e.ends - now())}</span><span class="emo" style="--s:26px">${e.def.i}</span></div>
     <b class="ev-n">${esc(e.def.n)}</b><p class="sub">${esc(e.def.blurb)}</p>${rows}
-    <small class="muted">Each mission pays coins and goods${e.blood ? `; all of them, the title "${esc(e.def.title)}"` : '; all three, a bonus'}.</small>${eventBoardLine()}</div>`;
+    <small class="muted">Each mission pays coins and goods${e.blood ? `; all of them, the title "${esc(e.def.title)}"` : '; all three, a bonus'}.</small>${e.blood ? heraldHTML() : ''}${eventBoardLine()}</div>`;
 }
 const eventReady = () => { const e = eventMine(); return e ? e.def.missions.filter((m, i) => !state.event.got.includes(i) && missionProgress(m)[0] >= m.n).length : 0; };
 
@@ -119,4 +119,40 @@ function eventBoardSheet() {
     ${rows ? `<ol class="raid-top-list">${rows}</ol>` : '<p class="sub">Nobody has scored yet. Be the first.</p>'}
     ${prizes ? `<p class="sub">${esc(prizes)}${e.blood ? ' (doubled for the Blood Moon)' : ''}.</p>` : ''}${last}
     <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Close</button></div>`);
+}
+
+/* ---------- the Herald of the Red Moon: the Blood Moon week's world boss (supabase/world_boss.sql) ----------
+   Every player strikes the same health bar with village-boss courage. Each strike pays a few coins (a server grant);
+   when the week ends, everyone who struck 5 times gets War Spoils and Blood Apples, and the top 10 become Moonbreakers. */
+const wb = { data: null, at: 0, loading: false, busy: false };
+async function loadHerald(force) {
+  if (!socialOn() || wb.loading || (!force && Date.now() - wb.at < 30000)) return;
+  wb.loading = true;
+  try { wb.data = await rpc('world_boss_status'); wb.at = Date.now(); } catch (e) { /* offline, or not there yet */ }
+  wb.loading = false;
+  if (state.tab === 'home') renderView();
+}
+async function strikeHerald() {
+  if (wb.busy) return;
+  wb.busy = true; renderView();
+  try {
+    const r = await rpc('world_boss_hit');
+    wb.data = r; wb.at = Date.now();
+    if (r.hit && r.hit.grant) { doMove('grant', { g: String(r.hit.grant), c: r.hit.coins || 0, xp: r.hit.xp || 0, why: 'worldboss' }); commit(); }
+    if (r.hit) { play(r.hit.won ? 'feat' : 'crit'); toast(r.hit.won ? `The Herald falls! Your strike finished it: −${r.hit.dmg}.` : `−${r.hit.dmg} to the Herald · +${fmtN(r.hit.coins)} coins`, 'lvl', 2500); }
+  } catch (e) { toast(String(e.message || e)); }
+  wb.busy = false; renderView();
+}
+function heraldHTML() {
+  if (!bloodMoonOn()) return '';
+  if (!socialOn()) return '<div class="herald"><b>🌕 The Herald of the Red Moon walks.</b><small class="muted">Sign in to fight it with everyone in the valley.</small></div>';
+  loadHerald();
+  const W = wb.data;
+  if (!W || !W.boss) return '<div class="herald"><small class="muted">Looking for the Herald…</small></div>';
+  const B = W.boss, share = Math.max(0, B.hp) / Math.max(1, B.max_hp), c = Math.min(W.courage_max || 12, (W.courage || 0) + (Date.now() - wb.at) / 1000 / (W.courage_secs || 300));
+  const me = W.mine ? `You've struck ${plural(W.mine.hits, 'time')} for ${fmtN(W.mine.damage)} (${ordinal(W.mine.place)} of ${W.mine.of}).` : 'Strike 5 times to share the reward.';
+  return `<div class="herald"><div class="row between"><b>🌕 ${esc(B.n)}</b><small class="muted">${fmtN(W.fighters || 0)} fighting</small></div>
+    <div class="war-bar" role="img" aria-label="${Math.round(share * 100)}% left"><i style="--p:${share.toFixed(3)}"></i></div>
+    <small class="muted">${B.status === 'won' ? 'The Herald has fallen! Rewards come when the Blood Moon sets.' : `${fmtN(Math.max(0, B.hp))} of ${fmtN(B.max_hp)} left. ${me} The top 10 become Moonbreakers.`}</small>
+    ${B.status === 'active' ? `<div class="row"><button class="btn small sun" data-act="herald-hit" ${wb.busy || c < 1 ? 'disabled' : ''}>Strike · 1 courage</button><small class="muted">${Math.floor(c)} courage</small></div>` : ''}</div>`;
 }

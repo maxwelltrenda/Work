@@ -925,3 +925,5 @@ h1, h2, h3, .brand b, .btn.big, .story b, .packet .band, .plot-empty, .pen-head 
 .fr-row { grid-template-columns: 38px minmax(0, 1fr); }
 .fr-row .war-foe-btns { grid-column: 1 / -1; justify-content: flex-end; }
 .fr-why { display: block; color: var(--berry) !important; }
+.herald { display: grid; gap: 6px; padding: 10px; border-radius: 12px; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.ev-board { margin-top: 2px; }
