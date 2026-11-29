@@ -36,8 +36,14 @@ function eventCounters() {
 function eventTick() {
   if (!EVC() || !featureOn('events')) return;
   const e = currentEvent();
-  if (!e || (state.event && state.event.key === e.key)) return;
-  state.event = { key: e.key, id: e.def.id, base: eventCounters(), got: [], all: false };
+  if (!e) return;
+  if (!state.event || state.event.key !== e.key) state.event = { key: e.key, id: e.def.id, base: eventCounters(), got: [], all: false, score: 0 };
+  state.event.score = eventScore(e);
+}
+// the leaderboard score: each mission counts its share of the target, up to five times over (supabase/event_board.sql)
+function eventScore(e) {
+  const now_ = eventCounters(), base = state.event.base || {};
+  return Math.round(e.def.missions.reduce((s, m) => s + Math.min(5, Math.max(0, (now_[m.k] || 0) - (base[m.k] || 0)) / m.n) * 100, 0));
 }
 const eventMine = () => { const e = currentEvent(); return e && state.event && state.event.key === e.key ? e : null; };
 function missionProgress(m) {
@@ -81,6 +87,36 @@ function eventBanner() {
   }).join('');
   return `<div class="ev-card${e.blood ? ' blood' : ''}"><div class="row between"><span class="label">${e.blood ? 'Once a year' : 'This weekend'} · ends in ${untilText(e.ends - now())}</span><span class="emo" style="--s:26px">${e.def.i}</span></div>
     <b class="ev-n">${esc(e.def.n)}</b><p class="sub">${esc(e.def.blurb)}</p>${rows}
-    <small class="muted">Each mission pays coins and goods${e.blood ? `; all of them, the title "${esc(e.def.title)}"` : '; all three, a bonus'}.</small></div>`;
+    <small class="muted">Each mission pays coins and goods${e.blood ? `; all of them, the title "${esc(e.def.title)}"` : '; all three, a bonus'}.</small>${eventBoardLine()}</div>`;
 }
 const eventReady = () => { const e = eventMine(); return e ? e.def.missions.filter((m, i) => !state.event.got.includes(i) && missionProgress(m)[0] >= m.n).length : 0; };
+
+/* the weekend's leaderboard: the server ranks every farm on this event by its score, and pays the top places in War
+   Spoils and Blood Apples once the event is over (supabase/event_board.sql) */
+const evb = { data: null, key: '', at: 0, loading: false };
+async function loadEventBoard(force) {
+  const e = eventMine();
+  if (!e || !socialOn() || evb.loading || (!force && evb.key === e.key && Date.now() - evb.at < 60000)) return;
+  evb.loading = true;
+  try { evb.data = await rpc('event_board', { p_key: e.key }); evb.key = e.key; evb.at = Date.now(); } catch (x) { /* not there yet, or offline */ }
+  evb.loading = false;
+  if (state.tab === 'home') renderView();
+}
+function eventBoardLine() {
+  if (!socialOn() || !eventMine()) return '';
+  loadEventBoard();
+  const B = evb.data, me = B && B.key === state.event.key ? B.mine : null;
+  return `<div class="row between ev-board"><small class="muted">${me ? `You're ${ordinal(me.place)} of ${me.of} with ${fmtN(me.score)} points.` : 'Every bit of progress counts on the leaderboard.'}</small><button class="btn small ghost" data-act="event-board">Leaderboard</button></div>`;
+}
+function eventBoardSheet() {
+  const B = evb.data, e = eventMine();
+  if (!e) return;
+  const rows = B && B.top ? B.top.map(t => `<li><span>${t.place}. ${esc(t.name)}${t.me ? ' (you)' : ''}</span><span>${fmtN(t.score)}</span></li>`).join('') : '';
+  const prizes = B && B.prizes ? B.prizes.map(p => `${p.upto ? `top ${p.upto}` : 'everyone else who scores 100'}: ${fmtN(p.spoils)} War Spoils${p.apples ? ` + ${p.apples} 🍎` : ''}`).join(' · ') : '';
+  const last = B && B.last ? `<p class="sub">Last time you placed ${ordinal(B.last.place)}: +${fmtN(B.last.spoils)} War Spoils${B.last.apples ? `, +${B.last.apples} 🍎` : ''}.</p>` : '';
+  openSheet(`<h2>${esc(e.def.n)}: leaderboard</h2>
+    <p class="sub">Each mission scores its share of the target, up to five times over, so going past it still counts. Prizes are paid when it ends.</p>
+    ${rows ? `<ol class="raid-top-list">${rows}</ol>` : '<p class="sub">Nobody has scored yet. Be the first.</p>'}
+    ${prizes ? `<p class="sub">${esc(prizes)}${e.blood ? ' (doubled for the Blood Moon)' : ''}.</p>` : ''}${last}
+    <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Close</button></div>`);
+}

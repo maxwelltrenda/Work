@@ -521,6 +521,7 @@ function handle(act, el, e) {
     case 'road-skip': if (!roadSkip()) return false; break;
     case 'road-title': if (!roadWear(+el.dataset.i)) return false; break;
     case 'event-claim': if (!eventClaim(+el.dataset.i)) return false; break;
+    case 'event-board': loadEventBoard(true).then(eventBoardSheet); eventBoardSheet(); return false;
     case 'use-net': if (!useNet(id)) return false; if (sheetOpen()) closeSheet(); break;
     case 'stair-light': if (!lightLantern()) return false; break;
     case 'hire-hand': hireHand(el.dataset); return false;
