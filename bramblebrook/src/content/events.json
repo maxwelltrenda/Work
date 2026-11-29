@@ -1,0 +1,30 @@
+{
+  "note": "Weekend events (src/js/87-events.js): Friday to Monday on the farm's own calendar, four themes taking turns week by week, each with an effect and three missions counted only from the moment the weekend starts. Once a year, 25 to 31 October, the Blood Moon week replaces them with everything at once. Mission coins grow with the farm (rewardScale).",
+  "days": [5, 6, 0, 1],
+  "themes": [
+    { "id": "muster", "n": "Muster Weekend", "i": "🪓", "blurb": "Every lord in the Marches is raising troops. Food you send to the mess makes twice the rations.",
+      "fx": { "rations": 100 },
+      "missions": [ { "k": "fed", "n": 400, "t": "Send 400 rations to the mess" }, { "k": "trained", "n": 30, "t": "Train 30 soldiers" }, { "k": "raised", "n": 3, "t": "Raise or upgrade 3 buildings" } ] },
+    { "id": "hunt", "n": "Blood Moon Hunt", "i": "🌕", "blurb": "The moon runs red over the woods. Today's featured fight pays double.",
+      "fx": { "hunt": 100 },
+      "missions": [ { "k": "fights", "n": 5, "t": "Win 5 fights in the training yard" }, { "k": "hunts", "n": 1, "t": "Win a weekly or monthly hunt" }, { "k": "runes", "n": 20, "t": "Earn 20 Battle Runes" } ] },
+    { "id": "tithe", "n": "Harvest Tithe", "i": "🌾", "blurb": "The lords pay well for grain. Crops and fruit sell for a quarter more.",
+      "fx": { "sell_crop": 25 },
+      "missions": [ { "k": "harvested", "n": 300, "t": "Harvest 300 crops" }, { "k": "cooked", "n": 20, "t": "Cook 20 meals" }, { "k": "earned", "n": 5000, "t": "Earn 5,000 coins" } ] },
+    { "id": "delve", "n": "Deep Delve", "i": "⛏️", "blurb": "Rumours of old gold under the Marches. Mining and foraging experience +50%.",
+      "fx": { "xp_mining": 50, "xp_foraging": 50 },
+      "missions": [ { "k": "explores", "n": 60, "t": "Explore 60 times" }, { "k": "digs", "n": 30, "t": "Dig 30 times in the mine" }, { "k": "crafted", "n": 40, "t": "Craft 40 goods" } ] }
+  ],
+  "missionGive": [ { "coins": 800, "items": { "plank": 20 } }, { "coins": 1200, "items": { "nails": 20 } }, { "coins": 1600, "items": { "boss_rune": 5 } } ],
+  "allGive": { "coins": 3000, "items": { "ironbar": 5 } },
+  "bloodMoon": {
+    "id": "bloodmoon", "month": 10, "from": 25, "to": 31, "n": "The Blood Moon", "i": "🩸",
+    "blurb": "Once a year the moon goes red for a week. Everything at once: double rations, double featured fights, dearer crops and quicker digging. See it through and the title is yours.",
+    "fx": { "rations": 100, "hunt": 100, "sell_crop": 25, "xp_mining": 50, "xp_foraging": 50 },
+    "title": "Saw the Blood Moon",
+    "missions": [ { "k": "fed", "n": 1500, "t": "Send 1,500 rations to the mess" }, { "k": "fights", "n": 15, "t": "Win 15 fights in the training yard" }, { "k": "hunts", "n": 1, "t": "Win a weekly or monthly hunt" },
+                  { "k": "harvested", "n": 800, "t": "Harvest 800 crops" }, { "k": "raised", "n": 6, "t": "Raise or upgrade 6 buildings" } ],
+    "missionGive": { "coins": 2500, "items": { "boss_rune": 8, "ironbar": 5 } },
+    "allGive": { "coins": 12000, "items": { "silverbar": 10, "boss_rune": 20 } }
+  }
+}

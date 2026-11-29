@@ -902,3 +902,15 @@ h1, h2, h3, .brand b, .btn.big, .story b, .packet .band, .plot-empty, .pen-head 
 .road-ch.done span { color: var(--sun); font-size: 15px; }
 .road-ch.now { border-color: color-mix(in srgb, var(--sun) 50%, var(--line)); }
 .chip.on { background: var(--sun); color: var(--dark-ink); border-color: var(--sun); }
+
+/* ---------- weekend events (87-events.js) and hunts (86-hunts.js) ---------- */
+.ev-card { display: grid; gap: 7px; padding: 13px 14px; border-radius: var(--r); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); background: linear-gradient(160deg, var(--story-a), var(--surface)); margin-bottom: 12px; }
+.ev-card.blood { border-color: var(--accent); box-shadow: 0 0 22px color-mix(in srgb, var(--accent) 35%, transparent); }
+.ev-card .label { color: var(--berry); }
+.ev-n { font-family: var(--display); font-size: 24px; line-height: 1.05; }
+.ev-m { display: grid; grid-template-columns: 74px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 10px; background: color-mix(in srgb, var(--surface-2) 80%, transparent); border: 1px solid var(--line); }
+.ev-m span { font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ev-m b { font-size: 13px; font-weight: 600; }
+.ev-m.done span { color: var(--sun); font-size: 15px; }
+.ev-m.done b { color: var(--muted); }
+.hunt .label { color: var(--sun); display: block; margin-bottom: 2px; }

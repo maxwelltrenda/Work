@@ -72,6 +72,7 @@ const lvl = sk => levelInfo(state.xp[sk] || 0).lvl;
 function addXP(sk, amount) {
   if (sk === bgSkill()) amount *= 1 + C.core.background_bonus.xp / 100;
   amount *= 1 + villageFx({ farming: 'xp_farming', fishing: 'xp_fishing', mining: 'xp_mine_craft', crafting: 'xp_mine_craft' }[sk] || '-') / 100;
+  amount *= 1 + eventFx('xp_' + sk) / 100;
   amount = Math.round(amount);
   if (!amount || !I.skill[sk]) return;
   const before = lvl(sk);
@@ -150,7 +151,7 @@ function checkMastery(id) {
 // what an item is worth: cheap things as listed, dear things far dearer (core.json "value"), so that later crops,
 // deeper ores, rarer fish and finer goods are worth enormously more and the numbers keep growing
 const valueOf = id => { const s = I.items[id].s, v = C.core.value; return !v || s <= v.from ? s : Math.round(s * Math.pow(s / v.from, v.k)); };
-const priceOf = id => Math.round(valueOf(id) * stairSell() * (1 + [0, 0.05, 0.1, 0.2][masteryTier(id)]) * (1 + perkVal('haggler') / 100) * (1 + charmFx('price') / 100) * (['crop', 'fruit'].includes(I.items[id].t) ? 1 + villageFx('sell_crop') / 100 : 1));
+const priceOf = id => Math.round(valueOf(id) * stairSell() * (1 + [0, 0.05, 0.1, 0.2][masteryTier(id)]) * (1 + perkVal('haggler') / 100) * (1 + charmFx('price') / 100) * (['crop', 'fruit'].includes(I.items[id].t) ? 1 + (villageFx('sell_crop') + eventFx('sell_crop')) / 100 : 1));
 
 /* stamina and buffs */
 const maxStamina = () => C.core.stamina.base + lvl('foraging') * C.core.stamina.perLevel + perkVal('trail') + charmFx('stamina') + stairBonus('stamina');

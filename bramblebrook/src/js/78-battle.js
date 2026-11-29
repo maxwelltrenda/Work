@@ -37,8 +37,8 @@ function foeUnit(id, n) {
 /* Starting a fight: who's coming along? */
 function fightUnlocked(f) { return myClass() && myClassLevel() >= f.lvl; }
 function fightSheet(id) {
-  const f = FIGHTS().find(x => x.id === id);
-  if (!f) return;
+  const f = fightById(id);
+  if (!f || !huntOpen(f)) return;
   if (!myClass()) { classPickSheet(); return; }
   const pals = eligibleCompanions().filter(v => (C.classes.folk || {})[v.id]).concat([{ id: 'tess', short: 'Tess', n: 'Tess Marlow' }]);
   bt = null;
@@ -56,15 +56,15 @@ function fightSheet(id) {
 const fightPick = { id: '', with: [] };
 
 function startFight(fightId, pals, quiet) {
-  const f = FIGHTS().find(x => x.id === fightId);
+  const f = fightById(fightId);
   const me = myBlock();
-  if (!f || !me) return;
+  if (!f || !me || !huntOpen(f)) return;
   closeSheet();
   const units = {};
   const you = partyUnit('you', 'you', me, state.name || 'You');
   units[you.id] = you;
   for (const vid of pals || []) { const b = folkBlock(vid); if (b) { const u = partyUnit('folk', vid, b, vid === 'tess' ? 'Tess' : vilShort(vid)); units[u.id] = u; } }
-  f.foes.forEach((id, n) => { const u = foeUnit(id, n); if (f.foes.filter(x => x === id).length > 1) { const tag = ' ' + 'ABC'[f.foes.slice(0, n).filter(x => x === id).length]; u.name += tag; u.short += tag; } units[u.id] = u; });
+  f.foes.forEach((id, n) => { const u = foeUnit(id, n); if (f.scaled) scaleFoe(u, myClassLevel()); if (f.foes.filter(x => x === id).length > 1) { const tag = ' ' + 'ABC'[f.foes.slice(0, n).filter(x => x === id).length]; u.name += tag; u.short += tag; } units[u.id] = u; });
   bt = { fight: f, units, round: 1, order: [], turn: 0, phase: 'busy', pick: null, log: [], stage: newStage(STAGE_PLACE[f.where] || 'meadow:'), ended: false };
   for (const u of Object.values(units)) u.roll = d20roll() + (u.init || 0);
   bt.order = Object.values(units).sort((a, b) => b.roll - a.roll).map(u => u.id);
@@ -291,6 +291,7 @@ function endFight(won) {
     if (firstWin && f.item && addItem(f.item, 1)) rewards.push(`${itemName(f.item)}`);
     state.combat.wins = Object.assign({}, state.combat.wins, { [f.id]: ((state.combat.wins || {})[f.id] || 0) + 1 });
     for (const u of Object.values(bt.units)) if (u.kind === 'folk') addFriend(u.ref, 10);
+    huntWon(f, rewards);
     play('feat');
   } else play('miss');
   bt.rewards = rewards;

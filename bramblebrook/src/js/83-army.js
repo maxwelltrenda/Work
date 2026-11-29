@@ -96,6 +96,7 @@ function armyBuild(i, id) {
   if (miss.length) { toast(`A ${tierName(b, 1)} needs ${miss.join(', ')}.`); return false; }
   payCost(c);
   lands[i] = { b: id, t: 1, c: 0 };
+  state.army.raised = (state.army.raised || 0) + 1;
   armyRecalc();
   toast(`${b.i} ${tierName(b, 1)} built on ${AC().lands[i].n}${armyGainText(b, 1, 0)}`, 'lvl');
   return true;
@@ -110,6 +111,7 @@ function armyUpgrade(i) {
   if (miss.length) { toast(`${tierName(b, sp.t + 1)} needs ${miss.join(', ')}.`); return false; }
   payCost(c);
   sp.t++;
+  state.army.raised = (state.army.raised || 0) + 1;
   armyRecalc();
   toast(`${b.i} ${tierName(b, sp.t - 1)} → ${tierName(b, sp.t)}${armyGainText(b, sp.t, sp.t - 1)}`, 'lvl');
   return true;
@@ -150,7 +152,7 @@ function armyDoesText(b, t) {
 /* ---- crews and rations ---- */
 const crewCost = (t, n) => ({ coins: AC().crew.coins[t - 1] * n, rations: AC().crew.rations[t - 1] * n });
 const isFood = id => { const it = I.items[id]; return !!it && AC().crew.foodTypes.includes(it.t) && !AC().crew.notFood.includes(id); };
-const rationsOf = id => Math.max(1, Math.round((I.items[id].s || 1) / AC().crew.ration));
+const rationsOf = id => Math.round(Math.max(1, Math.round((I.items[id].s || 1) / AC().crew.ration)) * (1 + eventFx('rations') / 100));
 function armyFeed(id, n) {
   if (!isFood(id)) return false;
   const have_ = have(id);
@@ -200,6 +202,7 @@ function armyTrain(only) {
     return false;
   }
   for (const p of P.plan) a.lands[p.i].c = (a.lands[p.i].c | 0) + p.n;
+  a.trained = (a.trained || 0) + P.n;
   state.coins -= P.coins; a.rations -= P.rations;
   armyRecalc();
   toast(`Trained ${fmtN(P.n)} soldiers (${fmtN(P.coins)} coins, ${fmtN(P.rations)} rations)`, 'lvl');

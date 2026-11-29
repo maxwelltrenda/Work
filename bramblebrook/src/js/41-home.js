@@ -109,6 +109,7 @@ function viewHome() {
       tile('town', 'village', emo('🐉'), 'Village boss', bossLine, bossDot, 'town:village'),
       tile('town', 'army', emo('🪓'), 'Your army', armyTileLine(), armyTileDot(), 'town:army'),
       tile('town', 'war', emo('🛡️'), 'Village war', warLine, warReady(), 'town:war'),
+      tile('town', 'inn', emo('🏹'), 'Hunts', huntsLine(), huntsReady(), 'hunts'),
       tile('town', 'inn', emo('🍺'), 'The inn', `Adventures, delves and the training yard${innNew() ? ` · ${innNew()} new` : ''}`, innNew(), 'town:inn'),
     ]],
     ['Every day', [
@@ -118,6 +119,7 @@ function viewHome() {
   ];
   return `<div class="view-head"><h1>${esc(state.name ? `${state.name}'s valley` : 'Your valley')}</h1><p>Where to today?</p></div>
     ${storyBanner()}
+    ${eventBanner()}
     ${roadBanner()}
     ${groups.map(([n, tiles]) => { const html = tiles.join(''); return html ? `<div class="label">${esc(n)}</div><div class="hub-grid">${html}</div>` : ''; }).join('')}`;
 }

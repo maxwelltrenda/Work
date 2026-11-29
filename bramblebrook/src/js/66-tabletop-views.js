@@ -54,6 +54,7 @@ function viewInn() {
   return `<div class="card inn"><div class="row" style="gap:12px;flex-wrap:nowrap">${folk('tess', 48)}<div><h2>${esc(inn.n)}</h2><p class="sub">${esc(inn.keeper)}, ${esc(inn.role || 'innkeeper')}</p></div></div>
       <p class="quote">"${esc(fill(pickLine(inn.greet) || 'Pull up a stool. The soup is hot and the board is full.'))}"</p>
       ${rumor ? `<p class="sub"><b>Rumor of the day:</b> ${esc(fill(rumor))}</p>` : ''}</div>
+    ${huntsHTML()}
     <div class="label">Quest board</div>
     ${open.length || delves.length ? open.map(a => card(a, false)).join('') + delves.map(d => card(d, false, true)).join('') : '<div class="card"><p class="muted">The board is bare today. Keep following the story and making friends.</p></div>'}
     ${later > 0 ? `<p class="sub">${plural(later, 'more quest')} will be pinned up as the valley wakes.</p>` : ''}

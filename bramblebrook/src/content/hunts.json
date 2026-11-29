@@ -1,0 +1,362 @@
+{
+ "note": "Hunts (src/js/86-hunts.js): a featured training-yard fight each day, a named hunt each week (twelve in turn) and one each month (one per month of the year). Hunts scale to your battle level. Each pays once per day, week or month.",
+ "daily": {
+  "runes": 2,
+  "note": "first win of the day's featured fight: its coins again (x rewardScale) and Battle Runes"
+ },
+ "weekly": [
+  {
+   "id": "wk_wight",
+   "n": "The Barrow Wight",
+   "where": "meadow",
+   "lvl": 2,
+   "foes": [
+    "barrow_wight",
+    "grave_crows"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "The old barrow by the Marches road has been opened from the inside."
+  },
+  {
+   "id": "wk_huntsman",
+   "n": "The Hollow Huntsman",
+   "where": "woods",
+   "lvl": 2,
+   "foes": [
+    "pale_rider",
+    "bramble_wolf",
+    "bramble_wolf"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "Hooves in the woods at night, and a horn nobody blows."
+  },
+  {
+   "id": "wk_choir",
+   "n": "The Drowned Choir",
+   "where": "river",
+   "lvl": 2,
+   "foes": [
+    "bog_wisp",
+    "bog_wisp",
+    "moss_toad"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "Singing from under the river, in voices you almost know."
+  },
+  {
+   "id": "wk_hag",
+   "n": "The Hag of the Ditch",
+   "where": "meadow",
+   "lvl": 2,
+   "foes": [
+    "mire_hag",
+    "goblin_scrapper",
+    "goblin_scrapper"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "She has bought the goblins with promises. Break her ward first."
+  },
+  {
+   "id": "wk_wyrmling",
+   "n": "The Ash Wyrmling",
+   "where": "highlands",
+   "lvl": 3,
+   "foes": [
+    "ash_wyrm"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "Smoke on the fells, and a smell of burnt sheep."
+  },
+  {
+   "id": "wk_stag",
+   "n": "The Moon-Mad Stag",
+   "where": "woods",
+   "lvl": 2,
+   "foes": [
+    "red_stag",
+    "bramble_wolf"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "The stag the hunters never caught has come looking for them."
+  },
+  {
+   "id": "wk_lanterns",
+   "n": "Grave Lanterns",
+   "where": "town",
+   "lvl": 2,
+   "foes": [
+    "bog_wisp",
+    "barrow_wight",
+    "grave_crows"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "Lights in the churchyard that move against the wind."
+  },
+  {
+   "id": "wk_hounds",
+   "n": "The Thorn King's Hounds",
+   "where": "woods",
+   "lvl": 2,
+   "foes": [
+    "bramble_wolf",
+    "bramble_wolf",
+    "bramble_wolf"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "Three hounds with brambles for collars, and a master somewhere behind them."
+  },
+  {
+   "id": "wk_riders",
+   "n": "The Pale Riders",
+   "where": "meadow",
+   "lvl": 3,
+   "foes": [
+    "pale_rider",
+    "pale_rider"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "Two of them now. Whatever they're looking for, they haven't found it."
+  },
+  {
+   "id": "wk_mirewitch",
+   "n": "The Mire Witch",
+   "where": "river",
+   "lvl": 3,
+   "foes": [
+    "mire_hag",
+    "bog_wisp",
+    "moss_toad"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "The marsh has a queen, and she wants the river back."
+  },
+  {
+   "id": "wk_crows",
+   "n": "The Gallows Crows",
+   "where": "town",
+   "lvl": 2,
+   "foes": [
+    "grave_crows",
+    "grave_crows",
+    "goblin_hexer"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "Crows on the old gallows, and a goblin who talks to them."
+  },
+  {
+   "id": "wk_bear",
+   "n": "The Moon-Mad Bear",
+   "where": "woods",
+   "lvl": 3,
+   "foes": [
+    "thornjaw",
+    "red_stag"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "Thornjaw's kin, driven wild by the red moon, with a stag at its side."
+  }
+ ],
+ "monthly": [
+  {
+   "id": "mo_longdark",
+   "n": "The Long Dark",
+   "where": "highlands",
+   "lvl": 3,
+   "foes": [
+    "barrow_wight",
+    "barrow_wight",
+    "grave_crows",
+    "pale_rider"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "The shortest days, and the things that come out in them."
+  },
+  {
+   "id": "mo_frostwidow",
+   "n": "The Frost Widow",
+   "where": "tarn",
+   "lvl": 3,
+   "foes": [
+    "mire_hag",
+    "barrow_wight",
+    "bog_wisp"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "A woman in white walks the frozen tarn, and the ice listens to her."
+  },
+  {
+   "id": "mo_thawwurm",
+   "n": "The Thaw-Wurm",
+   "where": "river",
+   "lvl": 3,
+   "foes": [
+    "ash_wyrm",
+    "moss_toad",
+    "moss_toad"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "Something woke when the river ice broke."
+  },
+  {
+   "id": "mo_greenman",
+   "n": "The Green Man's Bargain",
+   "where": "woods",
+   "lvl": 3,
+   "foes": [
+    "red_stag",
+    "bramble_wolf",
+    "mire_hag"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "The woods offer a deal. Refusing it means a fight."
+  },
+  {
+   "id": "mo_midnight",
+   "n": "The Midnight Raid",
+   "where": "meadow",
+   "lvl": 3,
+   "foes": [
+    "goblin_scrapper",
+    "goblin_scrapper",
+    "goblin_hexer",
+    "pale_rider"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "A goblin warband with a pale rider at its head, out for the spring lambs."
+  },
+  {
+   "id": "mo_bonfire",
+   "n": "The Bonfire Revel",
+   "where": "meadow",
+   "lvl": 3,
+   "foes": [
+    "red_stag",
+    "grave_crows",
+    "bog_wisp"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "Midsummer fires on the hill, and guests nobody invited."
+  },
+  {
+   "id": "mo_burningsky",
+   "n": "The Burning Sky",
+   "where": "highlands",
+   "lvl": 3,
+   "foes": [
+    "ash_wyrm",
+    "grave_crows"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "The wyrmling's mother has come looking for it. Or something like her."
+  },
+  {
+   "id": "mo_reaping",
+   "n": "The Reaping Host",
+   "where": "meadow",
+   "lvl": 3,
+   "foes": [
+    "pale_rider",
+    "barrow_wight",
+    "barrow_wight"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "They come for the harvest every year. This year they come for you."
+  },
+  {
+   "id": "mo_harvestwar",
+   "n": "The Harvest War",
+   "where": "farm",
+   "lvl": 3,
+   "foes": [
+    "goblin_scrapper",
+    "goblin_hexer",
+    "rock_crab",
+    "red_stag"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "Every raider in the Marches wants the valley's grain."
+  },
+  {
+   "id": "mo_shadows",
+   "n": "The Shadows Lengthen",
+   "where": "town",
+   "lvl": 3,
+   "foes": [
+    "mire_hag",
+    "barrow_wight",
+    "grave_crows"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "The nights draw in, and the dead draw closer."
+  },
+  {
+   "id": "mo_hollow",
+   "n": "The Hollow Speaks",
+   "where": "mine",
+   "lvl": 3,
+   "foes": [
+    "iron_golem",
+    "mine_spider",
+    "bog_wisp"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "Deep in the mine, something answers when you call."
+  },
+  {
+   "id": "mo_redmoon",
+   "n": "Eve of the Red Moon",
+   "where": "town",
+   "lvl": 3,
+   "foes": [
+    "red_moon_herald",
+    "grave_crows"
+   ],
+   "coins": 0,
+   "scaled": true,
+   "blurb": "The last night of the year, when the moon goes red and the Herald walks."
+  }
+ ],
+ "weeklyGive": {
+  "coins": 1500,
+  "items": {
+   "boss_rune": 6,
+   "nails": 20
+  }
+ },
+ "monthlyGive": {
+  "coins": 6000,
+  "items": {
+   "boss_rune": 15,
+   "ironbar": 10
+  }
+ },
+ "scale": {
+  "hp": 0.18,
+  "hitPer": 3,
+  "dmgPer": 4,
+  "xp": 0.1
+ }
+}
