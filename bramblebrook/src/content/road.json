@@ -14,7 +14,7 @@
         { "k": "kind", "b": "forge", "t": "Build a forge to arm the whole army", "go": ["town", "army"], "give": { "coins": 300, "items": { "block": 10 } } },
         { "k": "tier", "n": 2, "t": "Raise any building to tier 2", "go": ["town", "army"], "give": { "coins": 400, "items": { "block": 15 } } },
         { "k": "power", "n": 400, "t": "Reach 400 Power", "go": ["town", "army"], "give": { "coins": 500, "items": { "plank": 30 } } },
-        { "k": "class", "t": "Choose a class in the inn's training yard", "go": ["town", "inn"], "give": { "coins": 250 } },
+        { "k": "class", "t": "Pick your class for the training yard", "go": ["town", "inn"], "give": { "coins": 250 } },
         { "k": "fightwin", "t": "Win a fight in the training yard", "go": ["town", "inn"], "give": { "coins": 300, "items": { "block": 10 } } }
       ] },
     { "n": "Neighbours", "title": "Shieldmate", "blurb": "Nobody holds the marches alone.",

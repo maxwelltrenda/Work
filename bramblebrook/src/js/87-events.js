@@ -23,11 +23,11 @@ function currentEvent(t = now()) {
   return { key: `wk-${f}`, def, blood: false, ends: dayStart(t) + (f + 4 - farmDayNo(t)) * 86400000 };
 }
 // whether you can work on a mission yet: the army's missions need the army, the fights need a class, digging needs the mine
-const MISSION_NEEDS = { fed: 'army', trained: 'army', raised: 'army', fights: 'class', hunts: 'class', runes: 'class', digs: 'mine' };
-const MISSION_WHY = { army: 'opens with your army', class: 'opens when you choose a class at the inn', mine: 'opens with the mine' };
+const MISSION_NEEDS = { fed: 'army', trained: 'army', raised: 'army', fights: 'yard', hunts: 'yard', runes: 'class', digs: 'mine' };
+const MISSION_WHY = { army: 'opens with your army', yard: 'opens with the inn\'s training yard', class: 'opens once you have a class', mine: 'opens with the mine' };
 function missionOpen(m) {
   const need = MISSION_NEEDS[m.k];
-  return !need || (need === 'army' ? featureOn('town:army') : need === 'class' ? !!myClass() : unlocked('mine'));
+  return !need || (need === 'army' ? featureOn('town:army') : need === 'yard' ? !!myClass() && featureOn('town:inn') : need === 'class' ? !!myClass() : unlocked('mine'));
 }
 // an event worth showing a new farmer: one with at least one mission they can do now
 const eventJoinable = () => { const e = currentEvent(); return !!e && e.def.missions.some(missionOpen); };

@@ -20,7 +20,7 @@ const FEATURES = {
   'town:village': () => ONLINE.social && chapterDone('prologue'),
   'town:army': () => !!C.army && (!!state.army || (chapterDone('prologue') && dayNumber() >= 2)),
   'events': () => chapterDone('prologue') && (!!state.event || eventJoinable()),
-  'hunts': () => !!C.hunts && chapterDone('prologue') && !!myClass(),
+  'hunts': () => !!C.hunts && chapterDone('prologue') && !!myClass() && (featureOn('town:inn') || !!(state.hunts && state.hunts.won)),   // fought in the inn's training yard
   'road': () => !!C.road && !!C.army && (roadAt() > 0 || featureOn('town:army')),
   'town:war': () => ONLINE.social && chapterDone('prologue') && (dayNumber() >= 3 || !!state.vperks || (state.stats.warwins || 0) > 0),
   'town:hands': () => ONLINE.social && chapterDone('prologue') && (dayNumber() >= 4 || (state.stats.hired || 0) > 0),
