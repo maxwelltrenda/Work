@@ -272,21 +272,11 @@ function viewArmy() {
   return power + mess + grain + armyLandsHTML() + raidsHTML();
 }
 function armyLandsHTML() {
-  const lands = armyLands(), next = armyNextLand(), per = armyPer(), out = [];
+  const lands = armyLands(), next = armyNextLand(), out = [];
   const last = Math.min(AC().regions.length - 1, armyRegionOf(Math.max(0, lands.length - 1)) + (next && next.first ? 1 : 0));
-  for (let r = 0; r <= last; r++) {
-    const R = AC().regions[r], from = r * per, owned = Math.max(0, Math.min(per, lands.length - from));
-    let tiles = '';
-    for (let i = from; i < from + per && i < lands.length; i++) tiles += landTile(i);
-    if (next && armyRegionOf(next.i) === r) tiles += landNextTile(next);
-    // the rest of the region lies ahead, in the fog
-    for (let i = Math.max(lands.length + (next && armyRegionOf(next.i) === r ? 1 : 0), from); i < from + per && i < AC().lands.length; i++) tiles += landFogTile(i);
-    out.push(`<div class="label">${esc(R.n)} <span class="muted">· ${owned}/${per}</span></div>
-      ${owned ? '' : `<p class="sub army-blurb">${esc(R.blurb)}${R.power ? ` Opens at ${fmtN(R.power)} Power.` : ''}</p>`}
-      <div class="land-map land-${R.id}">${tiles}</div>`);
-  }
+  for (let r = 0; r <= last; r++) out.push(landRegion(r));
   if (lands.length >= AC().lands.length) out.push('<p class="sub">Every land from the hedges to the Moon\'s Throne is yours.</p>');
-  return out.join('');
+  return `${out.join('')}<p class="sub land-help">Tap a square to see what stands there, or to build on an empty one.</p>`;
 }
 // a land's sheet: build on it, or look after what's there
 function armySpotSheet(i) {

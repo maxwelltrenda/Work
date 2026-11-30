@@ -939,23 +939,25 @@ h1, h2, h3, .brand b, .btn.big, .story b, .packet .band, .plot-empty, .pen-head 
 .rank-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .rank-mine { margin: 6px 0 0; font-size: 14px; }
 .road-wait { display: block; color: var(--sun); font-size: 12px; margin-top: 2px; }
-/* the land map (84-landmap.js): square plots of pixel ground, the building standing in the middle */
-.land-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin: 6px 0 14px; }
-.land-tile { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--line) 70%, #000); background-color: var(--surface); background-size: cover; image-rendering: pixelated; color: #fff; font: inherit; padding: 0; cursor: pointer; text-align: center; box-shadow: inset 0 0 0 1px rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.35); }
-.land-tile::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.42) 0%, transparent 22%, transparent 70%, rgba(0,0,0,.6) 100%); pointer-events: none; }
-.land-tile > * { position: absolute; z-index: 1; }
-.lt-name { top: 5px; left: 7px; right: 7px; font-size: 10.5px; font-weight: 700; text-align: left; line-height: 1.15; text-shadow: 0 1px 2px #000; color: #f3e6d0; }
-.lt-ic { left: 50%; top: 50%; transform: translate(-50%, -50%) scale(var(--sc, 1)); --s: 50px; filter: drop-shadow(0 4px 2px rgba(0,0,0,.6)); }
-.lt-art { left: 50%; bottom: 22%; width: 86%; transform: translateX(-50%) scale(var(--sc, 1)); transform-origin: 50% 100%; image-rendering: auto; filter: drop-shadow(0 4px 3px rgba(0,0,0,.55)); }
-.land-tile.t5 .lt-ic, .land-tile.t6 .lt-ic, .land-tile.t5 .lt-art, .land-tile.t6 .lt-art { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--sun) 70%, transparent)) drop-shadow(0 4px 2px rgba(0,0,0,.6)); }
-.lt-foot { left: 5px; right: 5px; bottom: 4px; display: grid; justify-items: center; gap: 1px; }
-.lt-foot b { font-size: 10.5px; font-weight: 700; line-height: 1.1; text-shadow: 0 1px 2px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.lt-foot small { font-size: 9.5px; color: #e9dcc6; text-shadow: 0 1px 2px #000; }
-.lt-foot .lt-want { color: var(--sun); font-weight: 700; }
-.lt-foot .al-pips { justify-content: center; }
-.land-tile.empty .lt-build { left: 50%; top: 52%; transform: translate(-50%, -50%); font-weight: 800; font-size: 13px; color: var(--sun); background: rgba(0,0,0,.55); padding: 4px 9px; border-radius: 99px; border: 1px dashed color-mix(in srgb, var(--sun) 70%, transparent); white-space: nowrap; }
-.land-tile.next { cursor: default; filter: saturate(.7); }
-.land-tile.next .lt-flag { left: 50%; top: 44%; transform: translate(-50%, -50%); --s: 34px; filter: drop-shadow(0 3px 2px #000); }
-.land-tile.next .lt-foot .btn { padding: 3px 12px; min-height: 0; font-size: 12px; }
-.land-tile.fog { cursor: default; filter: grayscale(.55) brightness(.55); }
-.land-tile.fog::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 55%, rgba(20,16,18,.2), rgba(20,16,18,.75)); z-index: 1; }
+/* the land map (84-landmap.js): one piece of land per region, ten squares on it */
+.region-land { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--line) 70%, #000); background-size: cover; background-position: center; margin: 6px 0 8px; box-shadow: 0 3px 10px rgba(0,0,0,.4); }
+.region-land.land-marches { background-image: radial-gradient(120% 90% at 30% 20%, #4d5f36 0%, #3a4a2a 55%, #2b3820 100%); }
+.region-land.land-fells { background-image: radial-gradient(120% 90% at 70% 20%, #5b524c 0%, #463f3b 55%, #322c2a 100%); }
+.region-land.land-weald { background-image: radial-gradient(120% 90% at 30% 30%, #3f5847 0%, #2f4236 55%, #22322a 100%); }
+.region-land.land-heights { background-image: radial-gradient(120% 90% at 50% 10%, #8a929c 0%, #5e646d 50%, #454a52 100%); }
+.region-land.land-reach { background-image: radial-gradient(120% 90% at 60% 15%, #6a2f37 0%, #4c232a 55%, #331820 100%); }
+.region-land.painted { background-size: cover; }
+.land-plots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; padding: 12px; }
+.land-plot { position: relative; aspect-ratio: 1; border-radius: 8px; border: 1px solid rgba(255,240,210,.28); background: rgba(0,0,0,.18); padding: 0; cursor: pointer; font: inherit; color: #fff; }
+.land-plot.fog { border-style: dashed; border-color: rgba(255,255,255,.12); background: rgba(0,0,0,.28); cursor: default; }
+.land-plot.empty { border-style: dashed; border-color: color-mix(in srgb, var(--sun) 70%, transparent); background: rgba(0,0,0,.25); }
+.lp-plus { position: absolute; inset: 0; display: grid; place-items: center; color: var(--sun); font-weight: 800; font-size: 20px; }
+.lp-ic { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%) scale(var(--sc, 1)); --s: 34px; filter: drop-shadow(0 3px 2px rgba(0,0,0,.6)); }
+.lp-art { position: absolute; left: 50%; bottom: 14%; width: 112%; transform: translateX(-50%) scale(var(--sc, 1)); transform-origin: 50% 100%; filter: drop-shadow(0 3px 3px rgba(0,0,0,.55)); pointer-events: none; }
+.land-plot.t5 .lp-ic, .land-plot.t6 .lp-ic, .land-plot.t5 .lp-art, .land-plot.t6 .lp-art { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--sun) 70%, transparent)) drop-shadow(0 3px 2px rgba(0,0,0,.6)); }
+.lp-pips { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; justify-content: center; gap: 2px; }
+.lp-pips i { width: 5px; height: 3px; border-radius: 2px; background: rgba(0,0,0,.45); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+.lp-pips i.on { background: var(--sun); box-shadow: none; }
+.land-plot.want::after { content: ''; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--berry); box-shadow: 0 0 0 2px rgba(0,0,0,.4); }
+.land-next { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; margin: 0 2px 14px; }
+.land-help { margin-top: -6px; }
