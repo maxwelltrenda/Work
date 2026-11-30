@@ -61,7 +61,7 @@
    "blurb": "It has bullied the goblins into following it. Knock them down, then the ogre."
   },
   {
-   "id": "wk_wyrmling",
+   "id": "wk_wyrmling", "tame": 0.23,
    "n": "The Ash Wyrmling",
    "where": "highlands",
    "lvl": 3,
@@ -114,7 +114,7 @@
    "blurb": "Three hounds with brambles for collars, and a master somewhere behind them."
   },
   {
-   "id": "wk_riders",
+   "id": "wk_riders", "tame": 0.72,
    "n": "The Pale Riders",
    "where": "meadow",
    "lvl": 3,
@@ -155,7 +155,7 @@
    "blurb": "Crows on the old gallows, and a goblin who talks to them."
   },
   {
-   "id": "wk_bear",
+   "id": "wk_bear", "tame": 0.32,
    "n": "The Moon-Mad Bear",
    "where": "woods",
    "lvl": 3,
@@ -170,7 +170,7 @@
  ],
  "monthly": [
   {
-   "id": "mo_longdark",
+   "id": "mo_longdark", "tame": 0.57,
    "n": "The Long Dark",
    "where": "highlands",
    "lvl": 3,
@@ -199,7 +199,7 @@
    "blurb": "Something heavy walks the ice at night, and the ice is cracking."
   },
   {
-   "id": "mo_thawwurm",
+   "id": "mo_thawwurm", "tame": 0.3,
    "n": "The Thaw-Wurm",
    "where": "river",
    "lvl": 3,
@@ -213,7 +213,7 @@
    "blurb": "Something woke when the river ice broke."
   },
   {
-   "id": "mo_poachers",
+   "id": "mo_poachers", "tame": 0.86,
    "n": "The Poachers' Camp",
    "where": "woods",
    "lvl": 3,
@@ -256,7 +256,7 @@
    "blurb": "Midsummer fires on the hill, and guests nobody invited."
   },
   {
-   "id": "mo_burningsky",
+   "id": "mo_burningsky", "tame": 0.22,
    "n": "The Burning Sky",
    "where": "highlands",
    "lvl": 3,
@@ -283,7 +283,7 @@
    "blurb": "They come for the harvest every year. This year they come for you."
   },
   {
-   "id": "mo_harvestwar",
+   "id": "mo_harvestwar", "tame": 0.82,
    "n": "The Harvest War",
    "where": "farm",
    "lvl": 3,
@@ -298,7 +298,7 @@
    "blurb": "Every raider in the Marches wants the valley's grain."
   },
   {
-   "id": "mo_shadows",
+   "id": "mo_shadows", "tame": 0.6,
    "n": "The Shadows Lengthen",
    "where": "town",
    "lvl": 3,
@@ -312,7 +312,7 @@
    "blurb": "The nights draw in, and the dead draw closer."
   },
   {
-   "id": "mo_hollow",
+   "id": "mo_hollow", "tame": 0.26,
    "n": "The Hollow Speaks",
    "where": "mine",
    "lvl": 3,
@@ -326,7 +326,7 @@
    "blurb": "Deep in the mine, something answers when you call."
   },
   {
-   "id": "mo_redmoon",
+   "id": "mo_redmoon", "tame": 0.09,
    "n": "Eve of the Red Moon",
    "where": "town",
    "lvl": 3,

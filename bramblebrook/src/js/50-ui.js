@@ -42,7 +42,8 @@ function updateBadges() {
   set('wilds', netsReady() + (featureOn('town:inn') ? innNew() : 0));
   set('battle', (featureOn('town:war') && warReady() ? 1 : 0) + (featureOn('hunts') ? huntsReady() : 0) + (featureOn('town:army') && armyTileDot() ? 1 : 0)
     + (featureOn('road') && roadGoal() && roadDone(roadGoal()) ? 1 : 0) + (featureOn('events') ? eventReady() : 0));
-  set('profile', (overflowCount() ? 1 : 0) + (featureOn('bag:perks') ? perkPointsFree() : 0));
+  set('profile', (overflowCount() ? 1 : 0) + (featureOn('bag:perks') ? perkPointsFree() : 0) + gearEmptyFillable());
+  setTimeout(gearNudge, 0);
   set('village', I.vils.filter(v => vilAvailable(v) && (canDeliver(v.id) || heartSceneReady(v.id))).length);
   set('market', 0);
   updateSocialBadges();
@@ -505,7 +506,7 @@ function handle(act, el, e) {
     case 'orchard-buy': if (!buyOrchardSpot()) return false; break;
     case 'bunk-buy': if (!buyBunk()) return false; break;
     case 'bed-buy': if (!buyBed()) return false; break;
-    case 'gear-on': if (!gearOn(id)) return false; if (sheetOpen()) closeSheet(); break;
+    case 'gear-on': { if (!gearOn(id)) return false; const row = el.closest && el.closest('.gear-new'); if (row && document.querySelectorAll('.sheet .gear-new').length > 1) { row.remove(); break; } if (sheetOpen()) closeSheet(); break; }
     case 'gear-off': if (!gearOff(el.dataset.slot || (I.items[id] && I.items[id].slot))) return false; if (sheetOpen()) closeSheet(); break;
     case 'gear-enchant': if (!enchantGear(id)) return false; if (sheetOpen()) itemSheet(id); break;
     case 'gear-pick': gearSheet(el.dataset.slot); return false;
@@ -528,6 +529,7 @@ function handle(act, el, e) {
     case 'herald-hit': strikeHerald(); return false;
     case 'event-board': loadEventBoard(true).then(eventBoardSheet); eventBoardSheet(); return false;
     case 'rankings': rankingsSheet(id || rk.kind); loadRankings(rk.kind); return false;
+    case 'yard-heal': if (!yardHeal()) return false; closeSheet(); break;
     case 'fr-retry': loadRaids(true); renderView(); return false;
     case 'use-net': if (!useNet(id)) return false; if (sheetOpen()) closeSheet(); break;
     case 'stair-light': if (!lightLantern()) return false; break;

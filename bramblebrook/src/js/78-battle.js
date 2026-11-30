@@ -34,23 +34,76 @@ function foeUnit(id, n) {
   };
 }
 
+/* How a fight is likely to go, before you start it: rounds your side needs to beat the foes against rounds they need
+   to beat you, from hit points, chance to hit and average damage (wards, regeneration and extra attacks counted).
+   An estimate on the page only: it rolls nothing, so nothing about the farm depends on it. */
+const avgDice = spec => { const m = /^(\d+)d(\d+)$/.exec(spec || ''); return m ? +m[1] * (+m[2] + 1) / 2 : 0; };
+const hitChance = (hit, ac) => Math.max(0.05, Math.min(0.95, (21 - (ac - hit)) / 20));
+function fightOdds(f, palIds) {
+  const me = myBlock(); if (!me || !f) return null;
+  const party = [partyUnit('you', 'you', me, 'You')].concat((palIds || []).map(v => { const b = folkBlock(v); return b ? partyUnit('folk', v, b, v) : null; }).filter(Boolean));
+  const foes = f.foes.map((id, n) => { const u = foeUnit(id, n); if (f.scaled) scaleFoe(u, myClassLevel(), f.tame); return u; });
+  const acOf = list => list.reduce((s, u) => s + u.ac, 0) / list.length;
+  const dpr = (list, ac) => list.reduce((s, u) => s + hitChance(u.hit, ac) * (avgDice(u.dice) + (u.dmg || 0) + (u.power || 0) * 0.5) * (u.multi || 1), 0);
+  const foeHp = foes.reduce((s, u) => s + u.hp * (u.warded ? 1.6 : 1), 0), partyHp = party.reduce((s, u) => s + u.hp, 0);
+  const tFoes = partyHp / Math.max(0.5, dpr(foes, acOf(party)));
+  const tParty = (foeHp + foes.reduce((s, u) => s + (u.regen || 0), 0) * Math.min(tFoes, 8)) / Math.max(0.5, dpr(party, acOf(foes)));
+  const r = tParty / tFoes;
+  const level = r < 0.45 ? 'easy' : r < 0.8 ? 'fair' : r < 1.25 ? 'hard' : 'deadly';
+  const tips = [];
+  if (level === 'hard' || level === 'deadly') {
+    if (party.length < 3) tips.push(party.length === 1 ? 'bring two friends' : 'bring another friend');
+    if (myClassLevel() < (f.lvl || 1) + 2) tips.push('win easier fights to level up first');
+    if (gearWorn().length < 2) tips.push('wear battle gear');
+  }
+  return { r, level, n: { easy: 'Easy', fair: 'Fair fight', hard: 'Hard', deadly: 'Deadly' }[level], tip: tips.length ? `Try to ${tips.join(', or ')}.` : '' };
+}
+// who can come along: friends with a class, and Tess
+const fightPals = () => eligibleCompanions().filter(v => (C.classes.folk || {})[v.id]).concat([{ id: 'tess', short: 'Tess', n: 'Tess Marlow' }]);
+// the rating on a fight's card: with the two friends the fight screen brings by default
+function cardOdds(f) {
+  const pals = fightPals().slice(0, 2), o = fightOdds(f, pals.map(v => v.id));
+  return o ? `<div>${oddsChip(o)}<small class="muted odds-alone"> with ${pals.map(v => esc(v.short || v.n)).join(' and ')}</small></div>` : '';
+}
+const oddsChip = o => (o ? `<span class="odds ${o.level}">${o.level === 'deadly' ? '☠️' : o.level === 'hard' ? '⚠️' : o.level === 'fair' ? '⚔️' : '✓'} ${esc(o.n)}</span>` : '');
+
+/* Losing hurts: you're knocked out and need rest before the next fight, or Tess patches you up for a fee */
+const RECOVER_MS = 30 * 60000;
+const hurtLeft = () => Math.max(0, ((state.combat && state.combat.hurt) || 0) - now());
+const healFee = () => Math.round(150 * rewardScale());
+function yardHeal() {
+  if (!hurtLeft()) return false;
+  if (state.coins < healFee()) { toast(`Tess wants ${fmtN(healFee())} coins for bandages and a hot stew.`); return false; }
+  state.coins -= healFee(); state.combat.hurt = 0;
+  toast('Tess patches you up. Ready to fight.', 'lvl');
+  return true;
+}
+function hurtSheet() {
+  const m = Math.ceil(hurtLeft() / 60000);
+  openSheet(`<div class="gear-new-head"><span class="emo" style="--s:44px">🤕</span><h2>Still recovering</h2></div>
+    <p class="sub">You were knocked out in your last fight. Rest ${plural(m, 'more minute')} before fighting again, or let Tess patch you up.</p>
+    <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Rest</button><button class="btn small sun" data-act="yard-heal" ${state.coins >= healFee() ? '' : 'disabled'}>Patch me up · ${fmtN(healFee())} coins</button></div>`);
+}
+
 /* Starting a fight: who's coming along? */
 function fightUnlocked(f) { return myClass() && myClassLevel() >= f.lvl; }
 function fightSheet(id) {
   const f = fightById(id);
   if (!f || !huntOpen(f)) return;
   if (!myClass()) { classPickSheet(); return; }
-  const pals = eligibleCompanions().filter(v => (C.classes.folk || {})[v.id]).concat([{ id: 'tess', short: 'Tess', n: 'Tess Marlow' }]);
+  if (hurtLeft()) { hurtSheet(); return; }
+  const pals = fightPals();
   bt = null;
   fightPick.id = id; fightPick.with = pals.slice(0, 2).map(v => v.id);
-  const html = () => `<h2>${esc(f.n)}</h2><p class="sub">${esc(f.blurb)}</p>
+  const html = () => { const o = fightOdds(f, fightPick.with); return `<h2>${esc(f.n)}</h2><p class="sub">${esc(f.blurb)}</p>
     <p class="sub">Foes: ${f.foes.map(x => `${FOES()[x].i} ${esc(FOES()[x].n)}`).join(', ')}</p>
+    ${o ? `<div class="odds-row">${oddsChip(o)}<small>${o.tip ? esc(o.tip) : o.level === 'easy' ? 'You should win this comfortably.' : 'Could go either way: bring friends to be safer.'}</small></div>` : ''}
     <div class="label">Bring up to two friends</div>
     ${pals.length ? pals.map(v => { const c = clsDef(C.classes.folk[v.id]), on = fightPick.with.includes(v.id);
       return `<button class="party-pick${on ? ' on' : ''}" data-act="fight-pal" data-id="${v.id}">${folk(v.id, 36)}<span><b>${esc(v.short || v.n)}</b><small>${c.icon} ${esc(c.n)} · ${on ? 'coming' : 'tap to bring'}</small></span></button>`; }).join('')
       : ''}
     <p class="sub">Friends with three hearts or more can fight beside you. Tess will always come along if you ask.</p>
-    <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Not now</button><button class="btn small" data-act="fight-go">Fight!</button></div>`;
+    <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Not now</button><button class="btn small" data-act="fight-go">Fight!</button></div>`; };
   openSheet(html(), html);
 }
 const fightPick = { id: '', with: [] };
@@ -58,13 +111,13 @@ const fightPick = { id: '', with: [] };
 function startFight(fightId, pals, quiet) {
   const f = fightById(fightId);
   const me = myBlock();
-  if (!f || !me || !huntOpen(f)) return;
+  if (!f || !me || !huntOpen(f) || hurtLeft()) return;
   closeSheet();
   const units = {};
   const you = partyUnit('you', 'you', me, state.name || 'You');
   units[you.id] = you;
   for (const vid of pals || []) { const b = folkBlock(vid); if (b) { const u = partyUnit('folk', vid, b, vid === 'tess' ? 'Tess' : vilShort(vid)); units[u.id] = u; } }
-  f.foes.forEach((id, n) => { const u = foeUnit(id, n); if (f.scaled) scaleFoe(u, myClassLevel()); if (f.foes.filter(x => x === id).length > 1) { const tag = ' ' + 'ABC'[f.foes.slice(0, n).filter(x => x === id).length]; u.name += tag; u.short += tag; } units[u.id] = u; });
+  f.foes.forEach((id, n) => { const u = foeUnit(id, n); if (f.scaled) scaleFoe(u, myClassLevel(), f.tame); if (f.foes.filter(x => x === id).length > 1) { const tag = ' ' + 'ABC'[f.foes.slice(0, n).filter(x => x === id).length]; u.name += tag; u.short += tag; } units[u.id] = u; });
   bt = { fight: f, units, round: 1, order: [], turn: 0, phase: 'busy', pick: null, log: [], stage: newStage(STAGE_PLACE[f.where] || 'meadow:'), ended: false };
   for (const u of Object.values(units)) u.roll = d20roll() + (u.init || 0);
   bt.order = Object.values(units).sort((a, b) => b.roll - a.roll).map(u => u.id);
@@ -316,7 +369,11 @@ function endFight(won) {
     for (const u of Object.values(bt.units)) if (u.kind === 'folk') addFriend(u.ref, 10);
     huntWon(f, rewards);
     play('feat');
-  } else play('miss');
+  } else {
+    play('miss');
+    state.combat.hurt = now() + RECOVER_MS;
+    rewards.push(`Knocked out: rest 30 minutes, or pay Tess ${fmtN(healFee())} coins to fight again sooner`);
+  }
   bt.rewards = rewards;
   drawBattle();
   saveLocal();
@@ -484,7 +541,7 @@ function trainingYard() {
     <div class="row"><button class="btn small" data-act="class-pick">Choose a class</button></div></div>`;
   return `<div class="label">Training yard</div>${list.map(f => {
     const wins = (state.combat.wins || {})[f.id] || 0, open = fightUnlocked(f);
-    return `<div class="card adv${f.boss ? ' boss' : ''}"><div><b>${f.boss ? '☠️ ' : ''}${esc(f.n)}</b><p class="sub">${f.foes.map(x => FOES()[x].i).join(' ')} · ${open ? (wins ? `won ${wins}×` : 'not yet beaten') : `${esc(myClass().n)} level ${f.lvl}`}</p></div>
+    return `<div class="card adv${f.boss ? ' boss' : ''}"><div><b>${f.boss ? '☠️ ' : ''}${esc(f.n)}</b>${open ? cardOdds(f) : ''}<p class="sub">${f.foes.map(x => FOES()[x].i).join(' ')} · ${open ? (wins ? `won ${wins}×` : 'not yet beaten') : `${esc(myClass().n)} level ${f.lvl}`}</p></div>
       <button class="btn small" data-act="fight" data-id="${f.id}" ${open ? '' : 'disabled'}>${open ? 'Fight' : 'Locked'}</button>
       <p class="sub" style="grid-column:1/-1">${esc(f.blurb)}</p></div>`;
   }).join('')}`;

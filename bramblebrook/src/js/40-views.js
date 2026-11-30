@@ -471,7 +471,7 @@ function viewMail() {
 /* ---- Bag ---- */
 function viewBag() {
   const s = sub('bag');
-  const head = `<div class="view-head"><h1>${{ sheet: 'Profile', items: 'Bag', perks: 'Perks', almanac: 'Almanac', bestiary: 'Bestiary', feats: 'Feats', settings: 'Settings' }[s]}</h1><p>${s === 'items' ? `Barn holds ${fmtN(cap())} of each item` : s === 'almanac' ? `${Object.keys(state.seen).length} of ${Object.keys(I.items).length} found` : s === 'feats' ? `${Object.keys(state.ach).length} of ${I.ach.length} earned` : ''}</p></div>${subtabs('bag', { items: overflowCount() > 0, perks: featureOn('bag:perks') && perkPointsFree() > 0 })}`;
+  const head = `<div class="view-head"><h1>${{ sheet: 'Profile', items: 'Bag', perks: 'Perks', almanac: 'Almanac', bestiary: 'Bestiary', feats: 'Feats', settings: 'Settings' }[s]}</h1><p>${s === 'items' ? `Barn holds ${fmtN(cap())} of each item` : s === 'almanac' ? `${Object.keys(state.seen).length} of ${Object.keys(I.items).length} found` : s === 'feats' ? `${Object.keys(state.ach).length} of ${I.ach.length} earned` : ''}</p></div>${subtabs('bag', { items: overflowCount() > 0, perks: featureOn('bag:perks') && perkPointsFree() > 0, sheet: gearEmptyFillable() > 0 })}`;
   if (s === 'perks') return head + viewPerks();
   if (s === 'almanac') return head + viewAlmanac();
   if (s === 'feats') return head + viewFeats();

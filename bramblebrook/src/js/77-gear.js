@@ -66,6 +66,29 @@ function gearLines(id) {
   return { on, fx, lv, slot: gearSlotName(it.slot) };
 }
 
+/* New gear says so: the first time a piece is yours, a pop-up offers to wear it (once you're back from the fight or
+   the boss); slots left empty while you own something for them count on the Profile button. Only the page does this,
+   remembering what it has shown on this device; nothing about the farm changes until you tap Wear. */
+const GEAR_SEEN = () => 'bramblebrook-gear-seen-' + ((typeof mv !== 'undefined' && mv.user) || 'local');
+function gearSeen() { try { return new Set(JSON.parse(localStorage.getItem(GEAR_SEEN()) || '[]')); } catch (e) { return new Set(); } }
+function gearMarkSeen(ids) { try { const s = gearSeen(); ids.forEach(id => s.add(id)); localStorage.setItem(GEAR_SEEN(), JSON.stringify([...s])); } catch (e) { /* storage blocked */ } }
+const gearEmptyFillable = () => GEAR_SLOTS().filter(slot => !gearOf(slot) && Object.keys(state.inv).some(id => isGear(id) && have(id) > 0 && I.items[id].slot === slot)).length;
+function gearNudge() {
+  if (ENGINE || (typeof mv !== 'undefined' && mv.replaying) || !state || sheetOpen() || $('#scene-root').innerHTML || (typeof tour !== 'undefined' && tour)) return;
+  const seen = gearSeen(), worn = gearWorn();
+  const fresh = Object.keys(state.inv).filter(id => isGear(id) && have(id) > 0 && !seen.has(id) && !worn.includes(id));
+  if (!fresh.length) return;
+  gearMarkSeen(fresh);
+  const rows = fresh.map(id => { const it = I.items[id], cur = gearOf(it.slot), L = gearLines(id);
+    return `<div class="store-item gear-new${rarClass(id)}">${pic(id, 40)}<div class="what"><b>${esc(itemName(id))}</b><small>${esc(L.slot)} · ${esc(L.on)}${L.fx ? ` · ${esc(L.fx)}` : ''}</small>
+      <small class="${cur ? 'muted' : 'gear-empty'}">${cur ? `Instead of your ${esc(itemName(cur))}` : `Your ${esc(L.slot.toLowerCase())} slot is empty`}</small></div>
+      <button class="btn small${cur ? '' : ' sun'}" data-act="gear-on" data-id="${id}">Wear it</button></div>`; }).join('');
+  play('chime');
+  openSheet(`<div class="gear-new-head"><span class="emo" style="--s:44px">🛡️</span><h2>${fresh.length > 1 ? 'New battle gear' : 'New battle gear!'}</h2></div>
+    <p class="sub">Wear it to hit village bosses harder and fight better in the training yard.</p>${rows}
+    <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Later</button><button class="btn small" data-act="tab" data-tab="profile">See all my gear</button></div>`);
+}
+
 /* Bag > Sheet: the six slots, the set bonus and what it all adds up to */
 function gearCard() {
   const owned = Object.keys(I.items).filter(id => isGear(id) && have(id) > 0);

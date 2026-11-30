@@ -991,3 +991,16 @@ h1, h2, h3, .brand b, .btn.big, .story b, .packet .band, .plot-empty, .pen-head 
 .throw-tag { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 4px; white-space: nowrap; font-weight: 800; font-size: 15px; padding: 3px 10px; border-radius: 99px; background: rgba(0,0,0,.75); color: #fff; }
 .throw-tag.hit { color: var(--sun); }
 .say .need-n { font-weight: 800; color: var(--sun); font-size: 1.15em; }
+.gear-new-head { display: flex; align-items: center; gap: 10px; }
+.gear-new-head h2 { margin: 0; }
+.gear-new small.gear-empty { color: var(--sun); font-weight: 700; }
+/* how a fight is likely to go (78-battle.js) */
+.odds { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; padding: 2px 9px; border-radius: 99px; margin-top: 4px; letter-spacing: .01em; }
+.odds.easy { background: rgba(92, 190, 110, .18); color: #7fd68c; }
+.odds.fair { background: color-mix(in srgb, var(--sun) 18%, transparent); color: var(--sun); }
+.odds.hard { background: color-mix(in srgb, #e08a2c 26%, transparent); color: #f0a24a; }
+.odds.deadly { background: color-mix(in srgb, var(--berry) 30%, transparent); color: #ff6b6b; }
+.odds-alone { font-size: 11px; }
+.odds-row { display: grid; gap: 4px; justify-items: start; margin: 4px 0 8px; }
+.odds-row small { color: var(--muted); }
+.hurt-card { display: grid; gap: 10px; border-color: color-mix(in srgb, var(--berry) 50%, var(--line)); }

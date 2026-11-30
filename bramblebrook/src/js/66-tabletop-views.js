@@ -62,7 +62,11 @@ function viewInn() {
 }
 
 /* the training yard (Battle): the day's featured fight, the hunts and every fight in the yard */
-function viewYard() { return huntsHTML() + trainingYard(); }
+function viewYard() {
+  const hurt = hurtLeft() ? `<div class="card hurt-card"><div class="gear-new-head"><span class="emo" style="--s:36px">🤕</span><div><b>Recovering from your last fight</b><p class="sub">${plural(Math.ceil(hurtLeft() / 60000), 'minute')} until you can fight again.</p></div></div>
+    <button class="btn small sun" data-act="yard-heal" ${state.coins >= healFee() ? '' : 'disabled'}>Let Tess patch you up · ${fmtN(healFee())} coins</button></div>` : '';
+  return hurt + huntsHTML() + trainingYard();
+}
 /* the village boss (Battle): your village's boss card, or how to get one */
 function viewBossPage() {
   if (!socialOn()) return '<div class="card"><p class="sub">Village bosses are fought online with your neighbours. Sign in (Profile › Settings) to join a village.</p></div>';

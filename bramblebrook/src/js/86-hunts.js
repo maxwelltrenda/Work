@@ -27,10 +27,12 @@ function huntOpen(f) {
   if (f === monthlyHunt()) return !monthlyDone();
   return false;
 }
-// a hunt's foes grow with your battle level
-function scaleFoe(u, lvl) {
+// a hunt's foes grow with your battle level; a hunt with fearsome foes (a wyrm, a golem) is tamed to a fair fight
+// for you and two friends ("tame" in hunts.json, a share of their hit points)
+function scaleFoe(u, lvl, tame) {
   const S = HUNTS().scale, k = Math.max(0, lvl - 1);
-  u.hp = u.max = Math.round(u.hp * (1 + S.hp * k));
+  u.hp = u.max = Math.max(1, Math.round(u.hp * (1 + S.hp * k) * (tame || 1)));
+  if (tame && u.regen) u.regen = Math.max(1, Math.round(u.regen * tame * 2));   // a tamed foe mends slower too
   u.hit += Math.floor(k / S.hitPer);
   u.dmg += Math.floor(k / S.dmgPer);
   u.xp = Math.round(u.xp * (1 + S.xp * k));
@@ -70,7 +72,7 @@ function huntsHTML() {
   const row = (label, f, done, ends, reward) => {
     if (!f) return '';
     const open = fightUnlocked(f);
-    return `<div class="card adv hunt${f.boss || f.scaled ? ' boss' : ''}"><div><span class="label">${label} · ${done ? 'done' : `ends in ${untilText(ends - t)}`}</span><b>${esc(f.n)}</b>
+    return `<div class="card adv hunt${f.boss || f.scaled ? ' boss' : ''}"><div><span class="label">${label} · ${done ? 'done' : `ends in ${untilText(ends - t)}`}</span><b>${esc(f.n)}</b>${open && !done ? cardOdds(f) : ''}
       <p class="sub">${f.foes.map(x => FOES()[x].i).join(' ')}${f.scaled ? ` · grows with your level` : ''} · ${esc(reward)}</p></div>
       <button class="btn small${!done && open ? ' sun' : ''}" data-act="fight" data-id="${f.id}" ${done || !open ? 'disabled' : ''}>${done ? 'Done' : open ? 'Fight' : `Level ${f.lvl}`}</button>
       <p class="sub" style="grid-column:1/-1">${esc(f.blurb)}</p></div>`;
