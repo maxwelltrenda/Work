@@ -56,6 +56,14 @@ function armyRecalc() {
   const c = armyCalc();
   state.army.pow = c.pow;
   state.army.shrine = c.shrine;
+  // the first time the army is strong enough for a new region, say so (once; an army that already was learns it quietly)
+  const reach = AC().regions.filter(r => c.power >= r.power).length;
+  if (state.army.reach == null) state.army.reach = reach;
+  else if (reach > state.army.reach) {
+    state.army.reach = reach;
+    const R = AC().regions[reach - 1], nx = armyNextLand();
+    toast(`Your army is strong enough for ${R.n}. ${nx && nx.region === R ? `Its first land, ${nx.n}, costs ${fmtN(nx.cost)} coins.` : `Hold every land before it and ${R.n} is next.`}`, 'lvl', 6000);
+  }
 }
 const armyPower = () => (state.army ? armyCalc().power : 0);
 
