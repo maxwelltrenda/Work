@@ -45,7 +45,7 @@ function storyBanner() {
 function viewFarm() {
   const s = sub('farm');
   const dots = { orchard: orchardReady() > 0, animals: animalsReady() > 0, pets: petsReady() > 0 };
-  const head = `<div class="view-head"><h1>Your farm</h1><p>${esc(weather().n)} · ${esc(weather().desc)}</p></div>${subtabs('farm', dots)}`;
+  const head = `<div class="view-head"><h1>Your farm</h1></div>${subtabs('farm', dots)}`;
   if (s === 'orchard') return head + (unlocked('orchard') ? viewOrchard() : lockedCard('The orchard', 'orchard'));
   if (s === 'animals') return head + viewAnimals();
   if (s === 'pets') return head + viewPets();
@@ -154,7 +154,7 @@ function viewAnimals() {
 /* ---- Wilds ---- */
 function viewWilds() {
   const s = sub('wilds');
-  const head = `<div class="view-head"><h1>The wilds</h1><p>Stamina refills 1 every ${Math.round(regenMs() / 1000)}s</p></div>${subtabs('wilds')}`;
+  const head = `<div class="view-head"><h1>The wilds</h1></div>${subtabs('wilds')}`;
   if (s === 'mine') return head + (unlocked('mine') ? viewMine() : lockedCard('The Mine', 'mine'));
   if (s === 'stair') return head + viewStair();
   return head + viewExplore();
@@ -285,7 +285,7 @@ function viewFish() {
     return placeCard(sp, open, open ? `<span class="place-stars" aria-label="Rank ${r.rank}">${placeStars(sp.id)}</span>` : unlocked(sp.unlock) ? `Fishing Lv ${sp.lvl}` : 'Story',
       esc(open ? placeMood(sp.id) : unlocked(sp.unlock) ? `Opens at Fishing level ${sp.lvl}` : unlockHint(sp.unlock)), fish, open ? `${fmtN(r.n)} catches here${net}` : '', 'spot');
   }).join('');
-  return `<div class="view-head"><h1>Fishing</h1><p>${esc(weather().id === 'foggy' ? 'Foggy: rare fish are biting' : 'Where to fish?')}</p></div>
+  return `<div class="view-head"><h1>Fishing</h1>${weather().id === 'foggy' ? '<p>🌫️ Rare fish are biting</p>' : ''}</div>
     <div class="areas spot-list">${cards}</div>${viewNets()}`;
 }
 function viewWater(sp) {
@@ -305,7 +305,7 @@ function viewWater(sp) {
       <div class="fish-head"><h2>${esc(sp.n)}</h2><p class="place-mood">${esc(placeMood(sp.id))}</p>
         <p class="place-line"><span class="place-stars">${placeStars(sp.id)}</span> ${esc(C.core.places.titles[placeRank(sp.id)])} · ${esc(season())} · ${esc(weather().n)}</p></div>
       ${pond}<button class="btn big" id="cast-btn" data-act="fish-btn">Cast line</button></div>` : placeHero(sp, 'water-back', '') + pond;
-  return `<div class="view-head"><h1>Fishing</h1><p>${esc(weather().id === 'foggy' ? 'Foggy: rare fish are biting' : sp.n)}</p></div>
+  return `<div class="view-head"><h1>Fishing</h1>${weather().id === 'foggy' ? '<p>🌫️ Rare fish are biting</p>' : ''}</div>
     ${scene}
     <div class="bait-row">${bait('worm', 'Worms', 'basic')}${bait('lure', 'Lures', 'bigger zone')}${bait('glowbait', 'Glow grubs', 'legends')}</div>
     ${art ? '' : '<button class="btn big" id="cast-btn" data-act="fish-btn">Cast line</button>'}
@@ -331,7 +331,7 @@ function syncFishDom() {
 function viewMake() {
   const s = sub('make');
   const titles = { workshop: ['Workshop', 'Turn raw goods into things worth more'], kitchen: ["Gran's kitchen", 'Meals restore stamina or give a boost'], bench: ['Workbench', 'Crafts while you are away'], cellar: ['Cellar', 'Patience pays: age goods into vintages'] };
-  const head = `<div class="view-head"><h1>${titles[s][0]}</h1><p>${titles[s][1]}</p></div>${subtabs('make', { bench: benchReady() > 0, cellar: casksReady() > 0 })}`;
+  const head = `<div class="view-head"><h1>${titles[s][0]}</h1></div>${subtabs('make', { bench: benchReady() > 0, cellar: casksReady() > 0 })}`;
   if (s === 'bench') return head + viewBench();
   if (s === 'cellar') return head + viewCellar();
   if (s === 'kitchen') return head + (unlocked('kitchen') ? recipeList(I.meals, mealOpen, 'cook', 'cooking') : lockedCard("Gran's kitchen", 'kitchen'));
@@ -368,7 +368,7 @@ function viewTown() {
   const TITLES = { army: ['Your army', 'Lands past the hedges'], war: ['Village war', 'Village against village'], warshop: ['War shop', 'Spend your War Spoils'], yard: ['Training yard', 'Fights and hunts'],
     boss: ['Village boss', 'Fight it with your neighbours'], inn: ['The inn', 'Quests and delves'], board: ['Chores', 'Today\'s chores and gifts'], mail: ['Mail', 'Letters from the valley'] };
   const [h1, h2] = curNav() === 'village' ? ['Village', 'Your neighbours and the townsfolk'] : TITLES[s] || ['Bramblebrook', 'The village down the lane'];
-  const head = `<div class="view-head"><h1>${esc(h1)}</h1><p>${esc(h2)}</p></div>${subtabs('town', { mail: unread > 0, board: choresReady, people, inn: innNew() > 0 })}`;
+  const head = `<div class="view-head"><h1>${esc(h1)}</h1></div>${subtabs('town', { mail: unread > 0, board: choresReady, people, inn: innNew() > 0 })}`;
   if (s === 'village') return head + viewVillage();
   if (s === 'army') return head + viewArmy();
   if (s === 'war') return head + viewWar();
@@ -435,7 +435,7 @@ function viewShops() {
       <div class="store-item">${pic(m.want, 32)}<div class="what"><b>Saffi wants ${esc(itemName(m.want))}</b><small>Pays double: ${fmtN(priceOf(m.want) * 2)}c each, up to ${left} more today</small></div>
         <button class="btn small sun" data-act="saffi-sell" ${have(m.want) && left > 0 ? '' : 'disabled'}>Sell ${Math.min(have(m.want), left) || ''}</button></div></div>`;
   }
-  return `<div class="card" data-tour="store"><h2>Pennywhistle's General Store</h2><p class="sub">Seeds are bought as you sow. Sell your goods under Sell.</p>
+  return `<div class="card" data-tour="store"><h2>Pennywhistle's General Store</h2>
     ${rows}
     <div class="store-item"><span class="emo" style="--s:32px">🟩</span><div class="what"><b>New farm plot</b><small>${state.plots.length}/${C.core.plots.max} plots</small></div>
       ${state.plots.length < C.core.plots.max ? `<button class="btn small" data-act="buy-plot" ${state.coins >= pc ? '' : 'disabled'}>${fmtC(pc)}</button>` : '<span class="chip plain">All bought</span>'}</div>

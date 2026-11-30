@@ -79,7 +79,7 @@ function viewHome() {
   const t = now(), w = weather();
   const ready = state.plots.filter(p => p.crop && p.ready <= t).length, growing = state.plots.filter(p => p.crop && p.ready > t).length;
   const tile = (tab, s, icon, name, line, dot, key) => (key && !featureOn(key)) ? '' :
-    `<button class="hub-tile${dot ? ' ready' : ''}" data-act="go" data-tab="${tab}" data-sub="${s || ''}">${homeIcon(tab, s, icon)}<span><b>${esc(name)}</b><small>${line}</small></span>${dot ? `<i class="hub-dot">${dot === true ? '' : dot}</i>` : (key && isNew(key)) || (!key && isNew('tab:' + tab)) ? '<i class="hub-new">New</i>' : ''}</button>`;
+    `<button class="hub-tile${dot ? ' ready' : ''}" data-act="go" data-tab="${tab}" data-sub="${s || ''}">${homeIcon(tab, s, icon)}<span><b>${esc(name)}</b>${line ? `<small>${line}</small>` : ''}</span>${dot ? `<i class="hub-dot">${dot === true ? '' : dot}</i>` : (key && isNew(key)) || (!key && isNew('tab:' + tab)) ? '<i class="hub-new">New</i>' : ''}</button>`;
   const emo = e => `<span class="emo" style="--s:30px">${e}</span>`;
   ensureChores();
   const chores = state.chores.list.filter(c => !c.claimed && choreProgress(c) >= c.n).length + (featureOn('daily') && loginReady() ? 1 : 0) + (featureOn('festival') ? festivalOpenCount() : 0);
@@ -87,14 +87,14 @@ function viewHome() {
   const R = typeof vil !== 'undefined' ? vil.raid : null, raid = R && R.raid;
   // the dot means there is something to do: a share to claim, or a boss up and courage to hit it with
   const fighting = !!(raid && raid.status === 'active' && raidDef(raid.boss)), c = fighting ? courageNow() : 0;
-  const bossLine = !socialOn() ? 'Sign in to fight bosses with a village' : !R || !R.in_village ? 'Join a village to fight bosses together'
+  const bossLine = !socialOn() ? '🔒 Sign in' : !R || !R.in_village ? '🔒 Join a village'
     : R.reward ? 'Your share is waiting'
-    : fighting ? `${esc(raidDef(raid.boss).n)} · ${pctText(raidNumbers(raid, raidDef(raid.boss)).total)} beaten${c >= 1 ? ` · ${Math.floor(c)} courage` : ` · courage back in ${mmss((1 - (c % 1)) * R.courage_secs * 1000)}`}` : 'No boss right now';
+    : fighting ? `${esc(raidDef(raid.boss).n)} · ${pctText(raidNumbers(raid, raidDef(raid.boss)).total)} beaten${c >= 1 ? ` · ${Math.floor(c)} courage` : ` · courage back in ${mmss((1 - (c % 1)) * R.courage_secs * 1000)}`}` : 'No boss now';
   const bossDot = !!(R && (R.reward || (fighting && c >= 1)));
   const W = wv.data, Wr = W && W.war;
-  const warLine = !socialOn() ? 'Sign in to fight other villages' : !W ? 'Village against village' : !W.in_village ? 'Join a village to go to war'
+  const warLine = !socialOn() ? '🔒 Sign in' : !W ? '' : !W.in_village ? '🔒 Join a village'
     : Wr ? `vs ${esc(Wr.enemy.name)} · ${Wr.score.my_head > Wr.score.their_head ? 'you lead' : Wr.score.my_head < Wr.score.their_head ? 'they lead' : 'all square'} · ${Math.floor(warEnergy('raids'))} raids`
-    : canDeclare() ? 'At peace · declare a war or fight raiders' : 'At peace';
+    : 'At peace';
   const hub = HUBS.includes(curNav()) ? curNav() : 'farm';
   const groups = hub === 'wilds' ? [
     ['Out and about', [
@@ -104,42 +104,42 @@ function viewHome() {
       tile('wilds', 'stair', emo('🏮'), 'Lantern Stair', `${state.stair || 0} lanterns lit`, 0, 'wilds:stair'),
     ]],
     ['Adventures', [
-      tile('town', 'inn', emo('🍺'), 'The inn', `Quests and delves${innNew() ? ` · ${innNew()} new` : ''}`, innNew(), 'town:inn'),
+      tile('town', 'inn', emo('🍺'), 'The inn', innNew() ? `${innNew()} new` : '', innNew(), 'town:inn'),
     ]],
   ] : hub === 'battle' ? [
     ['Your army', [
       tile('town', 'army', emo('🪓'), 'Your army', armyTileLine(), armyTileDot(), 'town:army'),
-      tile('town', 'yard', emo('🏹'), 'Training yard', featureOn('hunts') ? huntsLine() : 'Fights to learn your class', huntsReady(), 'town:yard'),
+      tile('town', 'yard', emo('🏹'), 'Training yard', featureOn('hunts') ? huntsLine() : '', huntsReady(), 'town:yard'),
     ]],
     ['With your village', [
       tile('town', 'boss', emo('🐉'), 'Village boss', bossLine, bossDot, 'town:boss'),
       tile('town', 'war', emo('🛡️'), 'Village war', warLine, warReady(), 'town:war'),
-      tile('town', 'warshop', emo('🍎'), 'War shop', 'Blood Apples and war gear for War Spoils', 0, 'town:warshop'),
+      tile('town', 'warshop', emo('🍎'), 'War shop', '', 0, 'town:warshop'),
     ]],
   ] : [
     ['Your farm', [
       tile('farm', 'fields', emo('🌾'), 'Fields', ready ? `${ready} ready to harvest${growing ? `, ${growing} growing` : ''}` : growing ? `${growing} growing` : 'Ready to sow', ready),
-      tile('farm', 'orchard', emo('🍎'), 'Orchard', orchardReady() ? `${orchardReady()} ready to pick` : 'Fruit trees', orchardReady(), 'farm:orchard'),
-      tile('farm', 'animals', emo('🐔'), 'Animals', animalsReady() ? `${animalsReady()} ready to collect` : 'Coops and pens', animalsReady(), 'farm:animals'),
-      tile('farm', 'pets', emo('🐕'), 'Pets', petsReady() ? `${petsReady()} brought something home` : 'Your companions', petsReady(), 'farm:pets'),
+      tile('farm', 'orchard', emo('🍎'), 'Orchard', orchardReady() ? `${orchardReady()} ready to pick` : '', orchardReady(), 'farm:orchard'),
+      tile('farm', 'animals', emo('🐔'), 'Animals', animalsReady() ? `${animalsReady()} ready to collect` : '', animalsReady(), 'farm:animals'),
+      tile('farm', 'pets', emo('🐕'), 'Pets', petsReady() ? `${petsReady()} brought something home` : '', petsReady(), 'farm:pets'),
     ]],
     ['Make', [
-      tile('make', 'workshop', emo('🔨'), 'Workshop', 'Craft goods worth more', 0, 'tab:make'),
-      tile('make', 'kitchen', emo('🍲'), 'Kitchen', 'Meals and drinks', 0, 'make:kitchen'),
-      tile('make', 'bench', emo('🪚'), 'Workbench', benchReady() ? `${benchReady()} ready` : 'Crafts while you are away', benchReady(), 'make:bench'),
-      tile('make', 'cellar', emo('🛢️'), 'Cellar', casksReady() ? `${casksReady()} ready` : 'Age goods into vintages', casksReady(), 'make:cellar'),
+      tile('make', 'workshop', emo('🔨'), 'Workshop', '', 0, 'tab:make'),
+      tile('make', 'kitchen', emo('🍲'), 'Kitchen', '', 0, 'make:kitchen'),
+      tile('make', 'bench', emo('🪚'), 'Workbench', benchReady() ? `${benchReady()} ready` : '', benchReady(), 'make:bench'),
+      tile('make', 'cellar', emo('🛢️'), 'Cellar', casksReady() ? `${casksReady()} ready` : '', casksReady(), 'make:cellar'),
     ]],
     ['Every day', [
-      tile('town', 'board', emo('📋'), 'Chores', chores ? `${chores} to claim` : "Today's chores and gifts", chores, 'town:board'),
-      tile('town', 'mail', emo('✉️'), 'Mail', unread ? `${unread} unread` : 'Letters from the valley', unread, 'town:mail'),
+      tile('town', 'board', emo('📋'), 'Chores', chores ? `${chores} to claim` : '', chores, 'town:board'),
+      tile('town', 'mail', emo('✉️'), 'Mail', unread ? `${unread} unread` : '', unread, 'town:mail'),
     ]],
   ];
-  const head = hub === 'wilds' ? '<div class="view-head"><h1>The wilds</h1><p>Out past the fences</p></div>'
-    : hub === 'battle' ? `<div class="view-head"><h1>Battle</h1><p>Your army and every fight</p></div>${featureOn('town:army') ? `<div class="row hub-actions">${rankingsButton('army')}</div>` : ''}`
-    : `<div class="view-head"><h1>${esc(state.name ? `${state.name}'s farm` : 'Your farm')}</h1><p>What needs doing today?</p></div>`;
+  const head = hub === 'wilds' ? '<div class="view-head"><h1>The wilds</h1></div>'
+    : hub === 'battle' ? `<div class="view-head"><h1>Battle</h1></div>${featureOn('town:army') ? `<div class="row hub-actions">${rankingsButton('army')}</div>` : ''}`
+    : `<div class="view-head"><h1>${esc(state.name ? `${state.name}'s farm` : 'Your farm')}</h1></div>`;
   const banners = hub === 'battle' ? roadBanner() + eventBanner() : hub === 'farm' ? storyBanner() : '';
   const tiles = groups.map(([n, list]) => { const html = list.join(''); return html ? `<div class="label">${esc(n)}</div><div class="hub-grid">${html}</div>` : ''; }).join('');
-  const empty = hub === 'battle' ? 'Nothing to fight yet. Your army and the Long Road open on day 2, village wars on day 3, and the training yard with its hunts on day 5.'
+  const empty = hub === 'battle' ? '🔒 Army: day 2 · Village war: day 3 · Training yard: day 5'
     : 'Nothing here yet. It opens as the valley grows.';
   return head + banners + (tiles || `<div class="card"><p class="sub">${empty}</p></div>`);
 }
@@ -165,12 +165,12 @@ function viewMarketSell() {
     return `<div class="card"><div class="row between"><h2>${esc(C.core.types[t])}</h2>${bulk ? `<button class="btn small" data-act="sell-type" data-t="${t}">Sell all · ${fmtC(v)}</button>` : ''}</div>
       <div class="inv">${list.map(marketSlot).join('')}</div></div>`;
   }).join('');
-  return `<div class="card"><h2>Sell your goods</h2><p class="sub">Tap anything to sell one or all of it, or lock it so it's kept back. Raw goods can go a whole group at a time${total ? `: ${fmtC(total)} for everything unlocked` : ''}.</p></div>
-    ${groups || '<div class="card"><p class="muted">Nothing to sell yet. Harvest, explore or fish to fill your bag.</p></div>'}`;
+  return `${total ? `<div class="sell-total"><span class="coin"></span><b>${fmtC(total)}</b><small>in raw goods</small></div>` : ''}
+    ${groups || '<div class="card"><p class="muted">Nothing to sell yet.</p></div>'}`;
 }
 function viewMarket() {
   const s = sub('market');
-  const head = `<div class="view-head"><h1>Market</h1><p>${s === 'shops' ? 'Seeds, upgrades and traders' : 'Sell anything you own'}</p></div>${subtabs('market')}`;
+  const head = `<div class="view-head"><h1>Market</h1></div>${subtabs('market')}`;
   if (s === 'shops') return head + viewShops() + warShopHTML()
     + (featureOn('town:hands') ? `<div class="card"><h2>Farmhands</h2><p class="sub">Hire other players to hit village bosses harder.</p><button class="btn wide ghost" data-act="go" data-tab="town" data-sub="hands">Hire farmhands ›</button></div>` : '');
   return head + viewMarketSell();

@@ -62,39 +62,37 @@ function addCombatXP(n) {
 }
 
 /* The class card on the character sheet. */
-function moveLine(id) {
-  const m = C.classes.moves[id];
-  if (!m) return '';
-  const uses = m.uses ? (m.uses === 1 ? 'Once per battle' : `${m.uses} times per battle`) : 'Any turn';
-  return `<div class="move"><b>${esc(m.n)}</b><small>${esc(uses)}</small><p>${esc(m.desc)}</p></div>`;
-}
 function classCard() {
   const c = myClass();
-  if (!c) return `<div class="card class-card"><h2>Class</h2><p class="sub">Your class decides how you fight in battles: what you're good at and which moves you have. You can change it whenever you like for now.</p>
+  if (!c) return `<div class="card class-card"><h2>Pick how you fight</h2><div class="perk-tags start">${C.classes.classes.map(k => `<span>${k.icon} ${esc(k.n)}</span>`).join('')}</div>
       <div class="row"><button class="btn small" data-act="class-pick">Choose a class</button></div></div>`;
   const b = myBlock(), lv = classLevel(state.combat.xp || 0), ab = C.classes.abilities;
   const scores = Object.keys(ab).map(k => `<div class="score${k === c.primary ? ' main' : ''}"><small>${esc(ab[k].short)}</small><b>${b.scores[k]}</b><span>${signed(abilityMod(b.scores[k]))}</span></div>`).join('');
-  return `<div class="card class-card"><div class="row between"><h2>${c.icon} Level ${b.lvl} ${esc(c.n)}</h2><button class="btn small ghost" data-act="class-pick">Change</button></div>
-      <p class="sub">${esc(c.blurb)}</p>
-      ${lv.need ? `<div class="bar"><i style="width:${Math.round(lv.into / lv.need * 100)}%"></i></div><p class="sub" style="font-size:12px">${fmtN(lv.into)} / ${fmtN(lv.need)} battle experience to level ${b.lvl + 1}</p>` : ''}
-      <div class="stats"><div class="stat"><b>${b.hp}</b><span>hit points</span></div><div class="stat"><b>${b.ac}</b><span>armour</span></div>
-        <div class="stat"><b>${signed(b.attack)}</b><span>to hit</span></div><div class="stat"><b>${signed(b.init)}</b><span>speed (initiative)</span></div></div>
+  const statTile = (i, v, n) => `<div class="cstat"><span>${i}</span><b>${v}</b><small>${n}</small></div>`;
+  return `<div class="card class-card"><div class="cc-head"><span class="cc-ic">${c.icon}</span><div><h2>${esc(c.n)}</h2><span class="lv-badge">Level ${b.lvl}</span></div><button class="btn small ghost" data-act="class-pick">Change</button></div>
+      ${lv.need ? `<span class="xpbar"><i style="width:${Math.round(lv.into / lv.need * 100)}%"></i><b>${fmtN(lv.into)} / ${fmtN(lv.need)} XP</b></span>` : ''}
+      <div class="cstats">${statTile('❤️', b.hp, 'Health')}${statTile('🛡️', b.ac, 'Armour')}${statTile('🎯', signed(b.attack), 'To hit')}${statTile('⚡', signed(b.init), 'Speed')}</div>
       <div class="scores">${scores}</div>
-      <p class="sub"><b>${esc(c.weapon.n)}</b>: ${c.weapon.dice}${b.damageMod ? ' ' + signed(b.damageMod) : ''} damage${c.weapon.reach === 'any' ? ', reaches the back row' : ', front row only'}. Wears ${esc(c.armorName)}.</p>
-      <div class="label">Moves</div><div class="moves">${c.moves.map(moveLine).join('')}</div>
+      <div class="rw-row"><span class="tip-tag">🗡️ ${esc(c.weapon.n)} · ${c.weapon.dice}${b.damageMod ? signed(b.damageMod) : ''}</span><span class="tip-tag">${c.weapon.reach === 'any' ? '🏹 Reaches anyone' : '⚔️ Front row only'}</span><span class="tip-tag">🥋 ${esc(c.armorName)}</span></div>
+      <div class="label">Moves</div><div class="bmoves">${['strike'].concat(c.moves).map(moveTile).join('')}</div>
       <details class="plain"><summary>What do these numbers mean?</summary>
         ${['hp', 'ac', 'prof', 'mod'].map(k => `<p class="sub">${esc(C.classes.terms[k] || '')}</p>`).join('')}
         ${Object.keys(ab).map(k => `<p class="sub"><b>${esc(ab[k].short)}</b> ${esc(ab[k].n)}: ${esc(ab[k].plain)}</p>`).join('')}</details></div>`;
 }
+// a move as the fight screen shows it; tap it to read what it does
+function moveTile(id) {
+  const m = id === 'strike' ? { n: 'Attack', desc: 'A plain attack with your weapon.' } : C.classes.moves[id];
+  if (!m) return '';
+  return `<button class="mv" data-act="move-info" data-id="${id}" title="${esc(m.desc)}"><span class="mv-ic">${MOVE_IC[id] || '⚔️'}</span><span class="mv-t"><b>${esc(m.n)}</b><small>${esc(MOVE_TAG[id] || '')}</small></span>${m.uses ? `<i class="mv-uses">${m.uses}</i>` : ''}</button>`;
+}
 function classPickSheet() {
   const cur = state.combat && state.combat.cls;
-  openSheet(`<h2>Choose a class</h2><p class="sub">No wrong answer. You can switch later, and villagers with other classes can fight beside you.</p>
+  openSheet(`<h2>Choose a class</h2><p class="sub">You can switch any time.</p>
     ${C.classes.classes.map(c => {
       const b = statBlock(c.id, 1);
-      return `<div class="card class-pick${c.id === cur ? ' current' : ''}"><div class="row between"><b>${c.icon} ${esc(c.n)}</b><span class="chip plain">${c.role === 'front' ? 'Front row' : 'Back row'}</span></div>
+      return `<div class="card class-pick${c.id === cur ? ' current' : ''}"><div class="cc-head"><span class="cc-ic">${c.icon}</span><div><h2>${esc(c.n)}</h2><span class="lv-badge">${c.role === 'front' ? 'Front row' : 'Back row'}</span></div></div>
         <p class="sub">${esc(c.blurb)}</p>
-        <p class="sub">${b.hp} hit points · armour ${b.ac} · best at ${esc(C.classes.abilities[c.primary].n)}</p>
-        <p class="sub">Moves: ${c.moves.map(m => esc(C.classes.moves[m].n)).join(', ')}</p>
+        <div class="rw-row"><span class="tip-tag">❤️ ${b.hp}</span><span class="tip-tag">🛡️ ${b.ac}</span><span class="tip-tag">💪 ${esc(C.classes.abilities[c.primary].short)}</span>${c.moves.map(m => `<span class="tip-tag" title="${esc(C.classes.moves[m].desc)}">${MOVE_IC[m] || '⚔️'} ${esc(C.classes.moves[m].n)}</span>`).join('')}</div>
         <div class="row"><button class="btn small" data-act="class-choose" data-id="${c.id}" ${c.id === cur ? 'disabled' : ''}>${c.id === cur ? 'Your class' : `Be a ${esc(c.n)}`}</button></div></div>`;
     }).join('')}
     <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Close</button></div>`);

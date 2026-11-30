@@ -101,8 +101,7 @@ function boardHTML() {
 
 function viewVillage() {
   if (inClaude() && !socialOn()) return `<div class="card"><h2>Villages</h2><p class="sub">Team up with other players: pool coins, raise buildings together, and every neighbour gets the perks.</p><p class="sub">${onl.link === '' || onl.link === undefined ? 'Connecting to your account…' : 'Villages are online. Link this game to your account first: Bag › Settings › Online.'}</p></div>`;
-  if (!online) return `<div class="card"><h2>Villages</h2><p class="sub">Team up with other players: pool coins, raise buildings together, and every neighbour gets the perks.</p>
-      <p class="sub">Villages are online, so you need an account first.</p><div class="row"><button class="btn small" data-act="online-open" data-id="signup">Create account</button><button class="btn small ghost" data-act="online-open" data-id="signin">Sign in</button></div></div>`;
+  if (!online) return `<div class="card join-card"><span class="emo" style="--s:44px">🏰</span><h2>Join a village</h2><div class="perk-tags"><span>🪙 Pool coins</span><span>🏗️ Build together</span><span>✨ Shared perks</span><span>🐉 Fight bosses</span></div><div class="row"><button class="btn small" data-act="online-open" data-id="signup">Create account</button><button class="btn small ghost" data-act="online-open" data-id="signin">Sign in</button></div></div>`;
   if (!vil.at && !vil.err) { refreshVillage(true); return '<div class="card"><p class="sub">Walking to the village…</p></div>'; }
   if (Date.now() - vil.at > 4000 && !vil.loading) setTimeout(() => refreshVillage(false), 0);   // coming back to the screen: catch up at once
   if (vil.err && !vil.data && !vil.list) return `<div class="card"><p class="sub" style="color:var(--berry)">${esc(vil.err)}</p><div class="row"><button class="btn small ghost" data-act="vil-refresh">Try again</button></div></div>`;
@@ -112,7 +111,7 @@ function villageFinder() {
   const list = (vil.list || []).map(v => `<div class="card vil-card"><div class="row between"><b>${esc(v.crest)} ${esc(v.name)}</b><span class="chip plain">${v.members}/${v.cap}</span></div>
       ${v.motto ? `<p class="sub">“${esc(v.motto)}”</p>` : ''}<p class="sub">Town Hall level ${v.hall}</p>
       <div class="row"><button class="btn small" data-act="vil-join" data-id="${esc(v.id)}" ${v.open && v.members < v.cap ? '' : 'disabled'}>${!v.open ? 'Closed' : v.members >= v.cap ? 'Full' : 'Move in'}</button></div></div>`).join('');
-  return `<div class="card"><h2>Find a village</h2><p class="sub">Neighbours pool coins in a treasury, elders raise buildings, and everyone who lives there gets the perks.</p>
+  return `<div class="card"><h2>Find a village</h2><div class="perk-tags start"><span>🪙 Pool coins</span><span>🏗️ Build together</span><span>✨ Shared perks</span></div>
       <div class="row"><button class="btn small" data-act="vil-found">Found a village · 500c</button>${rankingsButton('village', 'Village rankings')}</div></div>
     ${list || '<div class="card"><p class="sub">No villages yet. Found the first one.</p></div>'}`;
 }

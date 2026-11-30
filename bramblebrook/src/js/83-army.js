@@ -248,17 +248,15 @@ function viewArmy() {
   if (!C.army) return '<div class="card"><p class="sub">The army is on its way.</p></div>';
   if (!state.army) {
     const L = AC().lands[0];
-    return `<div class="card army-intro"><h2>Your army</h2>
-      <p class="sub">Past the last hedge lie fifty lands in five regions, each wilder than the last. Claim them one by one, raise a building on each, and climb every building through six tiers. War buildings give your army its stats; crews fed from your farm make them stronger still.</p>
-      <p class="sub">Your army fights for you in village wars and against village bosses: the stronger it is, the harder you hit and the more often you win.</p>
-      <div class="row"><button class="btn sun" data-act="army-land">Claim ${esc(L.n)} (free)</button></div></div>`;
+    return `<div class="card join-card army-intro"><span class="emo" style="--s:44px">🚩</span><h2>Claim your first land</h2>
+      <div class="perk-tags"><span>🗺️ 50 lands</span><span>🏰 Raise buildings</span><span>⚔️ Hit harder in wars</span><span>🐉 Hit bosses harder</span></div>
+      <div class="row"><button class="btn sun big" data-act="army-land">Claim ${esc(L.n)} · free</button></div></div>`;
   }
   const c = armyCalc();
   const tiles = ARMY_KEYS.map(k => `<div class="army-stat"><span>${armyStat(k).i}</span><b class="num">${fmtN(c.pow[k])}</b><small>${esc(armyStat(k).n)}</small></div>`).join('');
-  const parts = [`buildings ${fmtN(c.fromBuildings)}`, `crews ${fmtN(c.fromCrews)}`].concat(c.forge ? [`forge +${c.forge}%`] : []);
   const power = `<div class="card army-power"><div class="row between"><h2>Power</h2><b class="army-big num">${fmtN(c.power)}</b></div>
     <div class="army-stats">${tiles}</div>
-    <p class="sub">From ${parts.join(' · ')}. In wars your raids hit ×${armyMult(c.pow.atk).toFixed(1)} as hard and bosses take ×${armyBossMult(c.pow.atk).toFixed(1)}${c.shrine ? `; your war drums add ${c.shrine} courage and ${plural(c.shrine, "raid")}` : ''}.</p>
+    <div class="rw-row army-mults"><span class="rw">⚔️ Raids <b>×${armyMult(c.pow.atk).toFixed(1)}</b></span><span class="rw">🐉 Bosses <b>×${armyBossMult(c.pow.atk).toFixed(1)}</b></span>${c.shrine ? `<span class="rw">🥁 <b>+${c.shrine}</b> courage</span>` : ''}</div>
     ${socialOn() ? `<div class="row">${rankingsButton('army')}</div>` : ''}</div>`;
   const P = trainPlan();
   const a = state.army;

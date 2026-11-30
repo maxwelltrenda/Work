@@ -456,6 +456,7 @@ function handle(act, el, e) {
     case 'raid-claim': raidClaim(); return false;
     case 'class-pick': classPickSheet(); return false;
     case 'fight': fightSheet(id); return false;
+    case 'move-info': { const m = id === 'strike' ? { n: 'Attack', desc: 'A plain attack with your weapon.' } : C.classes.moves[id]; if (m) toast(`${m.n}: ${m.desc}`); return false; }
     case 'fight-pal': { const w = fightPick.with; if (w.includes(id)) fightPick.with = w.filter(x => x !== id); else if (w.length < 2) w.push(id); else { w.shift(); w.push(id); } return true; }
     case 'fight-go': startFight(fightPick.id, fightPick.with.slice()); return false;
     case 'class-choose': if (chooseClass(id)) { closeSheet(); return true; } return false;

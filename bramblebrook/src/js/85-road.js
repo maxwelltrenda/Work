@@ -91,7 +91,7 @@ function roadBanner() {
   const ch = ROAD()[g.ci], [a, b] = roadProgress(g), done = a >= b;
   return `<div class="road-card${done ? ' done' : ''}"><span class="label">The Long Road · ${esc(ch.n)} · ${roadAt() + 1}/${roadGoals().length}</span>
     <b>${esc(g.t)}</b>${b > 1 ? `<div class="row" style="gap:10px"><span class="num" style="font-size:13px">${fmtN(a)}/${fmtN(b)}</span><span style="flex:1">${progressBar(a, b)}</span></div>` : ''}
-    <small class="muted">Reward: ${esc(roadGiveText(g))}${g.gi === ch.goals.length - 1 ? ` and the title "${esc(ch.title)}"` : ''}</small>
+    <div class="rw-row">${roadCoins(g) ? `<span class="rw"><span class="coin"></span><b>${fmtShort(roadCoins(g))}</b></span>` : ''}${Object.entries((g.give && g.give.items) || {}).map(([id, n]) => `<span class="rw">${pic(id, 18)}<b>${fmtShort(n)}</b></span>`).join('')}${g.gi === ch.goals.length - 1 ? `<span class="rw">🏅 <b>${esc(ch.title)}</b></span>` : ''}</div>
     ${!done && roadWaits(g) ? `<small class="road-wait">${esc(roadWaits(g))}</small>` : ''}
     <div class="row">${done ? '<button class="btn small sun" data-act="road-claim">Claim it</button>'
       : `${roadWaits(g) ? '' : `<button class="btn small" data-act="go" data-tab="${g.go[0]}" data-sub="${g.go[1] || ''}">Go there</button>`}${g.online && !socialOn() ? '<button class="btn small ghost" data-act="road-skip">Skip (needs signing in)</button>' : ''}`}</div></div>`;
@@ -107,6 +107,6 @@ function roadCard() {
   const titles = r.titles.length ? `<div class="row">${r.titles.map((t, i) => `<button class="chip${r.title === t ? ' on' : ''}" data-act="road-title" data-i="${i}">${esc(t)}</button>`).join('')}
     ${r.title ? '<button class="chip" data-act="road-title" data-i="-1">No title</button>' : ''}</div>` : '';
   return `<div class="card"><div class="row between"><h2>The Long Road</h2><span class="chip plain">${Math.min(at, roadGoals().length)}/${roadGoals().length}</span></div>
-    <p class="sub">${at >= roadGoals().length ? 'You walked it to the end.' : 'One goal at a time, from the hedges to the Moon\'s Throne. Each chapter ends in a title.'}${r.title ? ` You're wearing "${esc(r.title)}".` : ''}</p>
+    <p class="sub">${at >= roadGoals().length ? 'You walked it to the end.' : '🏅 Every chapter ends in a title.'}${r.title ? ` You're wearing "${esc(r.title)}".` : ''}</p>
     <div class="road-chs">${chs}</div>${titles}</div>`;
 }

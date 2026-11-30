@@ -112,7 +112,7 @@ function drawChat() { const p = $('#chat-panel'); if (p) p.innerHTML = chatPanel
 function viewChat() {
   if (!socialOn()) {
     if (inClaude()) return `<div class="card"><h2>Chat</h2><p class="sub">${onl.link === '' || onl.link === undefined ? 'Connecting to your account…' : 'Chat is online. Link this game to your account first: Profile › Settings › Online.'}</p></div>`;
-    return `<div class="card"><h2>Chat</h2><p class="sub">Talk with everyone in the valley, your village, and friends. Chat is online, so you need an account first.</p>
+    return `<div class="card"><h2>Chat</h2><p class="sub">💬 Sign in to chat with the valley.</p>
       <div class="row"><button class="btn small" data-act="online-open" data-id="signup">Create account</button><button class="btn small ghost" data-act="online-open" data-id="signin">Sign in</button></div></div>`;
   }
   const tabs = [['world', 'World', 0], ['village', 'Village', soc.villageLast > soc.villageSeen ? 1 : 0], ['dm', 'Messages', soc.dms]];
@@ -221,7 +221,7 @@ async function refreshPreviews() {
 }
 function chatbarHTML() {
   if (!featureOn('chatbar')) return '';
-  if (!socialOn()) return `<button class="cb cb-wide" data-act="chat-open" data-id="world"><span class="cb-k">Chat</span><span class="cb-p">Talk with everyone in the valley. Tap to sign in.</span></button>`;
+  if (!socialOn()) return `<button class="cb cb-wide" data-act="chat-open" data-id="world"><span class="cb-k">💬 Chat</span><span class="cb-p">Sign in to chat</span></button>`;
   const who = (id, name) => id === myId() ? 'You' : name || 'Someone';
   const line = (name, body) => `<b>${esc(name)}:</b> ${esc(body)}`;
   const w = soc.world.filter(m => !isBlocked(m.user_id)).slice(-1)[0];

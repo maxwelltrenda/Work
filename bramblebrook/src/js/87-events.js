@@ -103,7 +103,7 @@ function eventBanner() {
   }).join('');
   return `<div class="ev-card${e.blood ? ' blood' : ''}"><div class="row between"><span class="label">${e.blood ? 'Once a year' : 'This weekend'} · ends in ${untilText(e.ends - now())}</span><span class="emo" style="--s:26px">${e.def.i}</span></div>
     <b class="ev-n">${esc(e.def.n)}</b><p class="sub">${esc(e.def.blurb)}</p>${rows}
-    <small class="muted">Each mission pays coins and goods${e.blood ? `; all of them, the title "${esc(e.def.title)}"` : '; all three, a bonus'}.</small>${e.blood ? heraldHTML() : ''}${eventBoardLine()}</div>`;
+    ${e.blood ? `<div class="rw-row"><span class="rw">🏅 <b>${esc(e.def.title)}</b></span></div>` : ''}${e.blood ? heraldHTML() : ''}${eventBoardLine()}</div>`;
 }
 const eventReady = () => { const e = eventMine(); return e ? e.def.missions.filter((m, i) => !state.event.got.includes(i) && missionProgress(m)[0] >= m.n).length : 0; };
 
