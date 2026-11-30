@@ -126,6 +126,17 @@ function bossFactsHTML(d) {
       <li>🪙 ${fmtShort(d.coin_per_action * rewardScale())} coins and ${xpPerAttack(d)} battle experience per attack, +${fmtShort(d.victory_bonus * rewardScale())} coins each and ${runesFor(d, true)} 🔷 if it's beaten</li></ul>`;
 }
 
+/* Out of courage: always say so on the boss screen itself (a toast hides behind it). With Blood Apples, offer one;
+   without, say when the next courage comes and where apples come from. */
+function raidOfferHTML(c, R) {
+  const next = mmss((1 - (c % 1)) * R.courage_secs * 1000), n = warApples();
+  if (!wv.data) return `<div class="raid-offer"><p>Out of courage. One more in ${next}. Checking your Blood Apples…</p></div>`;
+  if (n > 0) return `<div class="raid-offer"><p>Out of courage. One more in ${next}, or eat a Blood Apple to fill it now (you have ${n}).</p>
+    <div class="row"><button class="btn small sun" data-raid="apple" ${raidUI.busy ? 'disabled' : ''}>🍎 Eat a Blood Apple</button><button class="btn small ghost" data-raid="no-apple">Not now</button></div></div>`;
+  const spoils = (wv.data.purse && wv.data.purse.spoils) || 0;
+  return `<div class="raid-offer"><p>Out of courage. One more in ${next}. You have no Blood Apples: they come from beating bosses and winning village wars${spoils >= 20 ? `, and the war shop sells them for 20 War Spoils (you have ${fmtN(spoils)})` : ', or for 20 War Spoils in the war shop'}.</p>
+    <div class="row">${spoils >= 20 ? '<button class="btn small sun" data-raid="shop">🍎 To the war shop</button>' : ''}<button class="btn small ghost" data-raid="no-apple">OK</button></div></div>`;
+}
 /* The boss screen: art, phase, the two bars, courage and the attack buttons. */
 function drawRaid() {
   if (!raidUI.open) return;
@@ -143,8 +154,7 @@ function drawRaid() {
   const ends = active ? `<small>Ends in</small><b id="raid-ends">${hms(Date.parse(r.ends_at) - serverNow())}</b>` : '<small>Over</small><b>—</b>';
   const tail = active ? `<div class="raid-courage"><span><b>${Math.floor(c)}</b>/${R.courage_max} courage</span><span id="raid-next">${c >= R.courage_max ? 'Full' : `+1 in ${mmss((1 - (c % 1)) * R.courage_secs * 1000)}`}</span></div>
       <div class="raid-btns">${btn('might', '⚔️ Strike')}${btn('magic', '✨ Cast')}</div>
-      ${raidUI.offer && c < 1 ? `<div class="raid-offer"><p>Out of courage. One more in ${mmss((1 - (c % 1)) * R.courage_secs * 1000)}, or eat a Blood Apple to fill it now (you have ${warApples()}).</p>
-        <div class="row"><button class="btn small sun" data-raid="apple" ${raidUI.busy ? 'disabled' : ''}>🍎 Eat a Blood Apple</button><button class="btn small ghost" data-raid="no-apple">Not now</button></div></div>` : ''}
+      ${raidUI.offer && c < 1 ? raidOfferHTML(c, R) : ''}
       <p class="sub raid-hint">${cls ? `You're a ${esc(cls.n)}: you hit ${MIGHT_CLASSES.includes(cls.id) ? 'Might' : 'Magic'} hardest.` : 'Pick a class on your character sheet to hit one bar harder.'} Courage refills fully every hour.
         ${gearWorn().length ? `Your gear adds ⚔️ +${gearRaid('might')}% · ✨ +${gearRaid('magic')}%. ` : ''}${state.army && armyCalc().pow.atk ? `Your army adds ×${armyBossMult(armyCalc().pow.atk).toFixed(2)}. ` : ''}Each attack pays ${fmtShort(d.coin_per_action * rewardScale())} coins, and +${fmtShort(d.victory_bonus * rewardScale())} each if the village wins.${R.mine && R.mine.actions ? ` You've attacked ${plural(R.mine.actions, 'time')}.` : ''}</p>`
     : r.status === 'won' ? `<p class="raid-text">The village did it. ${esc(d.n)} is beaten, and everyone who fought gets a share.</p>${R.reward ? '<button class="btn sun big" data-raid="claim">Collect your share</button>' : ''}`
@@ -233,12 +243,12 @@ document.addEventListener('click', e => {
   else if (k === 'claim') raidClaim();
   else if (k === 'apple') { raidUI.offer = false; warApple('courage').then(() => loadVillage()).then(() => { if (raidUI.open) drawRaid(); }); }
   else if (k === 'no-apple') { raidUI.offer = false; drawRaid(); }
+  else if (k === 'shop') { raidUI.offer = false; closeRaid(); goTown('war'); }
   else if (k === 'might' || k === 'magic') {
     // out of courage: offer a Blood Apple only now, when you actually tried to attack
     if (courageNow() < 1) {
-      const R = vil.raid, c = courageNow(), next = mmss((1 - (c % 1)) * R.courage_secs * 1000);
-      if (warApples() > 0) { raidUI.offer = true; drawRaid(); }
-      else toast(`Out of courage. One more in ${next}. Blood Apples refill it: win wars and bosses, or buy them in the Market.`, '', 4500);
+      raidUI.offer = true; drawRaid();
+      if (!wv.data) loadWar().then(() => { if (raidUI.open) drawRaid(); });   // to know how many Blood Apples there are
       return;
     }
     raidHit(k);
