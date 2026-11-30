@@ -1,7 +1,7 @@
 /* ---------- battles: turn-based fights on the story stage ----------
    Your party (you plus up to two villager friends) on the left in front and back rows, foes on the right.
    Initiative sets the order; on your turn you pick a move and tap a target; the d20 decides. Friends and
-   foes act on their own. A loss costs nothing but pride: everyone limps home. */
+   foes act on their own. A loss knocks you out for half an hour (or Tess patches you up for coins). */
 let bt = null;
 const FOES = () => (C.foes && C.foes.foes) || {};
 const FIGHTS = () => (C.foes && C.foes.fights) || [];
@@ -16,7 +16,7 @@ function rollDice(spec, crit) {
 }
 const d20roll = () => 1 + Math.floor(rand() * 20);
 const alive = side => Object.values(bt.units).filter(u => u.side === side && !u.down);
-const unitPic = u => u.kind === 'monster' ? `<span class="emo" style="--s:40px">${u.icon}</span>` : u.kind === 'you' ? playerPic(48) : folk(u.ref, 48);
+const unitPic = u => u.kind === 'monster' ? `<span class="emo" style="--s:${u.boss ? 60 : 50}px">${u.icon}</span>` : u.kind === 'you' ? playerPic(56) : folk(u.ref, 56);
 
 function partyUnit(kind, ref, block, name) {
   return {
@@ -52,20 +52,31 @@ function fightOdds(f, palIds) {
   const level = r < 0.45 ? 'easy' : r < 0.8 ? 'fair' : r < 1.25 ? 'hard' : 'deadly';
   const tips = [];
   if (level === 'hard' || level === 'deadly') {
-    if (party.length < 3) tips.push(party.length === 1 ? 'bring two friends' : 'bring another friend');
-    if (myClassLevel() < (f.lvl || 1) + 2) tips.push('win easier fights to level up first');
-    if (gearWorn().length < 2) tips.push('wear battle gear');
+    if (party.length < 3) tips.push(['👥', party.length === 1 ? 'Bring two friends' : 'Bring a friend']);
+    if (myClassLevel() < (f.lvl || 1) + 2) tips.push(['⬆️', 'Level up first']);
+    if (gearWorn().length < 2) tips.push(['🛡️', 'Wear battle gear']);
   }
-  return { r, level, n: { easy: 'Easy', fair: 'Fair fight', hard: 'Hard', deadly: 'Deadly' }[level], tip: tips.length ? `Try to ${tips.join(', or ')}.` : '' };
+  return { r, level, n: { easy: 'Easy', fair: 'Fair fight', hard: 'Hard', deadly: 'Deadly' }[level], tips };
 }
 // who can come along: friends with a class, and Tess
 const fightPals = () => eligibleCompanions().filter(v => (C.classes.folk || {})[v.id]).concat([{ id: 'tess', short: 'Tess', n: 'Tess Marlow' }]);
-// the rating on a fight's card: with the two friends the fight screen brings by default
-function cardOdds(f) {
-  const pals = fightPals().slice(0, 2), o = fightOdds(f, pals.map(v => v.id));
-  return o ? `<div>${oddsChip(o)}<small class="muted odds-alone"> with ${pals.map(v => esc(v.short || v.n)).join(' and ')}</small></div>` : '';
+/* a fight's card: its foe, its name, how hard it is (with the two friends the fight screen brings by default), what
+   it pays, and one button. No sentences. */
+function foeArt(f, big) {
+  const main = f.foes.find(x => FOES()[x].boss) || f.foes[0];
+  return `<span class="fc-foe${big ? ' big' : ''}${f.boss || f.scaled ? ' boss' : ''}"><span class="emo" style="--s:${big ? 46 : 36}px">${FOES()[main].i}</span>${f.foes.length > 1 ? `<i>×${f.foes.length}</i>` : ''}</span>`;
 }
-const oddsChip = o => (o ? `<span class="odds ${o.level}">${o.level === 'deadly' ? '☠️' : o.level === 'hard' ? '⚠️' : o.level === 'fair' ? '⚔️' : '✓'} ${esc(o.n)}</span>` : '');
+function fightCard(f, o = {}) {
+  const open = fightUnlocked(f), live = open && !o.done;
+  const odds = live ? fightOdds(f, fightPals().slice(0, 2).map(v => v.id)) : null;
+  const pay = (o.pay || []).map(([ic, n]) => `<span class="rw">${ic}<b>${n}</b></span>`).join('');
+  return `<div class="fcard${f.boss || f.scaled ? ' boss' : ''}${o.done ? ' done' : ''}${open ? '' : ' locked'}">${foeArt(f)}
+    <div class="fc-mid">${o.tag ? `<span class="fc-tag">${o.tag}</span>` : ''}<b class="fc-name">${esc(f.n)}</b><div class="fc-meta">${odds ? oddsChip(odds) : ''}${pay}</div></div>
+    <button class="gbtn fc-go${live ? ' gold' : ''}" data-act="fight" data-id="${f.id}" ${live ? '' : 'disabled'}>${o.done ? '✓' : open ? 'Fight' : `🔒 ${f.lvl}`}</button></div>`;
+}
+const coinRw = n => [`<span class="coin"></span>`, fmtShort(n)];
+const itemRw = (id, n) => [pic(id, 18), fmtShort(n)];
+const oddsChip = (o, big) => (o ? `<span class="odds ${o.level}${big ? ' big' : ''}">${o.level === 'deadly' ? '☠️' : o.level === 'hard' ? '⚠️' : o.level === 'fair' ? '⚔️' : '✓'} ${esc(o.n)}</span>` : '');
 
 /* Losing hurts: you're knocked out and need rest before the next fight, or Tess patches you up for a fee */
 const RECOVER_MS = 30 * 60000;
@@ -95,15 +106,12 @@ function fightSheet(id) {
   const pals = fightPals();
   bt = null;
   fightPick.id = id; fightPick.with = pals.slice(0, 2).map(v => v.id);
-  const html = () => { const o = fightOdds(f, fightPick.with); return `<h2>${esc(f.n)}</h2><p class="sub">${esc(f.blurb)}</p>
-    <p class="sub">Foes: ${f.foes.map(x => `${FOES()[x].i} ${esc(FOES()[x].n)}`).join(', ')}</p>
-    ${o ? `<div class="odds-row">${oddsChip(o)}<small>${o.tip ? esc(o.tip) : o.level === 'easy' ? 'You should win this comfortably.' : 'Could go either way: bring friends to be safer.'}</small></div>` : ''}
-    <div class="label">Bring up to two friends</div>
-    ${pals.length ? pals.map(v => { const c = clsDef(C.classes.folk[v.id]), on = fightPick.with.includes(v.id);
-      return `<button class="party-pick${on ? ' on' : ''}" data-act="fight-pal" data-id="${v.id}">${folk(v.id, 36)}<span><b>${esc(v.short || v.n)}</b><small>${c.icon} ${esc(c.n)} · ${on ? 'coming' : 'tap to bring'}</small></span></button>`; }).join('')
-      : ''}
-    <p class="sub">Friends with three hearts or more can fight beside you. Tess will always come along if you ask.</p>
-    <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Not now</button><button class="btn small" data-act="fight-go">Fight!</button></div>`; };
+  const html = () => { const o = fightOdds(f, fightPick.with); return `<div class="fs-head">${foeArt(f, true)}<div><h2>${esc(f.n)}</h2><p class="sub fs-blurb">${esc(f.blurb)}</p></div></div>
+    <div class="fs-foes">${f.foes.map(x => `<span class="fs-foe"><span class="emo" style="--s:26px">${FOES()[x].i}</span><small>${esc(FOES()[x].s || FOES()[x].n)}</small></span>`).join('')}</div>
+    ${o ? `<div class="odds-row">${oddsChip(o, true)}${o.tips.map(([i, t]) => `<span class="tip-tag">${i} ${esc(t)}</span>`).join('')}</div>` : ''}
+    ${pals.length ? `<div class="label">Bring two friends</div><div class="pal-grid">${pals.map(v => { const c = clsDef(C.classes.folk[v.id]), on = fightPick.with.includes(v.id);
+      return `<button class="pal${on ? ' on' : ''}" data-act="fight-pal" data-id="${v.id}" aria-pressed="${on}">${folk(v.id, 44)}<b>${esc(v.short || v.n)}</b><small>${c.icon} ${esc(c.n)}</small>${on ? '<i class="pal-check">✓</i>' : ''}</button>`; }).join('')}</div>` : ''}
+    <div class="sheet-btns fs-btns"><button class="btn small ghost" data-act="sheet-close">Not now</button><button class="gbtn gold" data-act="fight-go">⚔️ Fight!</button></div>`; };
   openSheet(html(), html);
 }
 const fightPick = { id: '', with: [] };
@@ -121,15 +129,23 @@ function startFight(fightId, pals, quiet) {
   bt = { fight: f, units, round: 1, order: [], turn: 0, phase: 'busy', pick: null, log: [], stage: newStage(STAGE_PLACE[f.where] || 'meadow:'), ended: false };
   for (const u of Object.values(units)) u.roll = d20roll() + (u.init || 0);
   bt.order = Object.values(units).sort((a, b) => b.roll - a.roll).map(u => u.id);
-  say(`Initiative: ${bt.order.map(id => units[id].name).join(', ')}.`);
+  say(`Initiative: ${bt.order.map(id => units[id].name).join(', ')}.`, pop('⚔️', 'Fight!', 'good'));
   holdToasts();
   play('dice');
   drawBattle(true);
   setTimeout(() => maybeTourNow('battle'), 500);
   setTimeout(nextTurn, 700);
 }
-/* the log keeps the newest line first; knock-outs wait for the line that caused them */
-function say(line) { bt.log.unshift(line); for (const l of bt.after || []) bt.log.unshift(l); bt.after = []; bt.log = bt.log.slice(0, 6); }
+/* the log keeps the newest line first; knock-outs wait for the line that caused them.
+   Every line has a short form too (a pop: an icon and a few words), which is what the fight screen shows. */
+const nm = u => u.short || u.name;
+const pop = (i, t, c = '') => ({ i, t, c });
+function say(line, s) {
+  bt.log.unshift(line); bt.feed = bt.feed || [];
+  if (s) { bt.feed.unshift(s); bt.feedN = (bt.feedN || 0) + 1; }
+  for (const a of bt.after || []) { bt.log.unshift(a.l); if (a.s) { bt.feed.unshift(a.s); bt.feedN = (bt.feedN || 0) + 1; } }
+  bt.after = []; bt.log = bt.log.slice(0, 6); bt.feed = bt.feed.slice(0, 3);
+}
 
 /* ---- the turn loop ---- */
 function nextTurn() {
@@ -162,8 +178,8 @@ function newRound() {
 }
 function startOfTurn(u) {
   if (u.fx.guarding) { const w = bt.units[u.fx.guarding]; if (w && w.fx.guardBy === u.id) w.fx.guardBy = null; u.fx.guarding = null; u.fx.guardAc = 0; }
-  if (u.fx.poisoned) { const d = rollDice('1d4'); hurt(u, d, null, true); say(`${u.name} takes ${d} from poison.`); u.fx.poisoned--; }
-  if (u.regen && u.warded && !u.down && u.hp < u.max) { u.hp = Math.min(u.max, u.hp + u.regen); say(`${u.name} mends itself (+${u.regen}). Its ward holds.`); }
+  if (u.fx.poisoned) { const d = rollDice('1d4'); hurt(u, d, null, true); say(`${u.name} takes ${d} from poison.`, pop('🤢', `${nm(u)} −${d} poison`, u.side === 'foe' ? 'good' : 'bad')); u.fx.poisoned--; }
+  if (u.regen && u.warded && !u.down && u.hp < u.max) { u.hp = Math.min(u.max, u.hp + u.regen); say(`${u.name} mends itself (+${u.regen}). Its ward holds.`, pop('✨', `${nm(u)} mends +${u.regen}`, 'bad')); }
 }
 
 /* ---- rolls ---- */
@@ -188,13 +204,13 @@ function hurt(t, dmg, by, quiet) {
   if (t.warded && by) {
     dmg = Math.max(1, Math.floor(dmg / 2));
     // every blow wears a ward down: a wizard breaks it at once, anyone else by hitting it enough
-    if (--t.wardHits <= 0) { t.warded = false; (bt.after = bt.after || []).push(`${t.name}'s ward cracks and falls away.`); }
+    if (--t.wardHits <= 0) { t.warded = false; (bt.after = bt.after || []).push({ l: `${t.name}'s ward cracks and falls away.`, s: pop('💥', `${nm(t)}'s ward breaks`, 'good') }); }
   }
   t.hp = Math.max(0, t.hp - dmg);
   if (by) t.hitBy.add(by.id);
   fxUnit(t, `-${dmg}`, 'hurt');
   if (!quiet) play('thud');
-  if (t.hp <= 0 && !t.down) { t.down = true; (bt.after = bt.after || []).push(`${t.name} ${t.side === 'foe' ? 'is defeated' : 'is knocked out'}.`); }
+  if (t.hp <= 0 && !t.down) { t.down = true; (bt.after = bt.after || []).push({ l: `${t.name} ${t.side === 'foe' ? 'is defeated' : 'is knocked out'}.`, s: t.side === 'foe' ? pop('💀', `${nm(t)} defeated`, 'good') : pop('😵', `${nm(t)} knocked out`, 'bad') }); }
   return dmg;
 }
 function heal(t, n) { if (t.down) return 0; const before = t.hp; t.hp = Math.min(t.max, t.hp + n); fxUnit(t, `+${t.hp - before}`, 'heal'); play('sparkle'); return t.hp - before; }
@@ -207,24 +223,25 @@ function reachable(a, side, reach) {
 }
 function weaponHit(a, t, opt = {}) {
   // a guard steps in front
-  if (t.fx.guardBy && bt.units[t.fx.guardBy] && !bt.units[t.fx.guardBy].down) { const g = bt.units[t.fx.guardBy]; say(`${g.name} steps in front of ${t.name}!`); t.fx.guardBy = null; t = g; }
+  if (t.fx.guardBy && bt.units[t.fx.guardBy] && !bt.units[t.fx.guardBy].down) { const g = bt.units[t.fx.guardBy]; say(`${g.name} steps in front of ${t.name}!`, pop('🛡️', `${nm(g)} blocks for ${nm(t)}`)); t.fx.guardBy = null; t = g; }
   const r = attackRoll(a, t, opt);
   if (t.fx.guardAc) t.fx.guardAc = 0;
-  if (!r.hit) { say(`${a.name} ${opt.verb || 'attacks'} ${t.name}: ${rollText(r)}. ${r.nat === 1 ? 'A 1: a clumsy miss.' : 'Miss.'}`); play('miss'); return false; }
+  if (!r.hit) { say(`${a.name} ${opt.verb || 'attacks'} ${t.name}: ${rollText(r)}. ${r.nat === 1 ? 'A 1: a clumsy miss.' : 'Miss.'}`, pop(r.nat === 1 ? '🙃' : '💨', `${nm(a)} misses ${nm(t)}`)); play('miss'); return false; }
   let dmg = rollDice(opt.dice || a.dice, r.crit) + (opt.noMod ? 0 : a.dmg) + (opt.extra ? rollDice(opt.extra, r.crit) : 0);
   if (a.fx.mark && a.fx.mark === t.id) dmg += rollDice('1d6', r.crit);
   dmg = hurt(t, Math.max(1, dmg), a);
-  say(`${a.name} ${opt.verb || 'hits'} ${t.name}: ${rollText(r)}. ${r.crit ? 'A 20! Critical hit, ' : 'Hit, '}${dmg} damage${t.warded ? ' (halved by its ward)' : ''}.`);
+  say(`${a.name} ${opt.verb || 'hits'} ${t.name}: ${rollText(r)}. ${r.crit ? 'A 20! Critical hit, ' : 'Hit, '}${dmg} damage${t.warded ? ' (halved by its ward)' : ''}.`,
+    pop(r.crit ? '💥' : a.side === 'foe' ? '🩸' : '⚔️', `${r.crit ? 'Critical! ' : ''}${nm(a)} hits ${nm(t)} −${dmg}`, r.crit ? 'crit' : a.side === 'foe' ? 'bad' : 'good'));
   if (r.crit) play('crit');
-  if (t.side === 'foe' && opt.slow) { t.fx.slowed = true; say(`${t.name} is slowed and will act last next round.`); }
+  if (t.side === 'foe' && opt.slow) { t.fx.slowed = true; say(`${t.name} is slowed and will act last next round.`, pop('❄️', `${nm(t)} slowed`, 'good')); }
   return true;
 }
 function saveRoll(a, t, save, dice, opt = {}) {
   const roll = d20roll() + ((t.saves && t.saves[save]) || 0);
-  if (roll >= a.saveDc) { say(`${t.name} ${save === 'dex' ? 'dodges' : 'shrugs it off'} (${roll} vs ${a.saveDc}).`); play('miss'); return false; }
+  if (roll >= a.saveDc) { say(`${t.name} ${save === 'dex' ? 'dodges' : 'shrugs it off'} (${roll} vs ${a.saveDc}).`, pop('💨', `${nm(t)} ${save === 'dex' ? 'dodges' : 'shrugs it off'}`)); play('miss'); return false; }
   const dmg = hurt(t, rollDice(dice) + (opt.addPower ? a.power : 0), a);
-  say(`${t.name} fails to ${save === 'dex' ? 'dodge' : 'keep its nerve'} (${roll} vs ${a.saveDc}): ${dmg} damage.`);
-  if (opt.rattle) { t.fx.rattled = true; say(`${t.name} is rattled: its next attack rolls worse.`); }
+  say(`${t.name} fails to ${save === 'dex' ? 'dodge' : 'keep its nerve'} (${roll} vs ${a.saveDc}): ${dmg} damage.`, pop(save === 'dex' ? '🔥' : '😜', `${nm(a)} hits ${nm(t)} −${dmg}`, 'good'));
+  if (opt.rattle) { t.fx.rattled = true; say(`${t.name} is rattled: its next attack rolls worse.`, pop('😖', `${nm(t)} rattled`, 'good')); }
   return true;
 }
 
@@ -247,23 +264,23 @@ function useMove(u, id, t) {
   switch (id) {
     case 'strike': weaponHit(u, t); break;
     case 'power_strike': weaponHit(u, t, { toHit: -2, extra: '1d8', verb: 'swings hard at' }); break;
-    case 'second_wind': say(`${u.name} catches a second wind: +${heal(u, rollDice('1d10') + u.lvl)} HP.`); break;
-    case 'guard': t.fx.guardBy = u.id; u.fx.guarding = t.id; u.fx.guardAc = 2; say(`${u.name} stands guard over ${t.name}.`); break;
-    case 'sneak_attack': { const helped = u.fx.adv > 0 || [...t.hitBy].some(x => x !== u.id) || t.fx.exposed; weaponHit(u, t, { extra: helped ? '2d6' : null, verb: helped ? 'slips in on' : 'attacks' }); if (!helped) say('Nobody else had hit that foe yet, so no sneak attack bonus.'); break; }
-    case 'hide': u.fx.adv = 1; say(`${u.name} melts into the shadows. Next attack rolls two dice.`); break;
-    case 'weak_spot': t.fx.exposed = 2; say(`${u.name} spots a gap in ${t.name}'s guard: everyone gets +2 to hit it for two rounds.`); break;
-    case 'magic_missile': { const d = hurt(t, rollDice('3d4') + 3, u); say(`${u.name}'s magic missiles never miss: ${d} damage to ${t.name}${t.warded ? ' (halved by its ward)' : ''}.`); play('sparkle'); break; }
+    case 'second_wind': { const h = heal(u, rollDice('1d10') + u.lvl); say(`${u.name} catches a second wind: +${h} HP.`, pop('💨', `${nm(u)} +${h} HP`, 'heal')); break; }
+    case 'guard': t.fx.guardBy = u.id; u.fx.guarding = t.id; u.fx.guardAc = 2; say(`${u.name} stands guard over ${t.name}.`, pop('🛡️', `${nm(u)} guards ${nm(t)}`)); break;
+    case 'sneak_attack': { const helped = u.fx.adv > 0 || [...t.hitBy].some(x => x !== u.id) || t.fx.exposed; weaponHit(u, t, { extra: helped ? '2d6' : null, verb: helped ? 'slips in on' : 'attacks' }); if (!helped) say('Nobody else had hit that foe yet, so no sneak attack bonus.', pop('🤷', 'No sneak bonus')); break; }
+    case 'hide': u.fx.adv = 1; say(`${u.name} melts into the shadows. Next attack rolls two dice.`, pop('🌑', `${nm(u)} hides`)); break;
+    case 'weak_spot': t.fx.exposed = 2; say(`${u.name} spots a gap in ${t.name}'s guard: everyone gets +2 to hit it for two rounds.`, pop('🎯', `${nm(t)} exposed`, 'good')); break;
+    case 'magic_missile': { const d = hurt(t, rollDice('3d4') + 3, u); say(`${u.name}'s magic missiles never miss: ${d} damage to ${t.name}${t.warded ? ' (halved by its ward)' : ''}.`, pop('✨', `${nm(u)} hits ${nm(t)} −${d}`, 'good')); play('sparkle'); break; }
     case 'frost_ray': weaponHit(u, t, { dice: '1d8', noMod: true, slow: true, verb: 'freezes' }); break;
-    case 'dispel': t.warded = false; say(`${u.name} unravels ${t.name}'s ward. Blows land in full again.`); play('chime'); break;
-    case 'healing_word': say(`${u.name}'s healing word: +${heal(t, rollDice('1d4') + u.power)} HP for ${t.name}.`); break;
+    case 'dispel': t.warded = false; say(`${u.name} unravels ${t.name}'s ward. Blows land in full again.`, pop('🌀', `${nm(t)}'s ward broken`, 'good')); play('chime'); break;
+    case 'healing_word': { const h = heal(t, rollDice('1d4') + u.power); say(`${u.name}'s healing word: +${h} HP for ${t.name}.`, pop('💚', `${nm(t)} +${h} HP`, 'heal')); break; }
     case 'sacred_flame': saveRoll(u, t, 'dex', '1d8', { addPower: true }); break;
-    case 'bless': alive('party').forEach(p => { p.fx.bless = 3; }); say(`${u.name} blesses the party: +1d4 to attacks for three rounds.`); play('chime'); break;
-    case 'hunters_mark': u.fx.mark = t.id; say(`${u.name} marks ${t.name}.`); weaponHit(u, t); break;
-    case 'volley': { let total = 0; alive('foe').forEach(f => { total += hurt(f, rollDice('1d6') + u.dmg, u, true); }); play('thud'); say(`${u.name}'s volley rains on every foe: ${total} damage in all.`); break; }
-    case 'track': alive('party').forEach(p => { p.fx.adv = 1; }); say(`${u.name} reads the field: everyone's next attack rolls two dice.`); break;
+    case 'bless': alive('party').forEach(p => { p.fx.bless = 3; }); say(`${u.name} blesses the party: +1d4 to attacks for three rounds.`, pop('🙏', 'Party blessed', 'good')); play('chime'); break;
+    case 'hunters_mark': u.fx.mark = t.id; say(`${u.name} marks ${t.name}.`, pop('🏹', `${nm(t)} marked`)); weaponHit(u, t); break;
+    case 'volley': { let total = 0; alive('foe').forEach(f => { total += hurt(f, rollDice('1d6') + u.dmg, u, true); }); play('thud'); say(`${u.name}'s volley rains on every foe: ${total} damage in all.`, pop('🌧️', `Volley −${total}`, 'good')); break; }
+    case 'track': alive('party').forEach(p => { p.fx.adv = 1; }); say(`${u.name} reads the field: everyone's next attack rolls two dice.`, pop('👣', 'Party rolls two dice', 'good')); break;
     case 'vicious_mockery': saveRoll(u, t, 'wis', '1d6', { rattle: true, addPower: true }); break;
-    case 'inspire': t.fx.adv = 1; say(`${u.name} plays a rousing tune for ${t.name}: next roll uses two dice.`); play('chime'); break;
-    case 'soothing_song': { let total = 0; alive('party').forEach(p => { total += heal(p, rollDice('1d4') + u.power); }); say(`${u.name}'s soothing song heals the party for ${total} in all.`); break; }
+    case 'inspire': t.fx.adv = 1; say(`${u.name} plays a rousing tune for ${t.name}: next roll uses two dice.`, pop('🎵', `${nm(t)} rolls two dice`, 'good')); play('chime'); break;
+    case 'soothing_song': { let total = 0; alive('party').forEach(p => { total += heal(p, rollDice('1d4') + u.power); }); say(`${u.name}'s soothing song heals the party for ${total} in all.`, pop('🎶', `Party +${total} HP`, 'heal')); break; }
     default: weaponHit(u, t);
   }
 }
@@ -295,13 +312,13 @@ function foeAct(f) {
   // a tinker shields an unprotected friend
   if (f.wards && !f.boss && rand() < 0.5) {
     const bare = alive('foe').filter(x => !x.warded && x.id !== f.id);
-    if (bare.length) { const w = bare[Math.floor(rand() * bare.length)]; w.warded = true; w.wardHits = 3; say(`${f.name} props a scrap-metal shield in front of ${w.name}: blows on it are halved until it breaks or someone knocks it aside.`); play('chime'); return; }
+    if (bare.length) { const w = bare[Math.floor(rand() * bare.length)]; w.warded = true; w.wardHits = 3; say(`${f.name} props a scrap-metal shield in front of ${w.name}: blows on it are halved until it breaks or someone knocks it aside.`, pop('🔰', `${nm(w)} shielded`, 'bad')); play('chime'); return; }
   }
   for (let k = 0; k < f.multi && alive('party').length; k++) {
     const targets = reachable(f, 'party', f.reach);
     const t = f.reach === 'any' ? targets.slice().sort((a, b) => a.hp - b.hp)[0] : targets[Math.floor(rand() * targets.length)];
     const hit = weaponHit(f, t, { verb: f.spell ? 'blasts' : 'attacks' });
-    if (hit && f.poison && !t.down) { t.fx.poisoned = 2; say(`${t.name} is poisoned.`); }
+    if (hit && f.poison && !t.down) { t.fx.poisoned = 2; say(`${t.name} is poisoned.`, pop('🤢', `${nm(t)} poisoned`, 'bad')); }
   }
 }
 
@@ -355,6 +372,13 @@ function battleRoll() {
 }
 
 /* ---- the end ---- */
+// what a won fight paid, for the result screen (the rewards themselves are given where they're earned)
+function lootAdd(g, tag) {
+  if (!bt || !bt.loot) return;
+  bt.loot.coins += g.coins || 0;
+  for (const [id, n] of Object.entries(g.items || {})) bt.loot.items[id] = (bt.loot.items[id] || 0) + n;
+  if (tag) bt.loot.tag = tag;
+}
 function endFight(won) {
   bt.ended = true; bt.phase = won ? 'won' : 'lost';
   const f = bt.fight, rewards = [];
@@ -364,7 +388,8 @@ function endFight(won) {
     addCombatXP(xp); rewards.push(`+${fmtN(xp)} battle experience`);
     const coins = Math.round(f.coins * (firstWin ? 1 : 0.5));
     state.coins += coins; rewards.push(`+${fmtN(coins)} coins`);
-    if (firstWin && f.item && addItem(f.item, 1)) rewards.push(`${itemName(f.item)}`);
+    bt.loot = { xp, coins, items: {} };
+    if (firstWin && f.item && addItem(f.item, 1)) { rewards.push(`${itemName(f.item)}`); bt.loot.items[f.item] = 1; }
     state.combat.wins = Object.assign({}, state.combat.wins, { [f.id]: ((state.combat.wins || {})[f.id] || 0) + 1 });
     for (const u of Object.values(bt.units)) if (u.kind === 'folk') addFriend(u.ref, 10);
     huntWon(f, rewards);
@@ -386,62 +411,91 @@ function leaveBattle() {
   flushToasts();
 }
 
-/* ---- drawing ---- */
+/* ---- drawing: a full-screen fight. The field on top (turn order, what just happened, everyone's health) and one
+   framed panel below it: your moves, your target, the die, or how it ended. A few words at most; the long lines
+   (bt.log) are kept for the record. ---- */
 function fxUnit(u, text, kind) {
   u.fx.flash = { text, kind, at: Date.now() };
 }
-function drawBattle(fresh) {
-  if (!bt) return;
+const MOVE_IC = { strike: '⚔️', power_strike: '💥', second_wind: '💨', guard: '🛡️', sneak_attack: '🗡️', hide: '🌑', weak_spot: '🎯', magic_missile: '✨', frost_ray: '❄️', dispel: '🌀', healing_word: '💚', sacred_flame: '🔥', bless: '🙏', hunters_mark: '🏹', volley: '🌧️', track: '👣', vicious_mockery: '😜', inspire: '🎵', soothing_song: '🎶' };
+const MOVE_TAG = { strike: 'Basic hit', power_strike: 'Big hit', second_wind: 'Heal self', guard: 'Protect', sneak_attack: 'Combo +2d6', hide: 'Roll twice', weak_spot: '+2 to hit', magic_missile: 'Never misses', frost_ray: 'Slows', dispel: 'Breaks wards', healing_word: 'Heal a friend', sacred_flame: 'Holy fire', bless: 'Party +1d4', hunters_mark: '+1d6 mark', volley: 'Hits all', track: 'Party rolls 2', vicious_mockery: 'Rattles', inspire: 'Friend rolls 2', soothing_song: 'Heal party' };
+const miniPic = (u, s = 30) => u.kind === 'monster' ? `<span class="emo" style="--s:${Math.round(s * 0.78)}px">${u.icon}</span>` : u.kind === 'you' ? playerPic(s) : folk(u.ref, s);
+const hpBar = (u, cls = '') => `<span class="hpbar${cls ? ' ' + cls : ''}${u.side === 'foe' ? ' foe' : ''}${u.hp / u.max <= 0.34 ? ' low' : ''}"><i style="width:${Math.round(u.hp / u.max * 100)}%"></i><b>${u.hp}<small>/${u.max}</small></b></span>`;
+let btFeedSeen = -1;
+function battleField(cur) {
   const units = Object.values(bt.units);
-  const col = u => u.side === 'party' ? (u.row === 'front' ? 33 : 12) : (u.row === 'front' ? 66 : 88);
-  const byCol = {};
-  const pos = {};
-  for (const u of units) { const c = col(u); byCol[c] = byCol[c] || []; byCol[c].push(u); }
-  for (const list of Object.values(byCol)) list.forEach((u, i) => { pos[u.id] = { x: col(u) + (i % 2 ? (u.side === 'party' ? 4 : -4) : 0), y: 18 + i * 68 }; });
-  const cur = bt.turn > 0 ? bt.order[(bt.turn - 1) % bt.order.length] : null;
+  const col = u => u.side === 'party' ? (u.row === 'front' ? 33 : 14) : (u.row === 'front' ? 67 : 87);
+  const byCol = {}, pos = {};
+  for (const u of units) { const c = col(u); (byCol[c] = byCol[c] || []).push(u); }
+  // up to three stand in a column: each further back is higher up the field, a little smaller, and stepped sideways
+  for (const list of Object.values(byCol)) list.forEach((u, i) => { pos[u.id] = { x: col(u) + (i === 1 ? (u.side === 'party' ? -8 : 8) : i === 2 ? (u.side === 'party' ? 6 : -6) : 0), y: 6 + i * 96, z: 10 - i, sc: 1 - i * 0.1 }; });
   const targets = bt.phase === 'target' ? new Set(moveTargets(bt.units.you, bt.pick).map(t => t.id)) : new Set();
-  const field = units.map(u => {
+  return units.map(u => {
     const p = pos[u.id], fl = u.fx.flash && Date.now() - u.fx.flash.at < 1200 ? u.fx.flash : null;
     u.fx.flash = null;
-    return `<button class="bunit ${u.side}${u.down ? ' down' : ''}${u.id === cur && !bt.ended ? ' turn' : ''}${targets.has(u.id) ? ' can' : ''}${u.warded ? ' warded' : ''}${fl ? ' ' + fl.kind : ''}" style="left:${p.x}%;bottom:${p.y}px" data-unit="${u.id}" aria-label="${esc(u.name)}, ${u.hp} of ${u.max} hit points">
-      <span class="bpic">${unitPic(u)}</span><span class="bhp"><i style="width:${Math.round(u.hp / u.max * 100)}%"></i></span><span class="bname">${esc(u.short || u.name)}</span>
-      ${fl ? `<span class="bfloat">${esc(fl.text)}</span>` : ''}${u.fx.guardBy ? '<span class="btag">🛡️</span>' : ''}${u.fx.mark ? '' : ''}</button>`;
+    return `<button class="bunit ${u.side}${u.down ? ' down' : ''}${u.id === cur && !bt.ended ? ' turn' : ''}${targets.has(u.id) ? ' can' : ''}${u.warded ? ' warded' : ''}${fl ? ' ' + fl.kind : ''}" style="left:${p.x}%;bottom:calc(${p.y}px * var(--fz, 1));z-index:${p.z};--sc:${p.sc}" data-unit="${u.id}" aria-label="${esc(u.name)}, ${u.hp} of ${u.max} hit points">
+      <span class="bpic">${unitPic(u)}<span class="bshadow"></span></span>${hpBar(u)}<span class="bname">${esc(nm(u))}</span>
+      ${fl ? `<span class="bfloat">${esc(fl.text)}</span>` : ''}${u.fx.guardBy ? '<span class="btag">🛡️</span>' : u.warded ? '<span class="btag">🔰</span>' : ''}</button>`;
   }).join('');
-  const you = bt.units.you;
-  let panel;
-  if (bt.ended) {
-    panel = `<div class="say">${bt.phase === 'won' ? 'Victory!' : 'Your party is knocked out. Friends carry everyone home, sore but fine.'}</div>
-      ${bt.rewards.length ? `<div class="row">${bt.rewards.map(r => `<span class="chip plain gold">${esc(r)}</span>`).join('')}</div>` : ''}
-      <button class="btn big" data-bt="leave">${bt.phase === 'won' ? 'Done' : 'Head home'}</button>`;
-  } else if (bt.phase === 'choose') {
-    panel = `<div class="say you">Your turn. You have ${you.hp} of ${you.max} hit points.</div>
-      <div class="bmoves">${you.moves.map(id => { const m = moveDef(id), left = usesLeft(you, id), ok = left > 0 && (moveTargets(you, id) === null || moveTargets(you, id).length);
-        return `<button class="bmove" data-bt="move" data-id="${id}" ${ok ? '' : 'disabled'}><b>${esc(m.n)}</b><small>${left === Infinity ? esc(m.desc) : `${left} left · ${esc(m.desc)}`}</small></button>`; }).join('')}</div>`;
-  } else if (bt.phase === 'roll' && bt.pend) {
-    const t = bt.units[bt.pend.t], need = throwNeed(bt.pend.id, t), two = you.fx.adv > 0 && !you.fx.rattled, worse = you.fx.rattled && !(you.fx.adv > 0);
-    panel = `<div class="say you"><span>${esc(moveDef(bt.pend.id).n)} at ${esc(t.name)}: you need <span class="need-n">${need}</span> or more on the die${two ? ', and you roll two and keep the best' : worse ? ', and you roll two and keep the worse' : ''}.${you.fx.bless ? ' Blessed: +1d4 on top.' : ''}</span></div>
-      <div class="throw-zone"><div class="d20 throw-die" id="throw-die" role="button" tabindex="0" data-bt="roll" aria-label="Throw the die">${D20_SVG}<span class="d20-n">20</span></div>
-      <small class="muted">Flick the die to throw it, or tap it.</small></div>
-      <div class="row" style="justify-content:center"><button class="btn small ghost" data-bt="back">Back</button></div>`;
-  } else if (bt.phase === 'target') {
-    panel = `<div class="say you">${esc(moveDef(bt.pick).n)}: tap ${MOVE_TARGET[bt.pick] === 'foe' || MOVE_TARGET[bt.pick] === 'warded' ? 'a foe' : 'a friend'} on the field.</div>
-      <div class="row">${moveTargets(you, bt.pick).map(t => `<button class="btn small ghost" data-bt="target" data-id="${t.id}">${esc(t.name)} · ${t.hp}/${t.max}</button>`).join('')}<button class="btn small ghost" data-bt="back">Back</button></div>`;
-  } else {
-    const u = bt.units[cur];
-    panel = `<div class="say narration">${u ? `${esc(u.name)} is acting…` : 'Rolling to see who goes first…'}</div>`;
-  }
-  const body = `<div class="blog">${bt.log.slice(0, 3).reverse().map((l, i, a) => `<p${i < a.length - 1 ? ' class="old"' : ''}>${esc(l)}</p>`).join('')}</div>${panel}`;
-  const title = `${bt.fight.n} · Round ${bt.round}`;
-  const wrap = $('#scene-root .scene-wrap');
-  if (!fresh && wrap && wrap.dataset.stage === bt.stage.key) {
-    $('#bfield').innerHTML = field;
-    wrap.querySelector('.scene-body').innerHTML = `<div class="scene-title">${esc(title)}</div>${body}`;
-  } else {
-    $('#scene-root').innerHTML = `<div class="scene-wrap" data-stage="${bt.stage.key}"><div class="scene staged battle" role="dialog" aria-modal="true" aria-label="${esc(bt.fight.n)}">
-      ${stageHTML(bt.stage.place).replace('<div class="st-cast"></div>', `<div class="bfield" id="bfield">${field}</div>`)}
-      <div class="scene-body"><div class="scene-title">${esc(title)}</div>${body}</div></div></div>`;
-  }
 }
+function battleOverlay(cur) {
+  const order = bt.order.map(id => bt.units[id]).filter(Boolean).map(u => `<span class="bo ${u.side}${u.id === cur && !bt.ended ? ' now' : ''}${u.down ? ' out' : ''}" title="${esc(u.name)}">${miniPic(u, 28)}</span>`).join('<i class="bo-arrow"></i>');
+  const fresh = (bt.feedN || 0) !== btFeedSeen; btFeedSeen = bt.feedN || 0;
+  const feed = (bt.feed || []).slice(0, 2).map((s, i) => `<div class="pop ${s.c}${i ? ' old' : fresh ? ' new' : ''}"><span class="pop-i">${s.i}</span><span>${esc(s.t)}</span></div>`).join('');
+  return `<div class="bt-top"><span class="bt-round"><small>Round</small><b>${bt.round}</b></span><div class="bt-order">${order}</div></div><div class="bt-feed">${feed}</div>`;
+}
+function battleHud(cur) {
+  const you = bt.units.you;
+  if (bt.ended) {
+    const won = bt.phase === 'won', L = bt.loot || { items: {} };
+    const tiles = won ? [L.xp ? `<div class="lt"><span class="lt-ic">⭐</span><b>+${fmtShort(L.xp)}</b><small>Battle XP</small></div>` : '',
+      L.coins ? `<div class="lt"><span class="lt-ic"><span class="coin big"></span></span><b>+${fmtShort(L.coins)}</b><small>Coins</small></div>` : '',
+      ...Object.entries(L.items).map(([id, n]) => `<div class="lt"><span class="lt-ic">${pic(id, 34)}</span><b>×${fmtShort(n)}</b><small>${esc(itemName(id))}</small></div>`)].join('')
+      : `<div class="lt hurt"><span class="lt-ic">🤕</span><b>30 min</b><small>Knocked out</small></div>`;
+    return `<div class="bt-result ${won ? 'won' : 'lost'}"><div class="res-banner">${won ? 'Victory!' : 'Defeated'}</div>
+      ${L.tag && won ? `<div class="res-tag">${esc(L.tag)}</div>` : ''}<div class="loot">${tiles}</div>
+      <button class="gbtn big${won ? ' gold' : ''}" data-bt="leave">${won ? 'Collect' : 'Head home'}</button></div>`;
+  }
+  const u = cur && bt.units[cur], mine = bt.phase === 'choose' || bt.phase === 'target' || bt.phase === 'roll';
+  const badge = mine ? '<span class="hud-badge you">Your turn</span>' : u ? `<span class="hud-badge ${u.side}">${miniPic(u, 20)} ${esc(nm(u))}<span class="dots"><i></i><i></i><i></i></span></span>` : '<span class="hud-badge">Rolling for turns<span class="dots"><i></i><i></i><i></i></span></span>';
+  const me = `<div class="hud-me"><span class="hud-pic">${playerPic(44)}</span><div class="hud-meta"><b class="hud-name">${esc(nm(you))}</b>${hpBar(you, 'big')}</div>${badge}</div>`;
+  let main;
+  if (bt.phase === 'roll' && bt.pend) {
+    const t = bt.units[bt.pend.t], need = throwNeed(bt.pend.id, t), two = you.fx.adv > 0 && !you.fx.rattled, worse = you.fx.rattled && !(you.fx.adv > 0);
+    const mods = [two ? '<span class="tm good">🎲🎲 Best of two</span>' : worse ? '<span class="tm bad">🎲🎲 Worst of two</span>' : '', you.fx.bless ? '<span class="tm good">🙏 +1d4</span>' : ''].join('');
+    main = `<div class="hud-head"><span>${MOVE_IC[bt.pend.id] || '⚔️'} ${esc(moveDef(bt.pend.id).n)} <i class="hh-arrow">➜</i> ${miniPic(t, 22)} ${esc(nm(t))}</span><button class="hud-x" data-bt="back" aria-label="Back">✕</button></div>
+      <div class="tray-row"><div class="need-badge"><small>Need</small><b class="need-n">${need}+</b></div>
+        <div class="tray"><div class="d20 bone throw-die" id="throw-die" role="button" tabindex="0" data-bt="roll" aria-label="Throw the die: you need ${need} or more">${D20_SVG}<span class="d20-n">20</span></div></div>
+        <div class="tray-mods">${mods}</div></div>
+      <div class="hud-hint">Flick the die</div>`;
+  } else if (bt.phase === 'target') {
+    main = `<div class="hud-head"><span>${MOVE_IC[bt.pick] || '⚔️'} ${esc(moveDef(bt.pick).n)}: pick a target</span><button class="hud-x" data-bt="back" aria-label="Back">✕</button></div>
+      <div class="tgt-grid">${moveTargets(you, bt.pick).map(t => `<button class="tgt ${t.side}" data-bt="target" data-id="${t.id}"><span class="tgt-pic">${miniPic(t, 40)}</span><b>${esc(nm(t))}</b>${hpBar(t)}</button>`).join('')}</div>`;
+  } else {
+    main = `<div class="bmoves">${you.moves.map(id => { const m = moveDef(id), left = usesLeft(you, id), ok = bt.phase === 'choose' && left > 0 && (moveTargets(you, id) === null || moveTargets(you, id).length);
+      return `<button class="mv" data-bt="move" data-id="${id}" aria-label="${esc(m.n)}: ${esc(m.desc)}" title="${esc(m.desc)}" ${ok ? '' : 'disabled'}><span class="mv-ic">${MOVE_IC[id] || '⚔️'}</span><span class="mv-t"><b>${esc(m.n)}</b><small>${esc(MOVE_TAG[id] || '')}</small></span>${left === Infinity ? '' : `<i class="mv-uses${left ? '' : ' none'}">${left}</i>`}</button>`; }).join('')}</div>`;
+  }
+  return `${me}<div class="hud-main ${bt.phase}">${main}</div>`;
+}
+function drawBattle(fresh) {
+  if (!bt) return;
+  const cur = bt.turn > 0 ? bt.order[(bt.turn - 1) % bt.order.length] : null;
+  const field = battleField(cur), over = battleOverlay(cur), hud = battleHud(cur);
+  const wrap = $('#scene-root .scene-wrap');
+  if (!fresh && wrap && wrap.dataset.stage === bt.stage.key && $('#bfield')) {
+    $('#bfield').innerHTML = field;
+    $('#bt-over').innerHTML = over;
+    const h = $('#bt-hud'); h.className = `bt-hud${bt.ended ? ' ended' : ''}`; h.innerHTML = hud;
+  } else {
+    $('#scene-root').innerHTML = `<div class="scene-wrap bt-wrap" data-stage="${bt.stage.key}"><div class="scene staged battle" role="dialog" aria-modal="true" aria-label="${esc(bt.fight.n)}">
+      ${stageHTML(bt.stage.place).replace('<div class="st-cast"></div>', `<div class="bfield" id="bfield">${field}</div><div class="bt-over" id="bt-over">${over}</div>`)}
+      <div class="bt-hud${bt.ended ? ' ended' : ''}" id="bt-hud">${hud}</div></div></div>`;
+  }
+  fitField();
+}
+// the field shrinks on short screens and grows on tall ones; the fighters scale with it
+function fitField() { const f = $('#bfield'); if (f) f.style.setProperty('--fz', Math.max(0.62, Math.min(1.25, f.clientHeight / 540)).toFixed(3)); }
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', () => { if (bt) fitField(); });
 document.addEventListener('click', e => {
   if (!bt) return;
   const b = e.target.closest('[data-bt]');
@@ -494,7 +548,7 @@ function throwDie(r, done) {
   from.style.visibility = 'hidden';
   const dice = two.map((n, k) => {
     const el = document.createElement('div');
-    el.className = 'd20 flying'; el.innerHTML = `${D20_SVG}<span class="d20-n">?</span>`;
+    el.className = 'd20 bone flying'; el.innerHTML = `${D20_SVG}<span class="d20-n">?</span>`;
     el.style.left = `${fr.left}px`; el.style.top = `${fr.top}px`;
     document.body.appendChild(el);
     // aim up into the field, the flick's speed setting how far and how wild
@@ -539,10 +593,9 @@ function trainingYard() {
   if (!list.length) return '';
   if (!myClass()) return `<div class="label">Training yard</div><div class="card"><p class="sub">Tess keeps a yard out back for anyone who wants to learn to fight. First, pick how you fight.</p>
     <div class="row"><button class="btn small" data-act="class-pick">Choose a class</button></div></div>`;
-  return `<div class="label">Training yard</div>${list.map(f => {
-    const wins = (state.combat.wins || {})[f.id] || 0, open = fightUnlocked(f);
-    return `<div class="card adv${f.boss ? ' boss' : ''}"><div><b>${f.boss ? '☠️ ' : ''}${esc(f.n)}</b>${open ? cardOdds(f) : ''}<p class="sub">${f.foes.map(x => FOES()[x].i).join(' ')} · ${open ? (wins ? `won ${wins}×` : 'not yet beaten') : `${esc(myClass().n)} level ${f.lvl}`}</p></div>
-      <button class="btn small" data-act="fight" data-id="${f.id}" ${open ? '' : 'disabled'}>${open ? 'Fight' : 'Locked'}</button>
-      <p class="sub" style="grid-column:1/-1">${esc(f.blurb)}</p></div>`;
-  }).join('')}`;
+  return `<div class="label">Training yard</div><div class="fcards">${list.map(f => {
+    const wins = (state.combat.wins || {})[f.id] || 0;
+    const pay = [coinRw(Math.round(f.coins * (wins ? 0.5 : 1)))].concat(!wins && f.item ? [itemRw(f.item, 1)] : []);
+    return fightCard(f, { pay, tag: wins ? `🏆 Won ${wins}` : '' });
+  }).join('')}</div>`;
 }

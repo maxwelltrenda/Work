@@ -50,6 +50,7 @@ function huntWon(f, rewards) {
     h.won = (h.won || 0) + 1;
     h.trophies[f.id] = (h.trophies[f.id] || 0) + 1;
     rewards.push(...applyGive({ coins: huntCoins(f), items: huntGive(f).items }));
+    lootAdd({ coins: huntCoins(f), items: huntGive(f).items }, weekly ? "This week's hunt: done" : "This month's hunt: done");
     rewards.push(`${weekly ? "This week's" : "This month's"} hunt is done`);
     return;
   }
@@ -58,6 +59,7 @@ function huntWon(f, rewards) {
     h.day = dayKey();
     const bonus = Math.round(f.coins * rewardScale() * (eventOn('hunt') ? 2 : 1)), runes = HUNTS().daily.runes * (eventOn('hunt') ? 2 : 1);
     rewards.push(...applyGive({ coins: bonus, items: { boss_rune: runes } }));
+    lootAdd({ coins: bonus, items: { boss_rune: runes } }, `Today's featured fight${eventOn('hunt') ? ': double' : ''}`);
     rewards.push(`Today's featured fight${eventOn('hunt') ? ' (Blood Moon Hunt: double)' : ''}`);
   }
 }
@@ -69,20 +71,14 @@ function huntsHTML() {
   const t = now(), dayEnd = dayStart(t) + 86400000;
   const weekEnd = dayEnd + ((6 - ((farmDayNo(t) + 3) % 7)) * 86400000);
   const [y, m] = farmMonthKey(t).split('-').map(Number), monthEnd = dayStart(t) + (Date.UTC(y, m, 1) / 86400000 - farmDayNo(t)) * 86400000;
-  const row = (label, f, done, ends, reward) => {
-    if (!f) return '';
-    const open = fightUnlocked(f);
-    return `<div class="card adv hunt${f.boss || f.scaled ? ' boss' : ''}"><div><span class="label">${label} · ${done ? 'done' : `ends in ${untilText(ends - t)}`}</span><b>${esc(f.n)}</b>${open && !done ? cardOdds(f) : ''}
-      <p class="sub">${f.foes.map(x => FOES()[x].i).join(' ')}${f.scaled ? ` · grows with your level` : ''} · ${esc(reward)}</p></div>
-      <button class="btn small${!done && open ? ' sun' : ''}" data-act="fight" data-id="${f.id}" ${done || !open ? 'disabled' : ''}>${done ? 'Done' : open ? 'Fight' : `Level ${f.lvl}`}</button>
-      <p class="sub" style="grid-column:1/-1">${esc(f.blurb)}</p></div>`;
-  };
+  const row = (label, f, done, ends, pay) => (f ? fightCard(f, { done, pay, tag: `${label} · ${done ? 'done' : untilText(ends - t)}` }) : '');
   const d = dailyFight(), w = weeklyHunt(), mo = monthlyHunt();
   const runes = HUNTS().daily.runes * (eventOn('hunt') ? 2 : 1);
-  return `<div class="label">Hunts</div>
-    ${d ? row("Today's featured fight", d, dailyDone(), dayEnd, `first win today pays its coins again and ${runes} 🔷`) : ''}
-    ${row("This week's hunt", w, weeklyDone(), weekEnd, `${fmtN(huntCoins(w))} coins, ${Object.entries(HUNTS().weeklyGive.items).map(([id, n]) => `${n} ${itemName(id)}`).join(', ')}`)}
-    ${row("This month's hunt", mo, monthlyDone(), monthEnd, `${fmtN(huntCoins(mo))} coins, ${Object.entries(HUNTS().monthlyGive.items).map(([id, n]) => `${n} ${itemName(id)}`).join(', ')}`)}`;
+  const huntPay = g => [coinRw(huntCoins(g))].concat(Object.entries(huntGive(g).items).map(([id, n]) => itemRw(id, n)));
+  return `<div class="label">Hunts</div><div class="fcards">
+    ${d ? row('Daily', d, dailyDone(), dayEnd, [coinRw(Math.round(d.coins * rewardScale() * (eventOn('hunt') ? 2 : 1))), itemRw('boss_rune', runes)]) : ''}
+    ${w ? row('Weekly', w, weeklyDone(), weekEnd, huntPay(w)) : ''}
+    ${mo ? row('Monthly', mo, monthlyDone(), monthEnd, huntPay(mo)) : ''}</div>`;
 }
 // Home tile
 function huntsReady() {
