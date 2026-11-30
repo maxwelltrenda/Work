@@ -101,7 +101,7 @@ function warDeclareSheet(id) {
 // out of raids or scouts: offer a Blood Apple only when you actually tried, then carry on with what you tapped
 function warOfferApple(kind, target) {
   const what = kind === 'raids' ? 'raids' : 'scouts', ap = warApples();
-  if (!ap) { toast(`Out of ${what}. One more ${warNext(kind).replace('+1 in', 'in')}. Blood Apples refill them: win wars and bosses, or buy them in the Market.`, '', 4500); return; }
+  if (!ap) { toast(`Out of ${what}. One more ${warNext(kind).replace('+1 in', 'in')}. Blood Apples refill them: win wars and bosses, or buy them in the war shop on the Battle page.`, '', 4500); return; }
   openSheet(`<h2>Out of ${what}</h2><p>One more comes back ${esc(warNext(kind).replace('+1 in', 'in'))}. Eat a Blood Apple to fill them all now? You have ${ap}.</p>
     <div class="sheet-btns"><button class="btn small sun" data-act="war-apple-go" data-id="${kind}" data-t="${esc(target || '')}">🍎 Eat it and ${kind === 'raids' ? 'raid' : 'scout'}</button><button class="btn small ghost" data-act="sheet-close">Not now</button></div>`);
 }
@@ -121,7 +121,7 @@ async function warBuy(item) {
   if (state.tab === 'market') renderView();
 }
 
-/* ---------- the War tab on the Village page ---------- */
+/* ---------- the war page (Battle) ---------- */
 function warSidesHTML(Wr, V) {
   const s = Wr.score, tot = s.my_head + s.their_head, share = tot > 0 ? s.my_head / tot : 0.5;
   const lead = s.my_head > s.their_head ? 'You lead' : s.my_head < s.their_head ? 'They lead' : 'All square';
@@ -198,7 +198,7 @@ function viewWar() {
   return warSidesHTML(W.war, W.village) + warEnergyHTML(W) + warRosterHTML(W.war) + warLogHTML(W.war) + warSeasonHTML();
 }
 
-/* ---------- the war shop, in the Market ---------- */
+/* ---------- the war shop (Battle, and Market › Shops) ---------- */
 function warShopHTML() {
   if (!socialOn()) return '';
   const W = wv.data;

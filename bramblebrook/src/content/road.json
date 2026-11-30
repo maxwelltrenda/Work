@@ -14,13 +14,13 @@
         { "k": "kind", "b": "forge", "t": "Build a forge to arm the whole army", "go": ["town", "army"], "give": { "coins": 300, "items": { "block": 10 } } },
         { "k": "tier", "n": 2, "t": "Raise any building to tier 2", "go": ["town", "army"], "give": { "coins": 400, "items": { "block": 15 } } },
         { "k": "power", "n": 400, "t": "Reach 400 Power", "go": ["town", "army"], "give": { "coins": 500, "items": { "plank": 30 } } },
-        { "k": "class", "t": "Pick your class for the training yard", "go": ["town", "inn"], "give": { "coins": 250 } },
-        { "k": "fightwin", "t": "Win a fight in the training yard", "go": ["town", "inn"], "give": { "coins": 300, "items": { "block": 10 } } }
+        { "k": "class", "t": "Pick your class for the training yard", "go": ["town", "yard"], "give": { "coins": 250 } },
+        { "k": "fightwin", "t": "Win a fight in the training yard", "go": ["town", "yard"], "give": { "coins": 300, "items": { "block": 10 } } }
       ] },
     { "n": "Neighbours", "title": "Shieldmate", "blurb": "Nobody holds the marches alone.",
       "goals": [
         { "k": "village", "online": true, "t": "Join a village, or start one", "go": ["town", "village"], "give": { "coins": 500 } },
-        { "k": "boss", "online": true, "t": "Fight a village boss and take your share", "go": ["town", "village"], "give": { "coins": 600, "items": { "boss_rune": 10 } } },
+        { "k": "boss", "online": true, "t": "Fight a village boss and take your share", "go": ["town", "boss"], "give": { "coins": 600, "items": { "boss_rune": 10 } } },
         { "k": "gear", "t": "Wear a piece of battle gear", "go": ["bag", "sheet"], "give": { "coins": 600 } },
         { "k": "hire", "online": true, "t": "Hire a farmhand", "go": ["town", "hands"], "give": { "coins": 700 } },
         { "k": "lands", "n": 6, "t": "Hold 6 lands", "go": ["town", "army"], "give": { "coins": 900, "items": { "nails": 30 } } }
@@ -37,7 +37,7 @@
       "goals": [
         { "k": "tier", "n": 3, "t": "Raise any building to tier 3", "go": ["town", "army"], "give": { "coins": 2500, "items": { "ironbar": 20 } } },
         { "k": "granaries", "n": 3, "t": "Run three granaries", "go": ["town", "army"], "give": { "coins": 3000 } },
-        { "k": "combat", "n": 8, "t": "Reach battle level 8", "go": ["town", "inn"], "give": { "coins": 3500, "items": { "silverbar": 10 } } },
+        { "k": "combat", "n": 8, "t": "Reach battle level 8", "go": ["town", "yard"], "give": { "coins": 3500, "items": { "silverbar": 10 } } },
         { "k": "power", "n": 12000, "t": "Reach 12,000 Power", "go": ["town", "army"], "give": { "coins": 4000, "items": { "silverbar": 15 } } },
         { "k": "lands", "n": 21, "t": "Push into the Drowned Weald", "go": ["town", "army"], "give": { "coins": 5000, "items": { "silverbar": 20 } } }
       ] },

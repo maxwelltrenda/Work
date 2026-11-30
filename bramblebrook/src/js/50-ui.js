@@ -6,6 +6,7 @@ function renderTabs() {
   if (!tabOn(state.tab)) state.tab = 'home';
   const nav = curNav();
   $('#tabs').style.gridTemplateColumns = `repeat(${NAV_DEFS.length}, minmax(0, 1fr))`;
+  const pb = $('.profile-btn'); if (pb) { if (nav === 'profile') pb.setAttribute('aria-current', 'page'); else pb.removeAttribute('aria-current'); }
   $('#tabs').innerHTML = NAV_DEFS.map(t => `<button class="tab" data-act="tab" data-tab="${t.id}" ${t.id === nav ? 'aria-current="page"' : ''}>
     <svg viewBox="0 0 24 24" aria-hidden="true">${t.svg}</svg><span>${t.n}</span>${navFresh(t.id) ? '<span class="newdot" aria-label="New"></span>' : ''}<span class="badge" id="badge-${t.id}" hidden></span></button>`).join('');
 }
@@ -15,8 +16,8 @@ function renderView() {
   if (state.tab === 'fish' && (fishing.phase === 'waiting' || fishing.phase === 'bite')) { updateBaitCounts(); return; }
   if (!tabOn(state.tab)) state.tab = 'home';
   const vkey = state.tab + ':' + sub(state.tab);
-  // a place opened from Home has a way back to it
-  const back = curNav() === 'home' && state.tab !== 'home' ? '<button class="home-back" data-act="go-home">‹ Home</button>' : '';
+  // a place opened from a page of tiles has a way back to it
+  const back = HUBS.includes(curNav()) && state.tab !== 'home' ? `<button class="home-back" data-act="go-home">‹ ${HUB_NAMES[curNav()]}</button>` : '';
   $('#view').innerHTML = back + (VIEWS[state.tab] || viewHome)();
   $('#view').classList.toggle('fx-in', vkey !== renderView.last);
   renderView.last = vkey;
@@ -35,12 +36,15 @@ function updateBadges() {
   if (!state) return;
   const set = (id, n) => { const el = $('#badge-' + id); if (el) { el.hidden = !n; el.textContent = n > 99 ? '99+' : n; } };
   ensureChores();
-  set('home', state.plots.filter(p => p.crop && p.ready <= now()).length + orchardReady() + animalsReady() + petsReady() + benchReady() + casksReady() + netsReady()
-    + (featureOn('town:inn') ? innNew() : 0) + (featureOn('town:board') ? state.chores.list.filter(c => !c.claimed && choreProgress(c) >= c.n).length : 0)
+  set('farm', state.plots.filter(p => p.crop && p.ready <= now()).length + orchardReady() + animalsReady() + petsReady() + benchReady() + casksReady()
+    + (featureOn('town:board') ? state.chores.list.filter(c => !c.claimed && choreProgress(c) >= c.n).length : 0)
     + state.mail.filter(m => !m.read).length + (featureOn('daily') && loginReady() ? 1 : 0) + (featureOn('festival') ? festivalOpenCount() : 0));
-  set('profile', overflowCount() ? 1 : 0);
-  set('village', I.vils.filter(v => vilAvailable(v) && (canDeliver(v.id) || heartSceneReady(v.id))).length + (featureOn('town:war') && warReady() ? 1 : 0));
-  set('market', featureOn('market:perks') ? perkPointsFree() : 0);
+  set('wilds', netsReady() + (featureOn('town:inn') ? innNew() : 0));
+  set('battle', (featureOn('town:war') && warReady() ? 1 : 0) + (featureOn('hunts') ? huntsReady() : 0) + (featureOn('town:army') && armyTileDot() ? 1 : 0)
+    + (featureOn('road') && roadGoal() && roadDone(roadGoal()) ? 1 : 0) + (featureOn('events') ? eventReady() : 0));
+  set('profile', (overflowCount() ? 1 : 0) + (featureOn('bag:perks') ? perkPointsFree() : 0));
+  set('village', I.vils.filter(v => vilAvailable(v) && (canDeliver(v.id) || heartSceneReady(v.id))).length);
+  set('market', 0);
   updateSocialBadges();
   renderChatbar();
   placeFeedbackTab();
@@ -163,7 +167,7 @@ function itemSheet(id) {
   if (I.recipe[id]) where.push(`Workshop (Crafting ${I.recipe[id].lvl})`);
   if (I.meal[id]) where.push(`Kitchen (Cooking ${I.meal[id].lvl})`);
   if (C.core.store.some(s => s.item === id)) where.push('General store');
-  if (it.t === 'gear' && it.war) where.push('The war shop in the Market, for War Spoils');
+  if (it.t === 'gear' && it.war) where.push('The war shop (Battle page, or Market › Shops), for War Spoils');
   else if (it.t === 'gear') { const T = C.core.raidTiers[it.tier - 1]; where.push(`Village bosses in tier ${it.tier}, ${T.n} (about 1 win in ${Math.round(1 / T.drop)}, sure by your ${ordinal(T.pity)} win)`); }
   if (id === 'boss_rune') where.push('Every village boss you fight (more from higher tiers)');
   const uses = [];
@@ -264,7 +268,7 @@ function handle(act, el, e) {
   switch (act) {
     case 'tab': goNav(el.dataset.tab); return false;
     case 'go': goPlace(el.dataset.tab, el.dataset.sub || ''); return false;
-    case 'go-home': goNav('home'); return false;
+    case 'go-home': goNav(HUBS.includes(curNav()) ? curNav() : 'farm'); return false;
     case 'sub': state.sub[el.dataset.tab] = el.dataset.sub; renderView(); return false;
     case 'skill': {
       const L = levelInfo(state.xp[id] || 0);

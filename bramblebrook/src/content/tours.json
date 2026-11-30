@@ -7,12 +7,12 @@
     {
      "target": ".hub-grid",
      "title": "Everything starts here",
-     "text": "Every place in the valley is a tile. Tap one to go there; each says what's waiting. ‹ Home at the top brings you back."
+     "text": "Every place is a tile. Tap one to go there; each says what's waiting. The link at the top of a place brings you back."
     },
     {
      "target": "#tabs",
-     "title": "Four pages",
-     "text": "Home for everything you do, Profile for you and your bag, Village for other players and the townsfolk, and the Market for buying and selling."
+     "title": "Five pages",
+     "text": "Farm for your fields, animals, workshop and chores. Wilds for exploring, fishing, the mine and the inn's quests. Battle for your army and every fight. Village for other players and the townsfolk. Market for buying and selling. You, your gear, bag and perks are under the person button at the top."
     }
    ]
   },
@@ -61,7 +61,7 @@
     {
      "target": ".farm-actions",
      "title": "One plot, or the whole field",
-     "text": "Harvest or sow here. The Big Basket and Seed Bag perks (Market, then Perks) let you do several plots in one tap."
+     "text": "Harvest or sow here. The Big Basket and Seed Bag perks (Profile, then Perks) let you do several plots in one tap."
     },
     {
      "target": ".tabs-in",
@@ -235,7 +235,7 @@
     {
      "target": ".view .recipe .row",
      "title": "Make one at a time",
-     "text": "Craft one at a time. The Batch Maker perk (Market, then Perks) lets you make several at once."
+     "text": "Craft one at a time. The Batch Maker perk (Profile, then Perks) lets you make several at once."
     }
    ]
   },
@@ -550,7 +550,7 @@
      "text": "Your army's strength in four stats. Attack wins raids and hits bosses harder, Defence holds off raiders, Spying gets your scouts through, and Watch catches theirs."
     },
     {
-     "target": ".army-list",
+     "target": ".region-land",
      "title": "One building per land",
      "text": "Tap an empty land to raise a building on it. Every building climbs six tiers, and pushing into the next region lets them climb higher."
     },
@@ -560,7 +560,7 @@
      "text": "War buildings hold soldiers. Send food from your farm to the mess for rations, then train crews: a full crew adds half again to its building."
     },
     {
-     "target": ".army-land.next",
+     "target": ".land-next",
      "title": "More land",
      "text": "Buy the next land when you can afford it. Each new region needs more Power before it lets you in."
     }

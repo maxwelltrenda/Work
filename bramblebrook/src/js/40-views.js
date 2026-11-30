@@ -3,11 +3,11 @@ const SUBS = {
   farm: [['fields', 'Fields'], ['orchard', 'Orchard'], ['animals', 'Animals'], ['pets', 'Pets']],
   wilds: [['explore', 'Explore'], ['mine', 'Mine'], ['stair', 'Lantern Stair']],
   make: [['workshop', 'Workshop'], ['kitchen', 'Kitchen'], ['bench', 'Bench'], ['cellar', 'Cellar']],
-  town: [['people', 'People'], ['village', 'Village'], ['army', 'Army'], ['war', 'War'], ['hands', 'Farmhands'], ['inn', 'Inn'], ['shops', 'Shops'], ['board', 'Board'], ['mail', 'Mail']],
-  bag: [['sheet', 'Character'], ['items', 'Bag'], ['almanac', 'Almanac'], ['bestiary', 'Bestiary'], ['feats', 'Feats'], ['settings', 'Settings']],
-  market: [['sell', 'Sell'], ['shops', 'Shops'], ['perks', 'Perks']],
+  town: [['village', 'Your village'], ['people', 'People'], ['hands', 'Farmhands'], ['army', 'Army'], ['war', 'War'], ['warshop', 'War shop'], ['yard', 'Training yard'], ['boss', 'Village boss'], ['inn', 'Inn'], ['shops', 'Shops'], ['board', 'Board'], ['mail', 'Mail']],
+  bag: [['sheet', 'Character'], ['items', 'Bag'], ['perks', 'Perks'], ['feats', 'Feats'], ['almanac', 'Almanac'], ['bestiary', 'Bestiary'], ['settings', 'Settings']],
+  market: [['sell', 'Sell'], ['shops', 'Shops']],
 };
-// the parts of a place that show as sub-tabs: the Village page shows its four; a part of the town opened from Home shows alone
+// the parts of a place that show as sub-tabs: the Village page shows its three; a part of the town opened from a tile shows alone
 const visibleSubs = t => {
   const all = (SUBS[t] || []).filter(([id]) => subOn(t, id));
   if (t !== 'town') return all;
@@ -365,10 +365,16 @@ function viewTown() {
   const unread = state.mail.filter(m => !m.read).length;
   const choresReady = state.chores.list.some(c => !c.claimed && choreProgress(c) >= c.n) || (featureOn('daily') && loginReady()) || (featureOn('festival') && festivalOpenCount() > 0);
   const people = I.vils.some(v => vilAvailable(v) && (canDeliver(v.id) || heartSceneReady(v.id)));
-  const head = `<div class="view-head"><h1>Bramblebrook</h1><p>The village down the lane</p></div>${subtabs('town', { mail: unread > 0, board: choresReady, people, inn: innNew() > 0 })}`;
+  const TITLES = { army: ['Your army', 'Lands past the hedges'], war: ['Village war', 'Village against village'], warshop: ['War shop', 'Spend your War Spoils'], yard: ['Training yard', 'Fights and hunts'],
+    boss: ['Village boss', 'Fight it with your neighbours'], inn: ['The inn', 'Quests and delves'], board: ['Chores', 'Today\'s chores and gifts'], mail: ['Mail', 'Letters from the valley'] };
+  const [h1, h2] = curNav() === 'village' ? ['Village', 'Your neighbours and the townsfolk'] : TITLES[s] || ['Bramblebrook', 'The village down the lane'];
+  const head = `<div class="view-head"><h1>${esc(h1)}</h1><p>${esc(h2)}</p></div>${subtabs('town', { mail: unread > 0, board: choresReady, people, inn: innNew() > 0 })}`;
   if (s === 'village') return head + viewVillage();
   if (s === 'army') return head + viewArmy();
   if (s === 'war') return head + viewWar();
+  if (s === 'warshop') return head + (wv.data ? warShopHTML() : (loadWar(), '<div class="card"><p class="sub">Opening the war shop…</p></div>'));
+  if (s === 'yard') return head + viewYard();
+  if (s === 'boss') return head + viewBossPage();
   if (s === 'hands') return head + viewHands();
   if (s === 'inn') return head + viewInn();
   if (s === 'shops') return head + viewShops();
@@ -465,7 +471,8 @@ function viewMail() {
 /* ---- Bag ---- */
 function viewBag() {
   const s = sub('bag');
-  const head = `<div class="view-head"><h1>${{ sheet: 'Profile', items: 'Bag', almanac: 'Almanac', bestiary: 'Bestiary', feats: 'Feats', settings: 'Settings' }[s]}</h1><p>${s === 'items' ? `Barn holds ${fmtN(cap())} of each item` : s === 'almanac' ? `${Object.keys(state.seen).length} of ${Object.keys(I.items).length} found` : s === 'feats' ? `${Object.keys(state.ach).length} of ${I.ach.length} earned` : ''}</p></div>${subtabs('bag', { items: overflowCount() > 0 })}`;
+  const head = `<div class="view-head"><h1>${{ sheet: 'Profile', items: 'Bag', perks: 'Perks', almanac: 'Almanac', bestiary: 'Bestiary', feats: 'Feats', settings: 'Settings' }[s]}</h1><p>${s === 'items' ? `Barn holds ${fmtN(cap())} of each item` : s === 'almanac' ? `${Object.keys(state.seen).length} of ${Object.keys(I.items).length} found` : s === 'feats' ? `${Object.keys(state.ach).length} of ${I.ach.length} earned` : ''}</p></div>${subtabs('bag', { items: overflowCount() > 0, perks: featureOn('bag:perks') && perkPointsFree() > 0 })}`;
+  if (s === 'perks') return head + viewPerks();
   if (s === 'almanac') return head + viewAlmanac();
   if (s === 'feats') return head + viewFeats();
   if (s === 'sheet') return head + viewSheet();

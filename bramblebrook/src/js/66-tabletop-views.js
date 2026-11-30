@@ -54,14 +54,23 @@ function viewInn() {
   return `<div class="card inn"><div class="row" style="gap:12px;flex-wrap:nowrap">${folk('tess', 48)}<div><h2>${esc(inn.n)}</h2><p class="sub">${esc(inn.keeper)}, ${esc(inn.role || 'innkeeper')}</p></div></div>
       <p class="quote">"${esc(fill(pickLine(inn.greet) || 'Pull up a stool. The soup is hot and the board is full.'))}"</p>
       ${rumor ? `<p class="sub"><b>Rumor of the day:</b> ${esc(fill(rumor))}</p>` : ''}</div>
-    ${huntsHTML()}
+    ${featureOn('town:yard') ? `<div class="card"><p class="sub">Tess's training yard, with the day's featured fight and the hunts, is on the Battle page.</p><button class="btn small ghost" data-act="go" data-tab="town" data-sub="yard">To the training yard ›</button></div>` : ''}
     <div class="label">Quest board</div>
     ${open.length || delves.length ? open.map(a => card(a, false)).join('') + delves.map(d => card(d, false, true)).join('') : '<div class="card"><p class="muted">The board is bare today. Keep following the story and making friends.</p></div>'}
     ${later > 0 ? `<p class="sub">${plural(later, 'more quest')} will be pinned up as the valley wakes.</p>` : ''}
-    ${trainingYard()}
     ${done.length ? `<div class="label">Finished</div>${done.map(a => card(a, true)).join('')}` : ''}`;
 }
 
+/* the training yard (Battle): the day's featured fight, the hunts and every fight in the yard */
+function viewYard() { return huntsHTML() + trainingYard(); }
+/* the village boss (Battle): your village's boss card, or how to get one */
+function viewBossPage() {
+  if (!socialOn()) return '<div class="card"><p class="sub">Village bosses are fought online with your neighbours. Sign in (Profile › Settings) to join a village.</p></div>';
+  if (!vil.at && !vil.err) { refreshVillage(true); return '<div class="card"><p class="sub">Walking to the village…</p></div>'; }
+  if (Date.now() - vil.at > 4000 && !vil.loading) setTimeout(() => refreshVillage(false), 0);
+  if (!vil.data) return '<div class="card"><p class="sub">Bosses are fought by a whole village. Join one, or found your own, and the elders can summon the first.</p><button class="btn small" data-act="tab" data-tab="village">Find a village ›</button></div>';
+  return bossCardHTML() || '<div class="card"><p class="sub">No boss right now.</p></div>';
+}
 function viewBestiary() {
   const list = (C.bestiary && C.bestiary.creatures) || [];
   if (!list.length) return '<div class="card"><p class="muted">No creatures recorded yet.</p></div>';

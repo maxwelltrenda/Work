@@ -73,7 +73,7 @@ function roadWear(i) {
 }
 
 /* a goal whose place hasn't opened yet says when it will, instead of offering a button to a closed door */
-const ROAD_GATES = { inn: 'town:inn', war: 'town:war', hands: 'town:hands', village: 'town:village', army: 'town:army' };
+const ROAD_GATES = { inn: 'town:inn', yard: 'town:inn', war: 'town:war', hands: 'town:hands', village: 'town:village', boss: 'town:village', army: 'town:army' };
 function roadWaits(g) {
   const key = g.go && g.go[0] === 'town' ? ROAD_GATES[g.go[1]] : null;
   if (!key || featureOn(key)) return '';

@@ -961,3 +961,14 @@ h1, h2, h3, .brand b, .btn.big, .story b, .packet .band, .plot-empty, .pen-head 
 .land-plot.want::after { content: ''; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--berry); box-shadow: 0 0 0 2px rgba(0,0,0,.4); }
 .land-next { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; margin: 0 2px 14px; }
 .land-help { margin-top: -6px; }
+.hub-actions { margin: -4px 0 10px; }
+.profile-btn[aria-current="page"] { border-color: var(--sun); color: var(--sun); }
+/* the top bar holds three buttons now (profile, journal, notifications): keep it on one phone-width line */
+@media (max-width: 460px) {
+  .brand-row { gap: 6px; }
+  .brand-row .journal-btn { width: 36px; height: 36px; border-radius: 10px; }
+  .brand-row .journal-btn svg { width: 19px; height: 19px; }
+  .brand b { font-size: 21px; }
+  .stam { width: 84px; }
+  .coins { font-size: 15px; }
+}

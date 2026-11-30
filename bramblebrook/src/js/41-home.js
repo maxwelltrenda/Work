@@ -1,36 +1,43 @@
-/* ---------- four pages: Home, Profile, Village, Market ----------
-   The bottom bar has four pages. Home is the front page: every place in the game is a tile you tap to go there
-   (fields, the woods, the mine, fishing, the kitchen, the inn, chores, the village boss...), each saying what's
-   waiting. Profile is you (character and gear, bag, feats, settings), Market is selling, shops and perks, Village is other players and the
-   townsfolk (your village, farmhands, chat, people), Market is buying and selling.
-   Under the bar, state.tab is still the place on screen (farm, wilds, fish, make, town, bag, home, market) and
-   state.sub the part of it; state.nav is which of the four pages it belongs to. All of it is the screen's own. */
+/* ---------- five pages, by what you're doing: Farm, Wilds, Battle, Village, Market (and Profile, up top) ----------
+   Farm is the farm and the workshop and the day's chores; Wilds is everywhere you go out to (exploring, fishing, the
+   mine, the inn's adventures); Battle is everything about fighting (the army, the training yard and hunts, the village
+   boss, wars and the war shop, the weekend event, the Long Road, the rankings); Village is other players and the
+   townsfolk; Market is buying and selling. Farm, Wilds and Battle are pages of tiles, each tile a place; Profile (you,
+   your gear, bag, perks and feats) opens from the button at the top. Under the bar, state.tab is still the place on
+   screen (home is a page of tiles) and state.sub the part of it; state.nav is which page it belongs to. */
 const NAV_DEFS = [
-  { id: 'home', n: 'Home', tab: 'home', svg: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>' },
-  { id: 'profile', n: 'Profile', tab: 'bag', svg: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>' },
+  { id: 'farm', n: 'Farm', tab: 'home', svg: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>' },
+  { id: 'wilds', n: 'Wilds', tab: 'home', svg: '<path d="M2.5 20 9 8l4 7 2.5-4 6 9z"/><circle cx="17.5" cy="5.5" r="2"/>' },
+  { id: 'battle', n: 'Battle', tab: 'home', svg: '<path d="M5 19 19 5M14.5 5H19v4.5"/><path d="M19 19 5 5M9.5 5H5v4.5"/><path d="M7.5 16.5l-3 3M16.5 16.5l3 3"/>' },
   { id: 'village', n: 'Village', tab: 'town', svg: '<path d="M2 20h20"/><path d="M4 20v-9l5-4 5 4v9"/><path d="M14 20v-6l4-3 4 3v6"/><path d="M8 20v-4h2v4"/>' },
   { id: 'market', n: 'Market', tab: 'market', svg: '<path d="M4 9h16l-1.5-5h-13z"/><path d="M5 9v11h14V9"/><path d="M9.5 20v-6h5v6"/>' },
 ];
-const VILLAGE_SUBS = ['village', 'army', 'war', 'hands', 'people'];
+const HUBS = ['farm', 'wilds', 'battle'];
+const HUB_NAMES = { farm: 'Farm', wilds: 'Wilds', battle: 'Battle' };
+const VILLAGE_SUBS = ['village', 'people', 'hands'];
+const TOWN_NAV = { board: 'farm', mail: 'farm', inn: 'wilds', yard: 'battle', boss: 'battle', army: 'battle', war: 'battle', warshop: 'battle', shops: 'market' };
 // which page a place belongs to
 function navOf(tab, s) {
   if (tab === 'bag') return 'profile';
   if (tab === 'market') return 'market';
-  if (tab === 'town') return VILLAGE_SUBS.includes(s) ? 'village' : 'home';
-  return 'home';
+  if (tab === 'farm' || tab === 'make') return 'farm';
+  if (tab === 'wilds' || tab === 'fish') return 'wilds';
+  if (tab === 'town') return TOWN_NAV[s] || (VILLAGE_SUBS.includes(s) ? 'village' : 'farm');
+  return HUBS.includes(state.nav) ? state.nav : 'farm';
 }
-const curNav = () => state.nav || navOf(state.tab, state.sub && state.sub[state.tab]);
+const curNav = () => (state.nav && state.nav !== 'home' ? state.nav : navOf(state.tab, state.sub && state.sub[state.tab]));
 function leaveFishing(to) { if (state.tab === 'fish' && to !== 'fish' && typeof fishing !== 'undefined') { clearFishTimers(); fishing.phase = 'idle'; fishing.msg = ''; } }
-// a bottom-bar page
+// a page: one of the bar's five, or Profile
 function goNav(id) {
-  const d = NAV_DEFS.find(x => x.id === id);
+  if (id === 'home') id = 'farm';
+  const d = NAV_DEFS.find(x => x.id === id) || (id === 'profile' ? { id, tab: 'bag' } : null);
   if (!d) return;
   leaveFishing(d.tab);
   state.nav = id; state.tab = d.tab;
   if (id === 'village' && !VILLAGE_SUBS.includes(state.sub.town)) state.sub.town = VILLAGE_SUBS.find(s => subOn('town', s)) || 'people';
   renderTabs(); renderView(); updateBadges(); window.scrollTo(0, 0);
 }
-// a place, from a Home tile (or anywhere): its page lights up in the bar
+// a place, from a tile (or anywhere): its page lights up in the bar
 function goPlace(tab, s) {
   leaveFishing(tab);
   state.tab = tab;
@@ -38,7 +45,9 @@ function goPlace(tab, s) {
   state.nav = navOf(tab, s || state.sub[tab]);
   renderTabs(); renderView(); updateBadges(); window.scrollTo(0, 0);
 }
-const navFresh = id => (id === 'home' ? ['farm', 'wilds', 'fish', 'make'].some(t => tabOn(t) && tabFresh(t)) || ['board', 'mail', 'inn'].some(s => isNew('town:' + s) && subOn('town', s))
+const navFresh = id => (id === 'farm' ? ['farm', 'make'].some(t => tabOn(t) && tabFresh(t)) || ['board', 'mail'].some(s => isNew('town:' + s) && subOn('town', s))
+  : id === 'wilds' ? ['wilds', 'fish'].some(t => tabOn(t) && tabFresh(t)) || (isNew('town:inn') && subOn('town', 'inn'))
+  : id === 'battle' ? ['army', 'war', 'yard', 'boss'].some(s => isNew('town:' + s) && subOn('town', s)) || isNew('hunts') || isNew('road') || isNew('events')
   : id === 'village' ? VILLAGE_SUBS.some(s => isNew('town:' + s) && subOn('town', s)) : id === 'profile' ? tabFresh('bag') : id === 'market' ? tabFresh('market') : false);
 
 /* Home tile icons: gold line drawings on a 24 grid, like engravings on a coin. Stroke is the tile's gold;
@@ -86,18 +95,33 @@ function viewHome() {
   const warLine = !socialOn() ? 'Sign in to fight other villages' : !W ? 'Village against village' : !W.in_village ? 'Join a village to go to war'
     : Wr ? `vs ${esc(Wr.enemy.name)} · ${Wr.score.my_head > Wr.score.their_head ? 'you lead' : Wr.score.my_head < Wr.score.their_head ? 'they lead' : 'all square'} · ${Math.floor(warEnergy('raids'))} raids`
     : canDeclare() ? 'At peace · declare a war or fight raiders' : 'At peace';
-  const groups = [
-    ['Your farm', [
-      tile('farm', 'fields', emo('🌾'), 'Fields', ready ? `${ready} ready to harvest${growing ? `, ${growing} growing` : ''}` : growing ? `${growing} growing` : 'Ready to sow', ready),
-      tile('farm', 'orchard', emo('🍎'), 'Orchard', orchardReady() ? `${orchardReady()} ready to pick` : 'Fruit trees', orchardReady(), 'farm:orchard'),
-      tile('farm', 'animals', emo('🐔'), 'Animals', animalsReady() ? `${animalsReady()} ready to collect` : 'Coops and pens', animalsReady(), 'farm:animals'),
-      tile('farm', 'pets', emo('🐕'), 'Pets', petsReady() ? `${petsReady()} brought something home` : 'Your companions', petsReady(), 'farm:pets'),
-    ]],
+  const hub = HUBS.includes(curNav()) ? curNav() : 'farm';
+  const groups = hub === 'wilds' ? [
     ['Out and about', [
       tile('wilds', 'explore', emo('🧭'), 'Explore', `${fmtN(staminaLeft())} stamina · ${esc((I.area[state.area] || I.areas[0]).n)}`, 0),
       tile('fish', '', emo('🎣'), 'Fishing', netsReady() ? `${netsReady()} net${netsReady() > 1 ? 's' : ''} to haul in` : esc((I.spot[state.spot] || I.spots[0]).n), netsReady(), 'tab:fish'),
       tile('wilds', 'mine', emo('⛏️'), 'The Mine', `Floor ${state.mine.floor} · deepest ${state.mine.deepest}`, 0, 'wilds:mine'),
       tile('wilds', 'stair', emo('🏮'), 'Lantern Stair', `${state.stair || 0} lanterns lit`, 0, 'wilds:stair'),
+    ]],
+    ['Adventures', [
+      tile('town', 'inn', emo('🍺'), 'The inn', `Quests and delves${innNew() ? ` · ${innNew()} new` : ''}`, innNew(), 'town:inn'),
+    ]],
+  ] : hub === 'battle' ? [
+    ['Your army', [
+      tile('town', 'army', emo('🪓'), 'Your army', armyTileLine(), armyTileDot(), 'town:army'),
+      tile('town', 'yard', emo('🏹'), 'Training yard', featureOn('hunts') ? huntsLine() : 'Fights to learn your class', huntsReady(), 'town:yard'),
+    ]],
+    ['With your village', [
+      tile('town', 'boss', emo('🐉'), 'Village boss', bossLine, bossDot, 'town:boss'),
+      tile('town', 'war', emo('🛡️'), 'Village war', warLine, warReady(), 'town:war'),
+      tile('town', 'warshop', emo('🍎'), 'War shop', 'Blood Apples and war gear for War Spoils', 0, 'town:warshop'),
+    ]],
+  ] : [
+    ['Your farm', [
+      tile('farm', 'fields', emo('🌾'), 'Fields', ready ? `${ready} ready to harvest${growing ? `, ${growing} growing` : ''}` : growing ? `${growing} growing` : 'Ready to sow', ready),
+      tile('farm', 'orchard', emo('🍎'), 'Orchard', orchardReady() ? `${orchardReady()} ready to pick` : 'Fruit trees', orchardReady(), 'farm:orchard'),
+      tile('farm', 'animals', emo('🐔'), 'Animals', animalsReady() ? `${animalsReady()} ready to collect` : 'Coops and pens', animalsReady(), 'farm:animals'),
+      tile('farm', 'pets', emo('🐕'), 'Pets', petsReady() ? `${petsReady()} brought something home` : 'Your companions', petsReady(), 'farm:pets'),
     ]],
     ['Make', [
       tile('make', 'workshop', emo('🔨'), 'Workshop', 'Craft goods worth more', 0, 'tab:make'),
@@ -105,23 +129,19 @@ function viewHome() {
       tile('make', 'bench', emo('🪚'), 'Workbench', benchReady() ? `${benchReady()} ready` : 'Crafts while you are away', benchReady(), 'make:bench'),
       tile('make', 'cellar', emo('🛢️'), 'Cellar', casksReady() ? `${casksReady()} ready` : 'Age goods into vintages', casksReady(), 'make:cellar'),
     ]],
-    ['Battles and adventures', [
-      tile('town', 'village', emo('🐉'), 'Village boss', bossLine, bossDot, 'town:village'),
-      tile('town', 'army', emo('🪓'), 'Your army', armyTileLine(), armyTileDot(), 'town:army'),
-      tile('town', 'war', emo('🛡️'), 'Village war', warLine, warReady(), 'town:war'),
-      tile('town', 'inn', emo('🏹'), 'Hunts', huntsLine(), huntsReady(), 'hunts'),
-      tile('town', 'inn', emo('🍺'), 'The inn', `Adventures, delves and the training yard${innNew() ? ` · ${innNew()} new` : ''}`, innNew(), 'town:inn'),
-    ]],
     ['Every day', [
       tile('town', 'board', emo('📋'), 'Chores', chores ? `${chores} to claim` : "Today's chores and gifts", chores, 'town:board'),
       tile('town', 'mail', emo('✉️'), 'Mail', unread ? `${unread} unread` : 'Letters from the valley', unread, 'town:mail'),
     ]],
   ];
-  return `<div class="view-head"><h1>${esc(state.name ? `${state.name}'s valley` : 'Your valley')}</h1><p>Where to today?</p></div>
-    ${storyBanner()}
-    ${eventBanner()}
-    ${roadBanner()}
-    ${groups.map(([n, tiles]) => { const html = tiles.join(''); return html ? `<div class="label">${esc(n)}</div><div class="hub-grid">${html}</div>` : ''; }).join('')}`;
+  const head = hub === 'wilds' ? '<div class="view-head"><h1>The wilds</h1><p>Out past the fences</p></div>'
+    : hub === 'battle' ? `<div class="view-head"><h1>Battle</h1><p>Your army and every fight</p></div>${featureOn('town:army') ? `<div class="row hub-actions">${rankingsButton('army')}</div>` : ''}`
+    : `<div class="view-head"><h1>${esc(state.name ? `${state.name}'s farm` : 'Your farm')}</h1><p>What needs doing today?</p></div>`;
+  const banners = hub === 'battle' ? roadBanner() + eventBanner() : hub === 'farm' ? storyBanner() : '';
+  const tiles = groups.map(([n, list]) => { const html = list.join(''); return html ? `<div class="label">${esc(n)}</div><div class="hub-grid">${html}</div>` : ''; }).join('');
+  const empty = hub === 'battle' ? 'Nothing to fight yet. Your army and the Long Road open on day 2, village wars on day 3, and the training yard with its hunts on day 5.'
+    : 'Nothing here yet. It opens as the valley grows.';
+  return head + banners + (tiles || `<div class="card"><p class="sub">${empty}</p></div>`);
 }
 
 /* Market: sell anything you own, the shops, and perks.
@@ -150,8 +170,7 @@ function viewMarketSell() {
 }
 function viewMarket() {
   const s = sub('market');
-  const head = `<div class="view-head"><h1>Market</h1><p>${s === 'perks' ? 'Bonuses you learn with points' : s === 'shops' ? 'Seeds, upgrades and traders' : 'Sell anything you own'}</p></div>${subtabs('market', { perks: perkPointsFree() > 0 })}`;
-  if (s === 'perks') return head + viewPerks();
+  const head = `<div class="view-head"><h1>Market</h1><p>${s === 'shops' ? 'Seeds, upgrades and traders' : 'Sell anything you own'}</p></div>${subtabs('market')}`;
   if (s === 'shops') return head + viewShops() + warShopHTML()
     + (featureOn('town:hands') ? `<div class="card"><h2>Farmhands</h2><p class="sub">Hire other players to hit village bosses harder.</p><button class="btn wide ghost" data-act="go" data-tab="town" data-sub="hands">Hire farmhands ›</button></div>` : '');
   return head + viewMarketSell();
