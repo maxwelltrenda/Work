@@ -276,33 +276,17 @@ function armyLandsHTML() {
   const last = Math.min(AC().regions.length - 1, armyRegionOf(Math.max(0, lands.length - 1)) + (next && next.first ? 1 : 0));
   for (let r = 0; r <= last; r++) {
     const R = AC().regions[r], from = r * per, owned = Math.max(0, Math.min(per, lands.length - from));
-    let rows = '';
-    for (let i = from; i < from + per && i < lands.length; i++) rows += armyLandRow(i);
-    if (next && armyRegionOf(next.i) === r) {
-      const pw = armyPower(), short = pw < next.power, poor = state.coins < next.cost;
-      rows += `<div class="army-land next"><span class="al-ic">🚩</span><span class="al-body"><small>Land ${next.i + 1}</small><b>${esc(next.n)}</b>
-        <i>${short ? `Needs ${fmtN(next.power)} Power (you have ${fmtN(pw)})` : `${fmtN(next.cost)} coins`}</i></span>
-        <button class="btn small${!short && !poor ? ' sun' : ''}" data-act="army-land" ${short || poor ? 'disabled' : ''}>Buy</button></div>`;
-    }
+    let tiles = '';
+    for (let i = from; i < from + per && i < lands.length; i++) tiles += landTile(i);
+    if (next && armyRegionOf(next.i) === r) tiles += landNextTile(next);
+    // the rest of the region lies ahead, in the fog
+    for (let i = Math.max(lands.length + (next && armyRegionOf(next.i) === r ? 1 : 0), from); i < from + per && i < AC().lands.length; i++) tiles += landFogTile(i);
     out.push(`<div class="label">${esc(R.n)} <span class="muted">· ${owned}/${per}</span></div>
       ${owned ? '' : `<p class="sub army-blurb">${esc(R.blurb)}${R.power ? ` Opens at ${fmtN(R.power)} Power.` : ''}</p>`}
-      <div class="army-list">${rows}</div>`);
+      <div class="land-map land-${R.id}">${tiles}</div>`);
   }
   if (lands.length >= AC().lands.length) out.push('<p class="sub">Every land from the hedges to the Moon\'s Throne is yours.</p>');
   return out.join('');
-}
-function armyLandRow(i) {
-  const sp = armyLands()[i], L = AC().lands[i];
-  if (!sp) return `<button class="army-land empty" data-act="army-spot" data-l="${i}"><span class="al-ic">＋</span><span class="al-body"><small>${esc(L.n)}</small><b>Build here</b></span></button>`;
-  const b = armyBld(sp.b);
-  if (!b) return '';
-  const cap = crewCap(sp);
-  const pips = Array.from({ length: 6 }, (_, k) => `<i class="${k < sp.t ? 'on' : k < armyTierCap() ? '' : 'locked'}"></i>`).join('');
-  const P = AC().tiers.power[sp.t - 1], f = cap ? Math.min(1, (sp.c | 0) / cap) : 0;
-  const right = b.kind === 'war'
-    ? `<span class="al-stat">${Object.entries(b.split).map(([k, v]) => `${fmtN(Math.round(P * v * (1 + AC().crew.share * f)))}${armyStat(k).i}`).join(' ')}<small>crew ${sp.c | 0}/${cap}</small></span>`
-    : `<span class="al-stat"><small>${esc(armyDoesText(b, sp.t))}</small></span>`;
-  return `<button class="army-land" data-act="army-spot" data-l="${i}"><span class="al-ic">${b.i}</span><span class="al-body"><small>${esc(L.n)}</small><b>${esc(tierName(b, sp.t))}</b><span class="al-pips">${pips}</span></span>${right}</button>`;
 }
 // a land's sheet: build on it, or look after what's there
 function armySpotSheet(i) {
