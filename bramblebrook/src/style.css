@@ -979,3 +979,15 @@ h1, h2, h3, .brand b, .btn.big, .story b, .packet .band, .plot-empty, .pen-head 
   .stam { width: 84px; }
   .coins { font-size: 15px; }
 }
+/* the throw (78-battle.js): a big die to flick, and the dice in flight */
+.throw-zone { display: grid; justify-items: center; gap: 6px; margin: 6px 0 4px; }
+.throw-die { width: 104px; height: 104px; cursor: grab; touch-action: none; filter: drop-shadow(0 6px 10px rgba(0,0,0,.5)); animation: throwBob 1.6s ease-in-out infinite; }
+.throw-die:active { cursor: grabbing; animation: none; }
+@keyframes throwBob { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-6px) rotate(4deg); } }
+.d20.flying { position: fixed; z-index: 40; width: 92px; height: 92px; pointer-events: none; filter: drop-shadow(0 8px 10px rgba(0,0,0,.55)); transition: opacity .35s; }
+.d20.flying.gone { opacity: 0; }
+.d20.flying.hit .d20-o, .d20.flying.hit .d20-i { stroke: var(--accent); }
+.d20.flying.missed { opacity: .85; }
+.throw-tag { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 4px; white-space: nowrap; font-weight: 800; font-size: 15px; padding: 3px 10px; border-radius: 99px; background: rgba(0,0,0,.75); color: #fff; }
+.throw-tag.hit { color: var(--sun); }
+.say .need-n { font-weight: 800; color: var(--sun); font-size: 1.15em; }

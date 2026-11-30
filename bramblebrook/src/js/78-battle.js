@@ -126,7 +126,9 @@ function attackRoll(a, t, opt = {}) {
   const ac = t.ac + (t.fx.guardAc || 0);
   const total = nat + bonus;
   const hit = nat === 20 || (nat !== 1 && total >= ac);
-  return { nat, total, hit, crit: nat === 20, ac, mode: adv && !dis ? 'best' : dis && !adv ? 'worse' : '', bless };
+  const out = { nat, total, hit, crit: nat === 20, ac, mode: adv && !dis ? 'best' : dis && !adv ? 'worse' : '', bless, r1, r2 };
+  if (a.id === 'you') bt.yourRoll = out;   // the die you threw, for the throw on screen
+  return out;
 }
 const rollText = r => `${r.mode ? `rolled two dice, kept the ${r.mode} ` : 'rolled '}${r.nat}${r.total - r.nat ? ` ${signed(r.total - r.nat)}` : ''} = ${r.total} vs armour ${r.ac}`;
 function hurt(t, dmg, by, quiet) {
@@ -270,12 +272,33 @@ function battleTarget(uid) {
   if (!t || !moveTargets(bt.units.you, bt.pick).includes(t)) return;
   finishPlayerMove(bt.pick, t);
 }
+// moves that roll a d20 to hit: you throw that die yourself
+const THROW_MOVES = new Set(['strike', 'power_strike', 'sneak_attack', 'frost_ray', 'hunters_mark']);
 function finishPlayerMove(id, t) {
-  bt.phase = 'busy'; bt.pick = null;
+  bt.pick = null;
+  if (THROW_MOVES.has(id) && t) { bt.phase = 'roll'; bt.pend = { id, t: t.id }; play('tick'); drawBattle(); return; }
+  bt.phase = 'busy';
   play('dice');
   useMove(bt.units.you, id, t);
   drawBattle();
   setTimeout(nextTurn, 800);
+}
+// what you need on the die to hit: the target's armour less your bonus
+function throwNeed(id, t) {
+  const u = bt.units.you, to = { power_strike: -2 }[id] || 0;
+  const g = t.fx.guardBy && bt.units[t.fx.guardBy] && !bt.units[t.fx.guardBy].down ? bt.units[t.fx.guardBy] : t;
+  return Math.max(2, Math.min(20, g.ac + (g.fx.guardAc || 0) - (u.hit + to + (g.fx.exposed ? 2 : 0))));
+}
+// the throw: it is the move, so the server rolls the very same die
+function battleRoll() {
+  recordMove('bt', { k: 'roll' });
+  if (!bt || bt.phase !== 'roll' || !bt.pend) return;
+  const { id, t } = bt.pend, target = bt.units[t];
+  bt.pend = null; bt.phase = 'busy'; bt.yourRoll = null;
+  useMove(bt.units.you, id, target);
+  const r = bt.yourRoll, show = !ENGINE && !mv.replaying && r && !reducedMotion();
+  if (!show) { drawBattle(); setTimeout(nextTurn, 800); return; }
+  throwDie(r, () => { drawBattle(); setTimeout(nextTurn, 900); });
 }
 
 /* ---- the end ---- */
@@ -337,6 +360,12 @@ function drawBattle(fresh) {
     panel = `<div class="say you">Your turn. You have ${you.hp} of ${you.max} hit points.</div>
       <div class="bmoves">${you.moves.map(id => { const m = moveDef(id), left = usesLeft(you, id), ok = left > 0 && (moveTargets(you, id) === null || moveTargets(you, id).length);
         return `<button class="bmove" data-bt="move" data-id="${id}" ${ok ? '' : 'disabled'}><b>${esc(m.n)}</b><small>${left === Infinity ? esc(m.desc) : `${left} left · ${esc(m.desc)}`}</small></button>`; }).join('')}</div>`;
+  } else if (bt.phase === 'roll' && bt.pend) {
+    const t = bt.units[bt.pend.t], need = throwNeed(bt.pend.id, t), two = you.fx.adv > 0 && !you.fx.rattled, worse = you.fx.rattled && !(you.fx.adv > 0);
+    panel = `<div class="say you"><span>${esc(moveDef(bt.pend.id).n)} at ${esc(t.name)}: you need <span class="need-n">${need}</span> or more on the die${two ? ', and you roll two and keep the best' : worse ? ', and you roll two and keep the worse' : ''}.${you.fx.bless ? ' Blessed: +1d4 on top.' : ''}</span></div>
+      <div class="throw-zone"><div class="d20 throw-die" id="throw-die" role="button" tabindex="0" data-bt="roll" aria-label="Throw the die">${D20_SVG}<span class="d20-n">20</span></div>
+      <small class="muted">Flick the die to throw it, or tap it.</small></div>
+      <div class="row" style="justify-content:center"><button class="btn small ghost" data-bt="back">Back</button></div>`;
   } else if (bt.phase === 'target') {
     panel = `<div class="say you">${esc(moveDef(bt.pick).n)}: tap ${MOVE_TARGET[bt.pick] === 'foe' || MOVE_TARGET[bt.pick] === 'warded' ? 'a foe' : 'a friend'} on the field.</div>
       <div class="row">${moveTargets(you, bt.pick).map(t => `<button class="btn small ghost" data-bt="target" data-id="${t.id}">${esc(t.name)} · ${t.hp}/${t.max}</button>`).join('')}<button class="btn small ghost" data-bt="back">Back</button></div>`;
@@ -366,11 +395,86 @@ document.addEventListener('click', e => {
     else if (k === 'target') battleTarget(b.dataset.id);
     else if (k === 'back') battleBack();
     else if (k === 'leave') leaveBattle();
+    else if (k === 'roll' && !throwDrag.used) { throwDrag.v = null; battleRoll(); }
   } else if (unit && bt.phase === 'target') battleTarget(unit.dataset.unit);
 });
 
-function battleBack() { recordMove('bt', { k: 'back' }); if (!bt) return; bt.phase = 'choose'; bt.pick = null; drawBattle(); }
-function battleAct(k, id) { if (k === 'move') battleChoose(id); else if (k === 'target') battleTarget(id); else if (k === 'back') battleBack(); else if (k === 'leave') leaveBattle(); }
+/* ---- the throw: flick the die across the field (or tap it) and watch it land ----
+   The die's flight is only for the eyes: the number was rolled the moment you let go, by the same rules the
+   server replays. Its speed and direction come from your flick. */
+const throwDrag = { on: false, used: false, pts: [], v: null };
+document.addEventListener('pointerdown', e => {
+  const d = e.target.closest && e.target.closest('#throw-die');
+  if (!d || !bt || bt.phase !== 'roll') return;
+  throwDrag.on = true; throwDrag.used = false; throwDrag.pts = [{ x: e.clientX, y: e.clientY, t: performance.now() }];
+  d.setPointerCapture && d.setPointerCapture(e.pointerId);
+});
+document.addEventListener('pointermove', e => {
+  if (!throwDrag.on) return;
+  throwDrag.pts.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+  if (throwDrag.pts.length > 6) throwDrag.pts.shift();
+  const d = $('#throw-die'), p0 = throwDrag.pts[0];
+  if (d) d.style.transform = `translate(${e.clientX - p0.x}px, ${e.clientY - p0.y}px) rotate(${(e.clientX - p0.x) / 2}deg)`;
+});
+document.addEventListener('pointerup', e => {
+  if (!throwDrag.on) return;
+  throwDrag.on = false;
+  const p = throwDrag.pts, a = p[0], b = p[p.length - 1], dt = Math.max(16, b.t - a.t);
+  const dist = Math.hypot(b.x - a.x, b.y - a.y);
+  if (dist < 12) return;   // a tap: the click does it
+  throwDrag.used = true; setTimeout(() => { throwDrag.used = false; }, 400);
+  throwDrag.v = { x: (b.x - a.x) / dt, y: (b.y - a.y) / dt };
+  if (bt && bt.phase === 'roll') battleRoll();
+});
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.id === 'throw-die' && bt && bt.phase === 'roll') { e.preventDefault(); battleRoll(); } });
+function throwDie(r, done) {
+  const from = $('#throw-die'), field = $('#bfield') || $('#scene-root .scene');
+  if (!from || !field) { done(); return; }
+  const fr = from.getBoundingClientRect(), box = field.getBoundingClientRect();
+  const v = throwDrag.v || { x: (Math.random() - 0.5) * 1.2, y: -1.6 }; throwDrag.v = null;
+  const two = r.mode ? [r.r1, r.r2] : [r.nat];
+  play('dice');
+  from.style.visibility = 'hidden';
+  const dice = two.map((n, k) => {
+    const el = document.createElement('div');
+    el.className = 'd20 flying'; el.innerHTML = `${D20_SVG}<span class="d20-n">?</span>`;
+    el.style.left = `${fr.left}px`; el.style.top = `${fr.top}px`;
+    document.body.appendChild(el);
+    // aim up into the field, the flick's speed setting how far and how wild
+    const sp = Math.min(3, Math.max(0.8, Math.hypot(v.x, v.y)));
+    const end = { x: box.left + box.width * (0.35 + 0.3 * Math.random()) + (k ? 70 : 0) - fr.left, y: box.top + box.height * (0.3 + 0.25 * Math.random()) - fr.top };
+    return { el, n, end, spin: (v.x >= 0 ? 1 : -1) * 360 * (2 + Math.round(sp) + k), sp };   // whole turns, so it lands upright
+  });
+  const t0 = performance.now(), dur = 950;
+  // the fight goes on even if the page can't animate (a hidden tab): the die simply lands
+  let finished = false;
+  const finish = () => { if (finished) return; finished = true; dice.forEach(d => { d.el.classList.add('gone'); setTimeout(() => d.el.remove(), 400); }); done(); };
+  setTimeout(finish, dur + 2200);
+  const step = now_ => {
+    if (finished) return;
+    const p = Math.min(1, (now_ - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    for (const d of dice) {
+      const hop = Math.abs(Math.sin(p * Math.PI * (2 + d.sp))) * (1 - p) * 70;   // bounces that die down
+      d.el.style.transform = `translate(${d.end.x * e}px, ${d.end.y * e - hop}px) rotate(${d.spin * e}deg) scale(${1.15 - 0.15 * e})`;
+      if (p < 1 && Math.random() < 0.35) d.el.querySelector('.d20-n').textContent = 1 + Math.floor(Math.random() * 20);
+    }
+    if (p < 1) { requestAnimationFrame(step); return; }
+    dice.forEach(d => { d.el.querySelector('.d20-n').textContent = d.n; if (two.length > 1 && d.n !== r.nat) d.el.classList.add('dropped'); });
+    const keep = dice.find(d => d.n === r.nat) || dice[0];
+    keep.el.classList.add(r.crit ? 'crit' : r.nat === 1 ? 'fumble' : r.hit ? 'hit' : 'missed');
+    const tag = document.createElement('div');
+    tag.className = `throw-tag ${r.hit ? 'hit' : 'missed'}`;
+    tag.textContent = r.crit ? 'A 20! Critical!' : r.nat === 1 ? 'A 1. Miss!' : `${r.total} vs ${r.ac}: ${r.hit ? 'Hit!' : 'Miss'}`;
+    keep.el.appendChild(tag);
+    play(r.crit ? 'crit' : r.hit ? 'thud' : 'miss');
+    if (r.crit) bloom();
+    setTimeout(finish, 1100);
+  };
+  requestAnimationFrame(step);
+}
+
+function battleBack() { recordMove('bt', { k: 'back' }); if (!bt) return; bt.phase = 'choose'; bt.pick = null; bt.pend = null; drawBattle(); }
+function battleAct(k, id) { if (k === 'move') battleChoose(id); else if (k === 'target') battleTarget(id); else if (k === 'roll') battleRoll(); else if (k === 'back') battleBack(); else if (k === 'leave') leaveBattle(); }
 
 /* The training yard at the inn: fights to learn your class. */
 function trainingYard() {

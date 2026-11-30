@@ -73,6 +73,8 @@ const SEED = +(process.argv[2] || 3);
           const u = bt.units.you;
           const ids = u.moves.filter(id => usesLeft(u, id) > 0 && (moveTargets(u, id) === null || moveTargets(u, id).length));
           battleChoose(ids[Math.floor(Math.random() * ids.length)]);
+        } else if (bt.phase === 'roll') {
+          battleAct('roll');
         } else if (bt.phase === 'target') {
           const ts = moveTargets(bt.units.you, bt.pick) || [];
           if (ts.length) battleTarget(ts[Math.floor(Math.random() * ts.length)].id); else battleBack();
