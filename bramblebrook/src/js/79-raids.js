@@ -126,16 +126,19 @@ function bossFactsHTML(d) {
       <li>🪙 ${fmtShort(d.coin_per_action * rewardScale())} coins and ${xpPerAttack(d)} battle experience per attack, +${fmtShort(d.victory_bonus * rewardScale())} coins each and ${runesFor(d, true)} 🔷 if it's beaten</li></ul>`;
 }
 
-/* Out of courage: always say so on the boss screen itself (a toast hides behind it). With Blood Apples, offer one;
-   without, say when the next courage comes and where apples come from. */
+/* Out of courage: a big pop-up over the boss screen (a toast would hide behind it). With Blood Apples it offers
+   one; without, it says when the next courage comes and where apples come from. */
 function raidOfferHTML(c, R) {
   const next = mmss((1 - (c % 1)) * R.courage_secs * 1000), n = warApples();
-  if (!wv.data) return `<div class="raid-offer"><p>Out of courage. One more in ${next}. Checking your Blood Apples…</p></div>`;
-  if (n > 0) return `<div class="raid-offer"><p>Out of courage. One more in ${next}, or eat a Blood Apple to fill it now (you have ${n}).</p>
-    <div class="row"><button class="btn small sun" data-raid="apple" ${raidUI.busy ? 'disabled' : ''}>🍎 Eat a Blood Apple</button><button class="btn small ghost" data-raid="no-apple">Not now</button></div></div>`;
+  const box = (body, btns) => `<div class="raid-modal" role="dialog" aria-modal="true" aria-labelledby="raid-modal-h"><div class="raid-modal-card">
+    <span class="emo raid-modal-ic">🍎</span><h2 id="raid-modal-h">Out of courage</h2>
+    <p class="raid-modal-next">Your next courage comes in <b id="raid-offer-next">${next}</b>.</p>${body}<div class="raid-modal-btns">${btns}</div></div></div>`;
+  if (!wv.data) return box('<p>Checking your Blood Apples…</p>', '<button class="btn big ghost" data-raid="no-apple">Close</button>');
+  if (n > 0) return box(`<p>Eat a Blood Apple to fill your courage now. You have <b>${n}</b>.</p>`,
+    `<button class="btn big sun" data-raid="apple" ${raidUI.busy ? 'disabled' : ''}>🍎 Eat a Blood Apple</button><button class="btn big ghost" data-raid="no-apple">Not now</button>`);
   const spoils = (wv.data.purse && wv.data.purse.spoils) || 0;
-  return `<div class="raid-offer"><p>Out of courage. One more in ${next}. You have no Blood Apples: they come from beating bosses and winning village wars${spoils >= 20 ? `, and the war shop sells them for 20 War Spoils (you have ${fmtN(spoils)})` : ', or for 20 War Spoils in the war shop'}.</p>
-    <div class="row">${spoils >= 20 ? '<button class="btn small sun" data-raid="shop">🍎 To the war shop</button>' : ''}<button class="btn small ghost" data-raid="no-apple">OK</button></div></div>`;
+  return box(`<p>You have no Blood Apples. You get them for beating bosses and winning village wars, or for <b>20 War Spoils</b> each in the war shop${spoils ? ` (you have ${fmtN(spoils)})` : ''}.</p>`,
+    `${spoils >= 20 ? '<button class="btn big sun" data-raid="shop">🍎 Go to the war shop</button>' : ''}<button class="btn big ghost" data-raid="no-apple">OK</button>`);
 }
 /* The boss screen: art, phase, the two bars, courage and the attack buttons. */
 function drawRaid() {
@@ -261,6 +264,7 @@ setInterval(() => {
   if (el && r.status === 'active') el.textContent = hms(Date.parse(r.ends_at) - serverNow());
   const c = courageNow(), nx = $('#raid-next');
   if (nx) nx.textContent = c >= vil.raid.courage_max ? 'Full' : `+1 in ${mmss((1 - (c % 1)) * vil.raid.courage_secs * 1000)}`;
+  const on = $('#raid-offer-next'); if (on) on.textContent = mmss((1 - (c % 1)) * vil.raid.courage_secs * 1000);
   if (Math.floor(c) !== Math.floor(raidUI.lastC || 0)) { raidUI.lastC = c; if (!raidUI.busy) drawRaid(); }
 }, 1000);
 setInterval(async () => {

@@ -861,7 +861,14 @@ h1, h2, h3, .brand b, .btn.big, .story b, .packet .band, .plot-empty, .pen-head 
 .war-log-row small { color: var(--muted); font-size: 11px; white-space: nowrap; }
 .war-last.won { border-color: var(--sun); }
 .war-last.lost { border-color: var(--accent); }
-.raid-offer { margin-top: 10px; padding: 10px 12px; border-radius: var(--r-sm); border: 1px solid var(--sun); background: var(--sun-soft); display: grid; gap: 8px; }
+.raid-modal { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; background: rgba(8, 4, 6, .78); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: fxRise .2s ease-out; }
+.raid-modal-card { width: min(100%, 380px); display: grid; justify-items: center; gap: 10px; text-align: center; padding: 26px 22px 20px; border-radius: 20px; border: 2px solid var(--sun); background: linear-gradient(180deg, color-mix(in srgb, var(--sun) 14%, var(--surface)), var(--surface)); box-shadow: 0 18px 50px rgba(0,0,0,.6), 0 0 0 6px color-mix(in srgb, var(--sun) 12%, transparent); }
+.raid-modal-ic { --s: 64px; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); }
+.raid-modal-card h2 { font-size: 30px; margin: 0; }
+.raid-modal-card p { margin: 0; font-size: 16px; line-height: 1.45; }
+.raid-modal-next { color: var(--muted); } .raid-modal-next b { color: var(--ink); font-size: 18px; font-variant-numeric: tabular-nums; }
+.raid-modal-btns { display: grid; gap: 8px; width: 100%; margin-top: 6px; }
+.raid-modal-btns .btn { width: 100%; }
 
 /* ---------- your army (83-army.js) ---------- */
 .army-power .army-big { font-family: var(--display); font-size: 34px; line-height: 1; color: var(--sun); }
