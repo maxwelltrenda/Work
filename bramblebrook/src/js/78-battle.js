@@ -483,6 +483,12 @@ function battleHud(cur) {
   }
   return `${me}<div class="hud-main ${bt.phase}">${main}</div>`;
 }
+// the fight's own place painted behind it (the woods, the river, the mine), when that place has a picture
+const fightArt = w => placeArt(w) || (w === 'mine' && C.core.mine && C.core.mine.art ? `url(${C.core.mine.art})` : '');
+function battleStage() {
+  const html = stageHTML(bt.stage.place), art = fightArt(bt.fight.where);
+  return art ? html.replace('<div class="stage"', `<div class="stage has-art" style="--art:${art}"`) : html;
+}
 function drawBattle(fresh) {
   if (!bt) return;
   const cur = bt.turn > 0 ? bt.order[(bt.turn - 1) % bt.order.length] : null;
@@ -494,7 +500,7 @@ function drawBattle(fresh) {
     const h = $('#bt-hud'); h.className = `bt-hud${bt.ended ? ' ended' : ''}`; h.innerHTML = hud;
   } else {
     $('#scene-root').innerHTML = `<div class="scene-wrap bt-wrap" data-stage="${bt.stage.key}"><div class="scene staged battle" role="dialog" aria-modal="true" aria-label="${esc(bt.fight.n)}">
-      ${stageHTML(bt.stage.place).replace('<div class="st-cast"></div>', `<div class="bfield" id="bfield">${field}</div><div class="bt-over" id="bt-over">${over}</div>`)}
+      ${battleStage().replace('<div class="st-cast"></div>', `<div class="bfield" id="bfield">${field}</div><div class="bt-over" id="bt-over">${over}</div>`)}
       <div class="bt-hud${bt.ended ? ' ended' : ''}" id="bt-hud">${hud}</div></div></div>`;
   }
   fitField();

@@ -1267,3 +1267,9 @@ body.touring .trk-pip, body:has(#scene-root .scene-wrap) .trk-pip { display: non
 /* the next perk point, as a bar */
 .perk-next { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; }
 .gbtn.wide { display: flex; width: 100%; min-height: 50px; font-size: 17px; }
+
+/* a fight in front of its place's own picture: the painting fills the stage, the ground in front darkens so the fighters read */
+.scene.battle .stage.has-art { background: var(--art) center 38% / cover no-repeat, #0d070a; image-rendering: pixelated; }
+.scene.battle .stage.has-art .st-stars, .scene.battle .stage.has-art .st-far, .scene.battle .stage.has-art .st-bld { display: none; }
+.scene.battle .stage.has-art::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(8, 5, 12, .55) 0%, rgba(8, 5, 12, .1) 22%, rgba(8, 5, 12, .15) 50%, rgba(8, 5, 12, .35) 56%); }
+.scene.battle .stage.has-art .st-ground { background: linear-gradient(180deg, rgba(14, 8, 10, .35) 0%, rgba(14, 8, 10, .72) 30%, rgba(10, 6, 8, .92) 100%); box-shadow: 0 -1px 0 rgba(255, 220, 170, .12); }
