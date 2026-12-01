@@ -498,6 +498,7 @@ function handle(act, el, e) {
     case 'class-choose': if (chooseClass(id)) { closeSheet(); return true; } return false;
     case 'vil-join': case 'vil-give': case 'vil-build': case 'vil-leave': case 'vil-setrank': case 'vil-handover': case 'vil-remove': villageAct(act, el); return false;
     case 'vil-rank': rankSheet(id); return false;
+    case 'vil-bld': vilBldSheet(id); return false;
     case 'vil-refresh': vil.at = 0; vil.err = ''; refreshVillage(true); return false;
     case 'online-profile': openProfile(id || online.user); return false;
     case 'online-show': setShowOnline(!(prof.me && prof.me.show_online === false) ? false : true).then(() => openProfile(online.user)); return false;

@@ -136,12 +136,61 @@ function rankSheet(uid) {
     ${mine === 'elder' ? `<button class="store-item rank-pick" data-act="vil-handover" data-id="${esc(uid)}"><div class="what"><b>Hand them the village</b><small>They become an elder and you step down to captain.</small></div></button>` : ''}
     <div class="sheet-btns"><button class="btn small ghost danger" data-act="vil-remove" data-id="${esc(uid)}">Send them away</button><button class="btn small ghost" data-act="sheet-close">Close</button></div>`);
 }
+/* The village as a place (tools/compose_village.py): its ground, and each building on its own spot, drawn for its level
+   (humble, grown, then grand; an empty plot before it's built). Tap one to see what it does and raise it. */
+const VART = () => (C.core && C.core.villageArt) || null;
+const vilStage = (d, lv) => (lv < 1 ? -1 : Math.min(2, Math.floor(3 * (lv - 1) / d.max_level)));
+function vilBldArt(d, lv, cls = 'vb-art') {
+  const A = VART(); if (!A || !A.cells[d.id]) return '';
+  const st = vilStage(d, lv);
+  return `<span class="${cls}" style="--i:${st < 0 ? A.plot : A.cells[d.id][st]};--n:${A.n}" aria-hidden="true"></span>`;
+}
+const vilLevels = () => { const l = {}; for (const b of (vil.data && vil.data.buildings) || []) l[b.building] = b.level; return l; };
+const vilEffect = (d, lv) => (d.effect === 'members' ? `${10 + 2 * lv} neighbours` : d.effect === 'insp' ? `+${Math.floor(d.per_level * lv)} Inspiration` : `+${Math.round(d.per_level * lv)}%`);
+function vilBldState(d, levels) {
+  const v = vil.data, lv = levels[d.id] || 0, hall = levels.hall || 0, cost = buildingCost(d, lv);
+  const maxed = lv >= d.max_level, blocked = d.id !== 'hall' && lv >= hall;
+  return { lv, cost, maxed, blocked, can: v.role === 'elder' && !maxed && !blocked && v.treasury >= cost };
+}
+/* Layers, back to front: the village itself (ground, lamp light, buildings), drifting fog, fireflies, and dark tree tops
+   close in front. Scrolling moves the trees more than the village, so it sits back in depth (vilParallax). */
+function villageScene(banner = '') {
+  const A = VART(); if (!A) return '';
+  const levels = vilLevels();
+  const blds = vil.defs.map(d => {
+    const s = A.slots[d.id]; if (!s) return '';
+    const b = vilBldState(d, levels);
+    return `<button class="vil-bld${b.lv ? '' : ' empty'}${b.can ? ' can' : ''}${vil.justBuilt === d.id ? ' just' : ''}" style="--x:${s[0]};--y:${s[1]};--w:${s[2]};--h:${s[3]};--d:${((s[1] + s[3]) / A.rows).toFixed(2)}" data-act="vil-bld" data-id="${esc(d.id)}" aria-label="${esc(d.n)}, level ${b.lv}">${vilBldArt(d, b.lv)}<span class="vb-lv${b.maxed ? ' max' : ''}">${b.maxed ? '★' : b.lv}</span>${b.can ? '<i class="vb-up" aria-hidden="true">▲</i>' : ''}</button>`;
+  }).join('');
+  const lights = (A.lights || []).map(([x, y], i) => `<i class="vs-light" style="--x:${x};--y:${y};--fl:${(2.2 + (i * 0.7) % 1.6).toFixed(1)}s"></i>`).join('');
+  const motes = Array.from({ length: 16 }, (_, i) => `<i class="vs-mote" style="--mx:${(i * 37 + 11) % 96};--my:${(i * 53 + 17) % 90};--md:${7 + (i * 5) % 8}s;--ml:-${(i * 1.7) % 9}s"></i>`).join('');
+  return `<div class="vil-place"><div class="vil-scene${banner ? ' with-bar' : ''}" style="--cols:${A.cols};--rows:${A.rows}"><div class="vs-world"><div class="vs-ground"></div>${lights}${blds}</div>
+    <div class="vs-fog"></div><div class="vs-fog two"></div>${motes}<div class="vs-canopy"></div></div>${banner}</div>`;
+}
+// the trees in front move a little more than the village as the page scrolls past it
+function vilParallax() {
+  const s = document.querySelector('.vil-scene'); if (!s) return;
+  const r = s.getBoundingClientRect(), k = (r.top + r.height / 2 - innerHeight / 2) / innerHeight;
+  s.style.setProperty('--par', Math.max(-1, Math.min(1, k)).toFixed(3));
+}
+if (!ENGINE) addEventListener('scroll', vilParallax, { passive: true });
+function vilBldSheet(id) {
+  const d = vil.defs.find(x => x.id === id); if (!d || !vil.data) return;
+  const b = vilBldState(d, vilLevels()), elder = vil.data.role === 'elder';
+  openSheet(`<div class="vb-sheet-head">${vilBldArt(d, b.lv, 'vb-art big')}<div><h2>${esc(d.n)}</h2><p class="muted">${b.lv ? `Level ${b.lv} of ${d.max_level}` : 'Not built yet'}</p></div></div>
+    <p class="sub">${esc(d.blurb)}</p>
+    <div class="rw-row"><span class="tip-tag">Now <b>${esc(vilEffect(d, b.lv))}</b></span>${b.maxed ? '<span class="tip-tag">★ Fully built</span>' : `<span class="tip-tag">Next <b>${esc(vilEffect(d, b.lv + 1))}</b></span>`}</div>
+    ${b.maxed ? '' : `<div class="rw-row"><span class="tip-tag"><span class="coin"></span> ${fmtN(b.cost)} from the treasury</span><span class="tip-tag">Treasury ${fmtShort(vil.data.treasury)}</span></div>`}
+    ${b.maxed ? '' : b.blocked ? '<p class="sub">Raise the Town Hall first: nothing stands taller than the hall.</p>' : !elder ? '<p class="sub">Elders raise the buildings. Give to the treasury to help.</p>' : vil.data.treasury < b.cost ? `<p class="sub">The treasury needs ${fmtN(b.cost - vil.data.treasury)} more.</p>` : ''}
+    <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Close</button>${b.maxed || !elder ? '' : `<button class="gbtn gold" data-act="vil-build" data-id="${esc(d.id)}" ${b.can ? '' : 'disabled'}>${b.lv ? '▲ Raise it' : '🔨 Build it'}</button>`}</div>`);
+}
+
 function villageHome() {
   const v = vil.data, elder = v.role === 'elder';
   const levels = {};
   for (const b of v.buildings) levels[b.building] = b.level;
   const hall = levels.hall || 0, cap = 10 + 2 * hall;
-  const buildings = vil.defs.map(d => {
+  const buildings = VART() ? '' : vil.defs.map(d => {
     const lv = levels[d.id] || 0, maxed = lv >= d.max_level, cost = buildingCost(d, lv);
     const blocked = d.id !== 'hall' && lv >= hall;
     const now = d.effect === 'members' ? `${10 + 2 * lv} neighbours` : d.effect === 'insp' ? `+${Math.floor(d.per_level * lv)} Inspiration` : `+${Math.round(d.per_level * lv)}%`;
@@ -157,6 +206,18 @@ function villageHome() {
       <span class="vm-name"><b>${esc((p.public && p.public.name) || p.username)}</b><small>${r !== 'member' ? `<span class="rank-chip r-${r}">${RANKS[r].n}</span> ` : ''}${fmtN(m.contributed)} coins given</small></span>${statusLine(p)}</button>
       ${canManage(m) ? `<button class="btn small ghost" data-act="vil-rank" data-id="${esc(m.user_id)}" aria-label="Rank">⋯</button>` : ''}</div>`;
   }).join('');
+  if (VART()) {   // the village as a place: the scene first, its name and treasury on it, then what you can do
+    const banner = `<div class="vs-banner"><b>${esc(v.crest)} ${esc(v.name)}</b><span class="vs-chips"><span class="vs-chip">👥 ${vil.members.length}/${cap}</span><span class="vs-chip gold"><span class="coin"></span> ${fmtShort(v.treasury)}</span></span></div>`;
+    setTimeout(vilParallax, 0);
+    return `${villageScene(banner)}
+    <div class="row vil-give-row">${[100, 1000, 10000].map(n => `<button class="btn small ghost" data-act="vil-give" data-n="${n}" ${state.coins >= n ? '' : 'disabled'}>Give ${fmtShort(n)}</button>`).join('')}${rankingsButton('village', 'Rankings')}</div>
+    ${bossCardHTML()}
+    <div class="label">Notice board</div>
+    <div class="card"><form class="vil-say-form" id="vil-say-form"><input id="vil-say" maxlength="280" placeholder="Say something to the village" value="${esc(vil.draft)}"><button class="btn small" type="submit">Post</button></form>
+      <div id="vil-board" class="vil-board">${boardHTML()}</div></div>
+    <div class="label">Neighbours <span class="muted">· you're ${myRank() === 'member' ? 'a neighbour' : `${myRank() === 'elder' ? 'an' : 'a'} ${RANKS[myRank()].n.toLowerCase()}`}</span></div><div class="card vil-members">${members}</div>
+    <div class="row"><button class="btn small ghost danger" data-act="vil-leave">Move out</button></div>`;
+  }
   return `<div class="card vil-head" id="vil-head"><div class="row between"><h2>${esc(v.crest)} ${esc(v.name)}</h2><span class="chip plain">${vil.members.length}/${cap}</span></div>
       ${v.motto ? `<p class="sub">“${esc(v.motto)}”</p>` : ''}
       <p class="vil-treasury">Treasury <b class="num">${fmtN(v.treasury)}</b> coins</p>
@@ -167,7 +228,7 @@ function villageHome() {
     <div class="label">Notice board</div>
     <div class="card"><form class="vil-say-form" id="vil-say-form"><input id="vil-say" maxlength="280" placeholder="Say something to the village" value="${esc(vil.draft)}"><button class="btn small" type="submit">Post</button></form>
       <div id="vil-board" class="vil-board">${boardHTML()}</div></div>
-    <div class="label">Buildings</div>${buildings}
+    ${buildings ? `<div class="label">Buildings</div>${buildings}` : ''}
     <div class="label">Neighbours</div><div class="card vil-members">${members}</div>
     <div class="row"><button class="btn small ghost danger" data-act="vil-leave">Move out</button></div>`;
 }
@@ -204,7 +265,10 @@ async function villageAct(act, el) {
       await pushCloud();
       toast(onl.err ? 'Your gift reaches the treasury when your farm saves.' : `Gave ${fmtN(n)} coins to the treasury`);
     }
-    if (act === 'vil-build') { const lv = await rpc('upgrade_village_building', { p_building: el.dataset.id }); play('level'); toast(`Raised to level ${lv}`); }
+    if (act === 'vil-build') {
+      const lv = await rpc('upgrade_village_building', { p_building: el.dataset.id }); play('level'); toast(`Raised to level ${lv}`);
+      vil.justBuilt = el.dataset.id; setTimeout(() => { if (vil.justBuilt === el.dataset.id) vil.justBuilt = ''; }, 2500);
+    }
     if (act === 'vil-setrank') { await rpc('set_village_rank', { p_user: el.dataset.id, p_rank: el.dataset.r }); closeSheet(); toast(`They're ${el.dataset.r === 'member' ? 'a member' : `${el.dataset.r === 'elder' ? 'an' : 'a'} ${el.dataset.r}`} now`); }
     if (act === 'vil-handover') { if (!confirm('Hand over the village? You become a captain.')) return; await rpc('hand_over_village', { p_user: el.dataset.id }); closeSheet(); toast('You handed over the village'); }
     if (act === 'vil-remove') { if (!confirm('Send them away from the village?')) return; await rpc('remove_village_member', { p_user: el.dataset.id }); closeSheet(); toast('Sent away'); }
@@ -214,6 +278,7 @@ async function villageAct(act, el) {
     }
   } catch (e) { toast(String(e.message || e)); }
   await refreshVillage(true);
+  if (act === 'vil-build' && sheetOpen()) vilBldSheet(el.dataset.id);
 }
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'vil-say-form') return;

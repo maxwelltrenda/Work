@@ -1346,3 +1346,42 @@ body.touring .trk-pip, body:has(#scene-root .scene-wrap) .trk-pip { display: non
 .perk-tags span.low { border-color: rgba(255, 107, 122, .7); color: #ff9aa4; }
 .trk-chip { cursor: pointer; font: inherit; color: inherit; }
 .trk-chip .need-trk { margin-left: 2px; }
+
+/* the village as a place: its ground (village.png) and each building on its spot (vilbld.png, tools/compose_village.py) */
+.vil-scene { --par: 0; position: relative; width: 100%; aspect-ratio: var(--cols) / var(--rows); background: #070a05; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 8px 22px rgba(0,0,0,.45); margin-bottom: 12px; isolation: isolate; }
+.vs-world { position: absolute; inset: 0; transform: translateY(calc(var(--par) * -1.2%)) scale(1.06); transform-origin: 50% 50%; animation: vs-breathe 26s ease-in-out infinite alternate; }
+@keyframes vs-breathe { to { transform: translateY(calc(var(--par) * -1.2%)) scale(1.085); } }
+.vs-ground { position: absolute; inset: 0; background: url(village.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+.vs-canopy { position: absolute; inset: -7%; background: url(village-fg.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; transform: translateY(calc(var(--par) * -5%)); animation: vs-sway 9s ease-in-out infinite alternate; pointer-events: none; z-index: 4;
+  -webkit-mask: radial-gradient(ellipse 62% 58% at 50% 52%, transparent 55%, #000 80%); mask: radial-gradient(ellipse 62% 58% at 50% 52%, transparent 55%, #000 80%); filter: blur(.6px); }
+@keyframes vs-sway { to { translate: 0.6% -0.4%; } }
+.vs-fog { position: absolute; inset: -10% -40%; background: radial-gradient(40% 30% at 20% 40%, rgba(170,180,200,.10), transparent 70%), radial-gradient(35% 25% at 70% 70%, rgba(150,160,190,.09), transparent 70%), radial-gradient(30% 22% at 50% 15%, rgba(180,170,190,.07), transparent 70%); animation: vs-fog 48s linear infinite alternate; pointer-events: none; z-index: 3; }
+.vs-fog.two { animation-duration: 70s; animation-direction: alternate-reverse; opacity: .8; transform: scaleX(-1); }
+@keyframes vs-fog { from { translate: -12% 0; } to { translate: 12% 2%; } }
+.vs-light { position: absolute; left: calc(var(--x) * 100% / var(--cols)); top: calc(var(--y) * 100% / var(--rows)); width: 22%; aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(closest-side, rgba(255,170,70,.30), rgba(255,140,40,.10) 45%, transparent); mix-blend-mode: screen; animation: vs-flicker var(--fl) ease-in-out infinite alternate; pointer-events: none; }
+@keyframes vs-flicker { 0% { opacity: .75; } 40% { opacity: 1; } 55% { opacity: .82; } 100% { opacity: .95; } }
+.vs-mote { position: absolute; left: calc(var(--mx) * 1%); top: calc(var(--my) * 1%); width: 3px; height: 3px; border-radius: 50%; background: #ffd77a; box-shadow: 0 0 6px 2px rgba(255,200,90,.55); opacity: 0; animation: vs-mote var(--md) ease-in-out var(--ml) infinite; pointer-events: none; z-index: 3; }
+@keyframes vs-mote { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: .9; } 50% { opacity: .3; transform: translate(14px, -10px); } 75% { opacity: .85; } 100% { opacity: 0; transform: translate(-6px, -22px); } }
+.vil-scene.with-bar { border-radius: 16px 16px 0 0; margin-bottom: 0; border-bottom: 0; box-shadow: none; }
+.vs-banner { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 12px; margin-bottom: 0; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 16px 16px; background: linear-gradient(#17110c, #0e0a07); box-shadow: 0 8px 22px rgba(0,0,0,.45); }
+.vs-banner b { font-family: var(--font-display, inherit); font-size: 20px; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.vs-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 99px; background: rgba(10,8,6,.72); border: 1px solid rgba(255,255,255,.12); font-size: 12px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.vs-chip.gold { color: var(--sun); border-color: color-mix(in srgb, var(--sun) 45%, transparent); }
+.vil-give-row { flex-wrap: wrap; margin-bottom: 6px; }
+.vil-bld::before { content: ''; position: absolute; left: 6%; right: 6%; bottom: -3%; height: 20%; background: radial-gradient(closest-side, rgba(0,0,0,.6), transparent); pointer-events: none; }
+.vil-bld { position: absolute; left: calc(var(--x) * 100% / var(--cols)); top: calc(var(--y) * 100% / var(--rows)); width: calc(var(--w) * 100% / var(--cols)); height: calc(var(--h) * 100% / var(--rows)); appearance: none; border: 0; background: none; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.vb-art { position: absolute; left: -6%; right: -6%; bottom: 0; aspect-ratio: 1; background: url(vilbld.png) calc(var(--i) * 100% / (var(--n) - 1)) 0 / calc(var(--n) * 100%) 100% no-repeat; image-rendering: pixelated; filter: brightness(calc(.78 + .2 * var(--d, 1))) saturate(.9) drop-shadow(0 3px 3px rgba(0,0,0,.6)); transition: transform .15s; pointer-events: none; }
+.vb-sheet-head .vb-art { filter: drop-shadow(0 3px 3px rgba(0,0,0,.6)); }
+.vil-bld:hover .vb-art, .vil-bld:focus-visible .vb-art { transform: translateY(-3%) scale(1.04); }
+.vil-bld:active .vb-art { transform: scale(.97); }
+.vil-bld.empty .vb-art { opacity: .8; }
+.vil-bld.just .vb-art { animation: vb-rise .9s ease-out; }
+@keyframes vb-rise { 0% { transform: translateY(12%) scale(.85); filter: brightness(2) drop-shadow(0 0 10px var(--sun)); } 100% { transform: none; } }
+.vb-lv { position: absolute; left: 50%; bottom: -4px; z-index: 1; transform: translateX(-50%); min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: rgba(12,8,6,.82); border: 1px solid color-mix(in srgb, var(--sun) 55%, transparent); color: var(--sun); font: 700 11px/18px var(--font-ui, inherit); text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; }
+.vb-lv.max { background: var(--sun); color: #2a1a08; }
+.vb-up { position: absolute; bottom: -5px; left: calc(50% + 14px); width: 20px; height: 20px; border-radius: 50%; background: var(--sun); color: #2a1a08; font: 700 11px/20px inherit; font-style: normal; text-align: center; box-shadow: 0 0 10px color-mix(in srgb, var(--sun) 70%, transparent); animation: vb-bob 1.6s ease-in-out infinite; pointer-events: none; }
+@keyframes vb-bob { 50% { transform: translateY(-3px); } }
+.vb-sheet-head { display: flex; gap: 12px; align-items: center; }
+.vb-art.big { position: relative; left: auto; right: auto; width: 96px; flex: none; }
+@media (prefers-reduced-motion: reduce) { .vb-up, .vil-bld.just .vb-art, .vs-world, .vs-canopy, .vs-fog, .vs-light { animation: none; } .vs-mote { display: none; } }
