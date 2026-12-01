@@ -255,6 +255,52 @@ function vilBldSheet(id) {
     <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Close</button>${b.maxed ? '' : prioBtn}</div>`);
 }
 
+/* Giving to the treasury, any amount (Max: "give any amount like the farmhands process"): a tenth, half or all of
+   your coins in one tap, or type one (5000, 50k, 2.5m). The line under it says what the treasury could raise then:
+   the elder's priority first, else the cheapest building it can't afford yet. Giving is a 'pay' move, so the server
+   takes it out of the farm it keeps, however much it is. */
+const giveButton = () => `<button class="btn small" data-act="vil-give-open" ${state.coins >= 1 ? '' : 'disabled'}><span class="coin"></span> Give</button>`;
+const giveCoins = () => Math.max(0, Math.floor(state.coins));
+function giveAmount() {   // what the picker will give: what's typed if it reads as coins, else the last pick
+  const i = $('#give-amt'), t = i && i.value.trim();
+  if (t) { const v = parseCoins(t); if (v !== null) return v; }
+  return vil.give || 0;
+}
+function giveNext(n) {   // what the treasury could raise with the gift in it
+  const v = vil.data, levels = vilLevels(), t = (+v.treasury || 0) + n;
+  const open = vil.defs.map(d => ({ d, b: vilBldState(d, levels) })).filter(x => !x.b.maxed && !x.b.blocked);
+  if (!open.length) return '';
+  const short = open.filter(x => x.b.cost > v.treasury);   // what the treasury can't raise yet: the gift's point
+  if (!short.length) return '<span class="give-ok">✓ It can already raise any building</span>';
+  const pr = short.find(x => x.d.id === v.priority);
+  const want = pr || short.sort((a, b) => a.b.cost - b.b.cost)[0];
+  const name = `${pr ? '🚩 ' : ''}${esc(want.d.n)} ${want.b.lv ? `lv ${want.b.lv + 1}` : '(build)'}`;
+  return t >= want.b.cost ? `<span class="give-ok">✓ Enough for ${name}</span>` : `${name} · <b>${fmtShort(want.b.cost - t)}</b> to go`;
+}
+function giveDraw() {   // keep the picker in step with what's typed, without redrawing the sheet (the box keeps its cursor)
+  const c = giveCoins(), n = giveAmount(), i = $('#give-amt'), bad = !!(i && i.value.trim()) && parseCoins(i.value) === null;
+  const go = $('#give-go'); if (!go) return;
+  go.disabled = bad || !(n > 0) || n > c;
+  go.innerHTML = bad ? 'Type coins, like 50k' : n > c ? `You have ${fmtShort(c)}` : `Give · <span class="coin"></span> ${fmtShort(n)}`;
+  const nx = $('#give-next'); if (nx) nx.innerHTML = bad || n > c ? '' : `→ Treasury <b>${fmtShort((+vil.data.treasury || 0) + n)}</b> · ${giveNext(n)}`;
+  document.querySelectorAll('[data-act="vil-give-pick"]').forEach(b => b.classList.toggle('on', +b.dataset.n === n));
+}
+function vilGiveSheet() {
+  if (!vil.data) return;
+  const c = giveCoins();
+  if (!(vil.give > 0) || vil.give > c) vil.give = Math.max(1, Math.floor(c / 10));
+  const chip = (n, label) => `<button class="chip budget-chip" data-act="vil-give-pick" data-n="${n}" ${n > 0 ? '' : 'disabled'}>${label} · ${fmtShort(n)}</button>`;
+  openSheet(`<div class="give-head"><span class="give-pot" aria-hidden="true">🏛️</span><div><h2>The treasury</h2><p class="muted"><span class="coin"></span> ${fmtShort(vil.data.treasury)} · you have ${fmtShort(c)}</p></div></div>
+    <div class="row wrap give-chips">${chip(Math.floor(c / 10), 'A tenth')}${chip(Math.floor(c / 2), 'Half')}${chip(c, 'All')}</div>
+    <div class="vil-say-form"><input id="give-amt" inputmode="decimal" maxlength="20" placeholder="Or type one: 5000, 50k, 2.5m" value="${vil.give}" autocapitalize="none" spellcheck="false" autocomplete="off"></div>
+    <p class="sub give-next" id="give-next"></p>
+    <div class="vb-buy"><button class="gbtn gold" id="give-go" data-act="vil-give-go"></button></div>
+    <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Close</button></div>`);
+  giveDraw();
+}
+function vilGivePick(n) { vil.give = Math.max(0, Math.floor(+n || 0)); const i = $('#give-amt'); if (i) i.value = String(vil.give); giveDraw(); play('pick'); }
+document.addEventListener('input', e => { if (e.target && e.target.id === 'give-amt') giveDraw(); });
+
 function villageHome() {
   const v = vil.data, elder = v.role === 'elder';
   const levels = {};
@@ -280,7 +326,7 @@ function villageHome() {
     const banner = `<div class="vs-banner"><b>${esc(v.crest)} ${esc(v.name)}</b><span class="vs-chips"><span class="vs-chip">👥 ${vil.members.length}/${cap}</span><span class="vs-chip gold"><span class="coin"></span> ${fmtShort(v.treasury)}</span></span></div>`;
     setTimeout(vilParallax, 0);
     return `${villageScene(banner)}
-    <div class="row vil-give-row">${[100, 1000, 10000].map(n => `<button class="btn small ghost" data-act="vil-give" data-n="${n}" ${state.coins >= n ? '' : 'disabled'}>Give ${fmtShort(n)}</button>`).join('')}${rankingsButton('village', 'Rankings')}</div>
+    <div class="row vil-give-row">${giveButton()}${rankingsButton('village', 'Rankings')}</div>
     ${bossCardHTML()}
     <div class="label">Notice board</div>
     <div class="card"><form class="vil-say-form" id="vil-say-form"><input id="vil-say" maxlength="280" placeholder="Say something to the village" value="${esc(vil.draft)}"><button class="btn small" type="submit">Post</button></form>
@@ -291,7 +337,7 @@ function villageHome() {
   return `<div class="card vil-head" id="vil-head"><div class="row between"><h2>${esc(v.crest)} ${esc(v.name)}</h2><span class="chip plain">${vil.members.length}/${cap}</span></div>
       ${v.motto ? `<p class="sub">“${esc(v.motto)}”</p>` : ''}
       <p class="vil-treasury">Treasury <b class="num">${fmtN(v.treasury)}</b> coins</p>
-      <div class="row">${[100, 1000, 10000].map(n => `<button class="btn small ghost" data-act="vil-give" data-n="${n}" ${state.coins >= n ? '' : 'disabled'}>Give ${fmtN(n)}</button>`).join('')}</div>
+      <div class="row">${giveButton()}</div>
       <p class="sub">You are ${myRank() === 'member' ? 'a neighbour' : `${myRank() === 'elder' ? 'an' : 'a'} ${RANKS[myRank()].n.toLowerCase()}`}: ${RANKS[myRank()].can}. Perks below apply to everyone who lives here.</p>
       <div class="row">${rankingsButton('village', 'Village rankings')}</div></div>
     ${bossCardHTML()}
@@ -345,9 +391,10 @@ async function villageAct(act, el) {
   try {
     if (act === 'vil-prio') { const p = el.dataset.id || null; await rpc('set_village_priority', { p_building: p }); toast(p ? 'The priority is set: 10% off to raise it' : 'No priority now'); }
     if (act === 'vil-join') { await rpc('join_village', { p_village: el.dataset.id }); toast('Welcome to the village'); }
-    if (act === 'vil-give') {
-      const n = +el.dataset.n;
-      if (state.coins < n) return;
+    if (act === 'vil-give' || act === 'vil-give-go') {
+      const n = Math.floor(act === 'vil-give-go' ? giveAmount() : +el.dataset.n);
+      if (!(n > 0) || state.coins < n) return;
+      if (act === 'vil-give-go') { closeSheet(); vil.give = 0; }
       // the gift is a move like any other: the server takes it out of your farm and puts it in the treasury
       doMove('pay', { c: n, why: 'gift' }); commit(); play('coins');
       clearTimeout(onl.timer);
