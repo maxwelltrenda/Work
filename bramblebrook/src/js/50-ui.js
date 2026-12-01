@@ -71,12 +71,15 @@ function courageMeter() {
 function updateHeader(force) {
   syncStamina();
   showCoins(state.coins);
-  const max = maxStamina();
-  $('#stam-now').textContent = state.stamina;
-  $('#stam-max').textContent = max;
-  $('#stam-bar').style.setProperty('--p', Math.min(1, state.stamina / max));
-  const bankEl = $('#stam-bank');
-  if (bankEl) { bankEl.hidden = !bankCap(); bankEl.textContent = ` +${fmtShort(state.bank || 0)}`; bankEl.title = `${fmtN(state.bank || 0)} stamina saved in your bed`; }
+  // one number (Max: "what is the point of having 40 stamina when you actually have 240"): everything you can spend,
+  // the bar and what your bed has saved together, out of the most the two can hold. The bed's share is gold.
+  const max = maxStamina(), cap = bankCap(), s = Math.max(0, state.stamina), bank = Math.max(0, Math.min(state.bank || 0, cap)), have = s + bank, top = max + cap;
+  $('#stam-now').textContent = fmtShort(have);
+  $('#stam-max').textContent = fmtShort(top);
+  const bar = $('#stam-bar');
+  bar.style.setProperty('--p', Math.min(1, have / top));
+  bar.style.setProperty('--bed', have > 0 ? (bank / have).toFixed(4) : 0);
+  bar.parentNode.parentNode.title = cap ? `${fmtN(have)} stamina: ${fmtN(s)} that refills (up to ${fmtN(max)}) and ${fmtN(bank)} saved in your bed` : 'Stamina refills over time';
   courageMeter();
   $('#almanac').textContent = `Day ${dayNumber()} · ${season()} · ${weather().n}`;
   const buffs = Object.keys(I.buffs).filter(buffOn).map(b => `<button class="buff" data-act="buff" data-id="${b}" aria-label="${esc(I.buffs[b].n)}: what it does">${esc(I.buffs[b].n)} ${fmtT((state.buffs[b] - now()) / 1000)}</button>`).join('');

@@ -69,9 +69,9 @@ p { margin: 0; }
 .coins { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-variant-numeric: tabular-nums; font-size: 16px; }
 .coin { width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, var(--sun-soft), var(--sun) 70%); box-shadow: inset 0 0 0 2px var(--sun); flex: none; }
 .stam { display: grid; gap: 2px; width: 104px; }
-.stam-top { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stam-top { display: flex; justify-content: space-between; gap: 4px; white-space: nowrap; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .stam-top b { color: var(--ink); }
-.stam-bank { color: var(--accent); font-weight: 600; }
+#stam-bar { background: linear-gradient(90deg, var(--sun) calc(var(--bed, 0) * 100%), var(--accent) 0); }
 .recipe { position: relative; }
 .fav-star { position: absolute; bottom: 8px; right: 10px; appearance: none; border: 0; background: none; padding: 4px; font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer; }
 .fav-star.on { color: var(--sun); text-shadow: 0 0 8px color-mix(in srgb, var(--sun) 50%, transparent); }

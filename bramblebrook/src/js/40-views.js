@@ -162,7 +162,7 @@ function viewWilds() {
 function staminaLine() {
   const s = state.stamina, max = maxStamina(), cap = bankCap(), bank = state.bank || 0;
   const next = staminaIdle() ? '' : ` · +1 in ${fmtT((regenMs() - (now() - state.staminaAt)) / 1000)}`;
-  return `${fmtN(s)} stamina${cap ? ` · ${fmtN(bank)}/${fmtN(cap)} saved in bed` : ''}${next}`;
+  return `${fmtN(Math.max(0, s) + bank)} stamina${cap && bank ? ` · ${fmtN(bank)} of it saved in your bed` : ''}${next}`;
 }
 function viewExplore() {
   const at = placeOpenId();
