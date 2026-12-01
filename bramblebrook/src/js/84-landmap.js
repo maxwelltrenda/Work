@@ -4,17 +4,18 @@
    owned square shows its building (army.json "art", one picture per building, else its icon) and its tier; squares
    not yet bought are faint outlines; tap a square to see or build on it. Only the page uses this; the rules never do. */
 const LAND_ART = () => (C.army && C.army.landArt) || {};
-// the buildings' pictures: one sheet (buildings.png), a square cell per building, army.json "art": { n, map: { id: cell } }
+// the buildings' pictures: one sheet (buildings.png), a square cell per building, army.json "art": { n, map: { id: cell } };
+// a building with two drawings ([low, high]) shows the grander one from tier 4
 const BUILDING_ART = () => (C.army && C.army.art) || null;
-const bldCell = b => { const A = BUILDING_ART(); return A && A.map && A.map[b.id] != null ? A.map[b.id] : null; };
+const bldCell = (b, t = 1) => { const A = BUILDING_ART(), c = A && A.map ? A.map[b.id] : null; return c == null ? null : Array.isArray(c) ? c[t >= 4 ? 1 : 0] : c; };
 // a building's picture at any size: the drawing when there is one, its icon until then
-function bldPic(b, size) {
-  const i = bldCell(b);
+function bldPic(b, size, t = 1) {
+  const i = bldCell(b, t);
   return i != null ? `<span class="bld-pic" style="--i:${i};--n:${BUILDING_ART().n};--s:${size}px" aria-hidden="true"></span>` : `<span class="emo" style="--s:${size}px">${b.i}</span>`;
 }
 // a building on its square: a touch grander at higher tiers
 function landBuilding(b, t) {
-  const i = bldCell(b), scale = 0.78 + 0.044 * (t - 1);
+  const i = bldCell(b, t), scale = 0.78 + 0.044 * (t - 1);
   return i != null ? `<span class="lp-art bld-pic" style="--i:${i};--n:${BUILDING_ART().n};--sc:${scale}" aria-hidden="true"></span>` : `<span class="lp-ic emo" style="--sc:${scale}">${b.i}</span>`;
 }
 function landPlot(i) {
