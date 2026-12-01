@@ -2,3 +2,4 @@ public/
 game.html
 supabase/functions/_engine/
 tools/replay/out/
+__pycache__/
