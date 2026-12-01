@@ -54,7 +54,7 @@ function viewInn() {
   return `<div class="card inn"><div class="row" style="gap:12px;flex-wrap:nowrap">${folk('tess', 48)}<div><h2>${esc(inn.n)}</h2><p class="sub">${esc(inn.keeper)}, ${esc(inn.role || 'innkeeper')}</p></div></div>
       <p class="quote">"${esc(fill(pickLine(inn.greet) || 'Pull up a stool. The soup is hot and the board is full.'))}"</p>
       ${rumor ? `<p class="sub"><b>Rumor of the day:</b> ${esc(fill(rumor))}</p>` : ''}</div>
-    ${featureOn('town:yard') ? `<div class="card"><p class="sub">Tess's training yard, with the day's featured fight and the hunts, is on the Battle page.</p><button class="btn small ghost" data-act="go" data-tab="town" data-sub="yard">To the training yard ›</button></div>` : ''}
+    ${featureOn('town:yard') ? `<button class="gbtn wide" data-act="go" data-tab="town" data-sub="yard">⚔️ Training yard ›</button>` : ''}
     <div class="label">Quest board</div>
     ${open.length || delves.length ? open.map(a => card(a, false)).join('') + delves.map(d => card(d, false, true)).join('') : '<div class="card"><p class="muted">The board is bare today. Keep following the story and making friends.</p></div>'}
     ${later > 0 ? `<p class="sub">${plural(later, 'more quest')} will be pinned up as the valley wakes.</p>` : ''}
@@ -69,7 +69,7 @@ function viewYard() {
 }
 /* the village boss (Battle): your village's boss card, or how to get one */
 function viewBossPage() {
-  if (!socialOn()) return '<div class="card"><p class="sub">Village bosses are fought online with your neighbours. Sign in (Profile › Settings) to join a village.</p></div>';
+  if (!socialOn()) return signInCard('🐉', 'Village bosses', ['🤝 With your village', '🛡️ Battle gear', '🪙 Shared loot']);
   if (!vil.at && !vil.err) { refreshVillage(true); return '<div class="card"><p class="sub">Walking to the village…</p></div>'; }
   if (Date.now() - vil.at > 4000 && !vil.loading) setTimeout(() => refreshVillage(false), 0);
   if (!vil.data) return '<div class="card"><p class="sub">Bosses are fought by a whole village. Join one, or found your own, and the elders can summon the first.</p><button class="btn small" data-act="tab" data-tab="village">Find a village ›</button></div>';
@@ -80,7 +80,7 @@ function viewBestiary() {
   if (!list.length) return '<div class="card"><p class="muted">No creatures recorded yet.</p></div>';
   const known = list.filter(c => state.bestiary[c.id]).length;
   return `<div class="card"><div class="row between"><h2>Creatures of the valley</h2><span class="chip plain">${known}/${list.length}</span></div>
-    <p class="sub">Gentle creatures turn up while you explore and dig. Win them over and they're recorded here.</p></div>
+</div>
     ${list.map(c => state.bestiary[c.id]
       ? `<div class="card beast"><span class="emo" style="--s:44px">${c.i}</span><div><b>${esc(c.n)}</b><p class="sub">${esc(c.where.map(placeName).join(', '))}</p><p>${esc(fill(c.lore || c.blurb))}</p></div></div>`
       : `<div class="card beast unknown-beast"><span class="unknown" style="width:44px;height:44px;font-size:20px">?</span><div><b>Not yet met</b><p class="sub">Somewhere in ${esc(c.where.map(placeName).join(' or '))}</p><p class="muted">${esc(c.blurb)}</p></div></div>`).join('')}`;

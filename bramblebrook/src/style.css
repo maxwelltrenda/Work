@@ -1263,3 +1263,7 @@ h1, h2, h3, .brand b, .btn.big, .story b, .packet .band, .plot-empty, .pen-head 
 .trk-pip b { font-weight: 900; font-variant-numeric: tabular-nums; }
 .trk-pip.done { border-color: #ffe3a0; background: linear-gradient(#f6cf7a, #c98a2c); color: #2a1406; animation: buyGlow 1.8s ease-in-out infinite; }
 body.touring .trk-pip, body:has(#scene-root .scene-wrap) .trk-pip { display: none; }
+
+/* the next perk point, as a bar */
+.perk-next { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; }
+.gbtn.wide { display: flex; width: 100%; min-height: 50px; font-size: 17px; }

@@ -47,7 +47,6 @@ function viewStair() {
     .map(i => `<div class="stair-step${i <= lit ? ' lit' : i === n ? ' next' : ''}"><span class="lantern">${i <= lit ? '🏮' : '🕯️'}</span><b>${i}</b><small>${stairMilestone(i) ? esc(stairMilestone(i).text) : `+${k.sell}% sale prices`}</small></div>`).join('');
   const need = stairStarsNeed(n), stars = starsHave(), cost = done ? 0 : stairCost(n);
   return `<div class="card"><h2>The Lantern Stair</h2>
-      <p class="sub">A stone stair up Bramble Hill, with a lantern on every landing. Light the next one with coins and mastery stars (any crop, fish or ore you've mastered counts). Every lantern makes everything you sell worth more, for good.</p>
       <div class="row between"><span class="chip plain">🏮 ${lit} of ${k.max} lit</span><span class="chip plain">Everything sells for +${fmtN(sell)}%</span></div>
       ${gifts ? `<ul class="sub stair-gifts">${gifts}</ul>` : ''}</div>
     ${done ? '<div class="card"><h2>The top of the hill</h2><p class="sub">Every lantern on the stair is lit. The whole valley can see it from the fields.</p></div>' : `<div class="card stair-next">
@@ -55,6 +54,6 @@ function viewStair() {
       <p class="sub">Everything sells for ${k.sell}% more${stairMilestone(n) ? `, and ${esc(stairMilestone(n).text.toLowerCase())}` : ''}.</p>
       <div class="row between"><span class="sub">Mastery stars <b class="${stars >= need ? '' : 'short-txt'}">${fmtN(stars)} / ${fmtN(need)}</b></span><span class="sub">Cost <b>${fmtCoins(cost)}</b></span></div>
       <button class="btn wide ${stars >= need && state.coins >= cost ? 'sun' : ''}" data-act="stair-light" ${stars >= need && state.coins >= cost ? '' : 'disabled'}>Light lantern ${n}</button>
-      ${stars < need ? '<p class="sub">Mastery stars come from selling, catching and digging up the same thing many times: Bag › Almanac shows how close each one is.</p>' : ''}</div>`}
+      ${stars < need ? '<button class="btn small ghost" data-act="go" data-tab="bag" data-sub="almanac">⭐ Earn mastery stars ›</button>' : ''}</div>`}
     <div class="card"><div class="stair">${steps}</div></div>`;
 }

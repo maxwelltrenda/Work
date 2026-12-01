@@ -77,7 +77,7 @@ async function dropHand(d) {
 }
 
 function viewHands() {
-  if (!socialOn()) return '<div class="card"><h2>Farmhands</h2><p class="sub">Sign in (Bag › Settings) to hire other players as farmhands.</p></div>';
+  if (!socialOn()) return signInCard('🧑‍🌾', 'Farmhands', ['🤝 Hire other players', '🐉 Hit bosses harder', '🪙 Earn when hired']);
   if (!hf.data && !hf.err) { loadHands(false); return '<div class="card"><p class="sub">Asking around for farmhands…</p></div>'; }
   if (hf.err && !hf.data) return `<div class="card"><p class="sub">${esc(hf.err)}</p><button class="btn small" data-act="hand-search">Try again</button></div>`;
   loadHands(false);

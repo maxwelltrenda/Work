@@ -15,7 +15,7 @@ function viewBench() {
   }).join('');
   const more = state.bench.length < k.maxSlots ? `<div class="card upgrade"><span class="emo" style="--s:32px">➕</span><div class="what"><b>Another workbench</b><small>Run ${state.bench.length + 1} recipes at once</small></div>
     <button class="btn small" data-act="bench-buy" ${state.coins >= benchSlotCost() ? '' : 'disabled'}>${fmtC(benchSlotCost())}</button></div>` : '';
-  return `<p class="sub">Benches use the materials up front, then make one item at a time. Crafting XP is half the usual rate.</p>${slots}${more}`;
+  return `${slots}${more}`;
 }
 function benchSheet(i) {
   const open = I.recipes.filter(recipeOpen);
@@ -33,7 +33,7 @@ function benchSheet(i) {
 function viewCellar() {
   if (!cellarOpen()) return lockedCard('The cellar', C.core.cellar.unlock);
   const casks = state.casks.map((c, i) => {
-    if (!c) return `<div class="card upgrade">${artCell('ui:cask', 32) || '🛢️'}<div class="what"><b>Empty cask</b><small>Fill it and leave it. Longer aging makes a vintage worth far more.</small></div>
+    if (!c) return `<div class="card upgrade">${artCell('ui:cask', 32) || '🛢️'}<div class="what"><b>Empty cask</b></div>
       <button class="btn small" data-act="cask-slot" data-i="${i}">Fill</button></div>`;
     const s = caskState(c);
     const label = s.tier === 0 ? `Ready to bottle in ${fmtT(s.left)}` : s.tier === 1 && s.a.vintage ? `Ready now · vintage in ${fmtT(s.left)}` : s.tier === 2 ? 'Vintage! Bottle it whenever you like' : 'Ready now';
@@ -62,7 +62,7 @@ function netRow(sp) {
 function viewNets() {
   if (!netsOpen()) return '';
   const rows = I.spots.filter(spotOpen).map(netRow).join('');
-  return `<div class="card"><div class="row between"><h2>Fishing nets</h2><span class="chip plain">${have('net')} in bag</span></div><p class="sub">A net catches common fish while you're away, one every ${fmtT(C.core.nets.every)}, up to ${C.core.nets.cap}. Craft nets in the Workshop.</p>${rows}</div>`;
+  return `<div class="card"><div class="row between"><h2>Fishing nets</h2><span class="chip plain">${have('net')} in bag</span></div><div class="perk-tags start"><span>🐟 1 every ${fmtT(C.core.nets.every)}</span><span>🧺 Holds ${C.core.nets.cap}</span></div>${rows}</div>`;
 }
 
 /* Drinks and crafted nets you own, ready to use where they work (fields, the trail, the water). */
@@ -112,11 +112,15 @@ function viewPets() {
   }).join('');
 }
 
+// how far to the next perk point: total skill levels toward the next step
+function perkNextBar(earned) {
+  const per = C.core.perkLevels, tot = totalLevels(), into = Math.max(0, Math.min(per, tot - earned * per));
+  return `<div class="perk-next"><span class="sub">Next point</span><span class="xpbar"><i style="width:${Math.round(into / per * 100)}%"></i><b>${fmtN(tot)} / ${fmtN((earned + 1) * per)} levels</b></span></div>`;
+}
 function viewPerks() {
   const free = perkPointsFree(), earned = perkPointsEarned();
   return `<div class="card"><div class="row between"><h2>${free} perk point${free === 1 ? '' : 's'} to spend</h2><span class="chip plain">${earned} earned</span></div>
-      <p class="sub">You earn a point for every ${C.core.perkLevels} skill levels across all six skills. Next point at ${(earned + 1) * C.core.perkLevels} total levels (you have ${totalLevels()}).</p>
-      <p class="sub">The handy ones at the top let you harvest, sow, explore, pet and craft in one tap.</p></div>
+      ${perkNextBar(earned)}</div>
     <div class="card">${C.core.perks.map(p => {
       const r = perkRank(p.id), maxed = r >= p.max;
       return `<div class="feat${r ? ' got' : ''}"><span class="medal">${r || ''}</span><div class="what"><b>${esc(p.n)} ${'●'.repeat(r)}${'○'.repeat(p.max - r)}</b>

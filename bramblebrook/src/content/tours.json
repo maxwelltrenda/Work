@@ -565,6 +565,31 @@
      "text": "Buy the next land when you can afford it. Each new region needs more Power before it lets you in."
     }
    ]
+  },
+  "wilds-stair": {
+   "title": "The Lantern Stair",
+   "steps": [
+    {
+     "target": ".view .card",
+     "title": "Light the hill",
+     "text": "Every lantern you light makes everything you sell worth more, for good. Some landings give a gift as well."
+    },
+    {
+     "target": ".stair-next",
+     "title": "Coins and mastery stars",
+     "text": "Each lantern costs coins and mastery stars. You earn a star by selling, catching or digging up the same thing many times."
+    }
+   ]
+  },
+  "bag-almanac": {
+   "title": "Almanac",
+   "steps": [
+    {
+     "target": ".view .card",
+     "title": "Everything you've found",
+     "text": "The number under each item is how many you've gathered in all. Gather lots of one thing to earn mastery stars, coins and a better sale price."
+    }
+   ]
   }
  }
 }

@@ -74,7 +74,7 @@ function viewFields() {
   const ups = Object.entries(C.core.upgrades).map(([k, u]) => {
     const tier = state.upgrades[k], next = u.tiers[tier], cur = u.tiers[tier - 1];
     return `<div class="upgrade">${pic(next ? next.item : cur.item, 32)}<div class="what"><b>${esc(u.n)}${cur ? `: ${esc(itemName(cur.item))}` : ''}</b>
-      <small>${cur ? esc(u.desc.replace('{pct}', cur.pct)) : 'None yet'}${next ? ` · next: ${esc(itemName(next.item))} (craft it in the Workshop)` : ''}</small></div>
+      <small>${cur ? esc(u.desc.replace('{pct}', cur.pct)) : 'None yet'}${next ? ` · next: ${esc(itemName(next.item))}` : ''}</small></div>
       ${next ? `<button class="btn small" data-act="install" data-id="${k}" ${have(next.item) ? '' : 'disabled'}>Install</button>` : '<span class="chip plain">Best</span>'}</div>`;
   }).join('');
   return `
@@ -87,7 +87,7 @@ function viewFields() {
     ${have('tonic') ? `<button class="btn sun" data-act="tonic">${pic('tonic', 24)} Use Grow Tonic (${have('tonic')}) · halves growing time</button>` : ''}
     ${fieldDrinkBar()}
     ${featureOn('upgrades') ? `<div class="card"><h2>Farm improvements</h2><div class="upgrades">${ups}</div>
-      <p class="sub">${state.plots.length}/${C.core.plots.max} plots. Buy more at Pennywhistle's store in Town.</p></div>` : ''}`;
+      <div class="row between"><span class="chip plain">🟫 ${state.plots.length}/${C.core.plots.max} plots</span>${state.plots.length < C.core.plots.max ? '<button class="btn small ghost" data-act="go" data-tab="market" data-sub="shops">Buy plots ›</button>' : ''}</div></div>` : ''}`;
 }
 function tickFarm() {
   let changed = false;
@@ -115,7 +115,6 @@ function viewOrchard() {
   const more = state.orchard.length < (C.core.orchardMax || 0) ? `<div class="store-item"><span class="emo" style="--s:32px">🌳</span><div class="what"><b>Clear another spot</b><small>${state.orchard.length}/${C.core.orchardMax} spots</small></div>
     <button class="btn small" data-act="orchard-buy" ${state.coins >= orchardSpotCost() ? '' : 'disabled'}>${fmtC(orchardSpotCost())}</button></div>` : '';
   return `<div class="card"><div class="row between"><h2>Orchard</h2><button class="btn small" data-act="harvest-trees" ${orchardReady() ? '' : 'disabled'}>Pick all</button></div>
-    <p class="sub">Trees are planted once and keep fruiting. Each holds up to two harvests before you pick it.</p>
     <div class="trees">${slots}</div>${more}</div>`;
 }
 // one heart per animal: tap each to pet it (once a day each)
@@ -246,7 +245,7 @@ function viewMine() {
     : m.stairs ? `<button class="btn sun" data-act="descend" ${lvl('mining') >= need ? '' : 'disabled'}>Go down to floor ${m.floor + 1}${need && lvl('mining') < need ? ` (Mining ${need})` : ''}</button>`
     : '<span class="sub">Keep digging to find the way down.</span>';
   const lifts = mineCheckpoints().filter(f => f <= m.deepest && f !== m.floor).map(f => `<button class="btn small ghost" data-act="lift" data-n="${f}">Floor ${f}</button>`).join('');
-  const log = mineLog.length ? mineLog.map(l => `<div class="log-line">${l.html}<span class="t">${esc(l.when)}</span></div>`).join('') : '<p class="muted">Every dig costs 1 stamina and might turn up ore, gems or the way down.</p>';
+  const log = mineLog.length ? mineLog.map(l => `<div class="log-line">${l.html}<span class="t">${esc(l.when)}</span></div>`).join('') : '<p class="muted">Nothing yet. Dig!</p>';
   return `<div class="card trail mine${k.art ? ' has-art' : ''}"${k.art ? ` style="--art:url(${k.art})"` : ''}><div class="row between"><h2>Floor ${m.floor}</h2><span class="sub">Deepest: ${m.deepest}</span></div>
       <div class="depth" aria-label="Floor ${m.floor} of ${k.floors}">${depth}</div>
       <p class="sub" data-stam-line>${staminaLine()}</p>
@@ -372,7 +371,7 @@ function viewTown() {
   if (s === 'village') return head + viewVillage();
   if (s === 'army') return head + viewArmy();
   if (s === 'war') return head + viewWar();
-  if (s === 'warshop') return head + (wv.data ? warShopHTML() : (loadWar(), '<div class="card"><p class="sub">Opening the war shop…</p></div>'));
+  if (s === 'warshop') return head + (!socialOn() ? signInCard('🍎', 'War shop', ['🏆 Spend War Spoils', '🍎 Blood Apples', '🛡️ Battle gear']) : wv.data ? warShopHTML() : (loadWar(), '<div class="card"><p class="sub">Opening the war shop…</p></div>'));
   if (s === 'yard') return head + viewYard();
   if (s === 'boss') return head + viewBossPage();
   if (s === 'hands') return head + viewHands();
@@ -506,7 +505,7 @@ function viewAlmanac() {
       <div class="inv">${list.map(id => state.seen[id] ? `<button class="slot" data-act="item" data-id="${id}">${masteryTier(id) ? `<span class="stars">${'★'.repeat(masteryTier(id))}</span>` : ''}${pic(id, 32)}<span class="nm">${esc(itemName(id))}</span><span class="q">${fmtN(state.got[id] || 0)}</span></button>`
         : '<div class="slot unseen"><span class="unknown">?</span><span class="nm">Not found</span></div>').join('')}</div></div>`;
   }).join('');
-  return `<p class="sub">The number under each item is how many you've gathered in all. Gathering lots earns mastery stars (★), coins and a better sale price.</p>${groups}`;
+  return groups;
 }
 function viewFeats() {
   const row = a => {

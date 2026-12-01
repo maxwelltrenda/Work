@@ -190,7 +190,7 @@ function warPeaceHTML(W) {
       <p class="sub">Scores are per head, so a bigger village doesn't win by size alone. At the end everyone who fought gets War Spoils (100 for winners, 25 otherwise) and Blood Apples, the winner takes 5% of the loser's treasury (up to 50,000), and the loser rests for 3 days. Spend War Spoils in the Market.</p></div>`;
 }
 function viewWar() {
-  if (!socialOn()) return '<div class="card"><h2>Village wars</h2><p class="sub">Wars are online. Sign in or create an account from your Profile\'s settings, then join a village.</p></div>';
+  if (!socialOn()) return signInCard('⚔️', 'Village wars', ['🏹 Raid villages', '🏆 War Spoils', '🍎 Blood Apples']);
   const W = wv.data;
   if (!W) { loadWar(); return '<div class="card"><p class="sub">Sounding the horn…</p></div>'; }
   if (!W.in_village) return '<div class="card"><h2>Village wars</h2><p class="sub">Join a village to go to war with your neighbours.</p><button class="btn small" data-act="sub" data-tab="town" data-sub="village">Find a village</button></div>';

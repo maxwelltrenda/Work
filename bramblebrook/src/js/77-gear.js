@@ -103,7 +103,8 @@ function gearCard() {
   const setLine = Object.entries(tiers).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${esc(gearTierName(t))} ${n}/${GEARC().setSize}${n >= GEARC().setSize ? ' ✓' : ''}`).join(' · ');
   const m = gearRaid('might'), g = gearRaid('magic');
   return `<div class="card"><div class="row between"><h2>Battle gear</h2><span class="chip plain">${worn.length}/6 worn</span></div>
-    <p class="sub">${worn.length ? `On village bosses: ⚔️ Strike +${m}% · ✨ Cast +${g}%${sets.length ? ` (with a +${GEARC().setBonus * sets.length}% set bonus)` : ''}.` : '🐉 Drops from village bosses · 🍎 sold in the war shop · 3 of a set: bonus'}${setLine ? ` Sets: ${setLine}.` : ''}</p>
+    ${worn.length || setLine ? `<p class="sub">` : ''}${worn.length ? `On village bosses: ⚔️ Strike +${m}% · ✨ Cast +${g}%${sets.length ? ` (with a +${GEARC().setBonus * sets.length}% set bonus)` : ''}.` : ''}${setLine ? ` Sets: ${setLine}.` : ''}</p>
+    ${worn.length ? '' : '<div class="perk-tags start"><span>🐉 Boss drops</span><span>🍎 War shop</span><span>✨ 3 of a set: bonus</span></div>'}
     <div class="gear-grid">${slots}</div>
     ${have('boss_rune') || owned.length ? `<p class="sub">🔷 ${fmtN(have('boss_rune'))} Battle Runes for enchanting (tap a piece). Enchanting goes up to level ${enchantCap()} at your Crafting level.</p>` : ''}</div>`;
 }
