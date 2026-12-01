@@ -18,6 +18,7 @@ function mix32(x) { x = Math.imul(x ^ (x >>> 16), 0x21f0aaad); x = Math.imul(x ^
 function rand() {
   if (!state.rng || typeof state.rng.s !== 'number') state.rng = { s: (Math.random() * 4294967296) >>> 0, n: 0 };
   const r = state.rng;
+  if (!ENGINE && typeof keepSoon === 'function') keepSoon();
   return mix32((r.s + Math.imul(r.n++ + 1, 0x9E3779B9)) >>> 0) / 4294967296;
 }
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

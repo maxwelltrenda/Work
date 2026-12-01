@@ -72,6 +72,10 @@ p { margin: 0; }
 .stam-top { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .stam-top b { color: var(--ink); }
 .stam-bank { color: var(--accent); font-weight: 600; }
+.cour { appearance: none; border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.cour .bar i { background: var(--sun); }
+.cour .stam-top { width: 100%; }
+.cour-next { justify-self: end; font-size: 10px; line-height: 1.1; color: var(--sun); font-weight: 600; font-variant-numeric: tabular-nums; }
 .bar { display: block; height: 7px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
 .bar i { display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: var(--accent); border-radius: inherit; transition: width .3s; }
 .skills { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }

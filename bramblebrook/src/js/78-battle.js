@@ -109,6 +109,7 @@ function fightSheet(id) {
   if (!f || !huntOpen(f)) return;
   if (!myClass()) { classPickSheet(); return; }
   if (hurtLeft()) { hurtSheet(); return; }
+  if (farmCatchingUp()) return;
   const pals = fightPals();
   bt = null;
   fightPick.id = id; fightPick.with = pals.slice(0, 2).map(v => v.id);
@@ -117,7 +118,7 @@ function fightSheet(id) {
     ${o ? `<div class="odds-row">${oddsChip(o, true)}${o.tips.map(([i, t]) => `<span class="tip-tag">${i} ${esc(t)}</span>`).join('')}</div>` : ''}
     ${pals.length ? `<div class="label">Bring two friends</div><div class="pal-grid">${pals.map(v => { const c = clsDef(C.classes.folk[v.id]), on = fightPick.with.includes(v.id);
       return `<button class="pal${on ? ' on' : ''}" data-act="fight-pal" data-id="${v.id}" aria-pressed="${on}">${folk(v.id, 44)}<b>${esc(v.short || v.n)}</b><small>${c.icon} ${esc(c.n)}</small>${on ? '<i class="pal-check">✓</i>' : ''}</button>`; }).join('')}</div>` : ''}
-    <div class="sheet-btns fs-btns"><button class="btn small ghost" data-act="sheet-close">Not now</button><button class="gbtn gold" data-act="fight-go">⚔️ Fight!</button></div>`; };
+    <div class="sheet-btns fs-btns"><button class="btn small ghost" data-act="sheet-close">Not now</button><button class="gbtn gold" data-act="fight-go" data-id="${esc(f.id)}" data-with="${esc(fightPick.with.join(','))}">⚔️ Fight!</button></div>`; };
   openSheet(html(), html);
 }
 const fightPick = { id: '', with: [] };

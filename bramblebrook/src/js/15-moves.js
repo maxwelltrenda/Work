@@ -25,6 +25,15 @@ function recordMove(n, a) {
   engineTick();   // the server catches up the day (mail, chores, login, the weekend event) before every move, even several made in one go: so does the phone
   mv.log.push({ n, a: a || {}, t, q: ++mv.seq });
   keepMoves();
+  keepSoon();
+}
+/* The farm saved on this phone moves with the moves saved for the server: a moment after every move and every roll
+   (a fight's foes take their turns a moment later), so a page that closes mid-fight reopens on the very farm the
+   server will replay, rather than one a few rolls behind it. */
+let keepTimer = 0;
+function keepSoon() {
+  if (ENGINE || mv.replaying || !mv.on || keepTimer) return;
+  keepTimer = setTimeout(() => { keepTimer = 0; if (typeof saveLocal === 'function') saveLocal(); }, 80);
 }
 // A moment the phone tidies the farm on its own (the idle timer, a battle ending later): if that changed
 // anything it becomes a 'tick' move, so the server tidies at the very same moment.

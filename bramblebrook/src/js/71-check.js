@@ -5,7 +5,16 @@
    ever differ, the phone takes the server's copy. Coins and items can only come from moves the server played.
    This replaces saving the whole farm: a farm is never uploaded, except once, within limits, when an account
    that has no farm yet takes the one this device was playing. */
-const chk = { busy: false, timer: 0, base: '', fails: 0, last: null, start: null };
+const chk = { busy: false, timer: 0, base: '', fails: 0, last: null, start: null, stale: false };
+/* stale: this phone's farm may not be the server's (it differed and has not been taken yet, or the page reopened with
+   moves still to send). A fight only starts on the server's farm: played on another, its rolls come out differently
+   there, and the server's result (no knock-out, no win) replaces the one you saw. */
+function farmCatchingUp() {
+  if (ENGINE || mv.replaying || !mv.on || !chk.stale) return false;
+  toast('Catching up with your farm on the server. Try again in a moment.');
+  clearTimeout(chk.timer); pushCloud();
+  return true;
+}
 const CHECK_STORE = (u = mv.user) => 'bramblebrook-check-' + (u || 'local');
 const DEVICE_KEY = 'bramblebrook-device';
 function deviceId() {
@@ -38,6 +47,7 @@ function startChecking(early) {
   chk.base = kept.base || ''; chk.start = kept.start || null;
   mv.seq = Math.max(mv.seq, readSeq());
   mv.log = chk.base || chk.start ? readMoves() : [];
+  chk.stale = mv.log.length > 0;   // moves from before the page closed: wait for the server's word before a fight
   // nothing to build on yet: the server starts from this account's own farm, or (a new account) from this one
   if (!chk.base && !chk.start) chk.start = { kind: 'device', state: JSON.parse(JSON.stringify(state)) };
   mv.on = true;
@@ -87,6 +97,7 @@ async function checkNow(why) {
     mv.log.splice(0, n); keepMoves();
     chk.start = null; chk.base = r.hash; storeCheck();
     chk.last = { at: Date.now(), match: !!r.match, sent: n }; chk.fails = 0; onl.err = '';
+    if (r.match) { if (!mv.log.length || body.hash) chk.stale = false; }
     if (!r.match && r.state) takeServerFarm(r.state, r.hash, r.trimmed);
     online.dirty = mv.log.length > 0; online.syncedAt = Date.now(); storeOnline();
     if (mv.log.length) checkSoon(1500);
@@ -102,7 +113,12 @@ async function checkNow(why) {
 
 /* The server's farm is the real one. Take it, keeping only this screen's own settings (which tab, sound, tours). */
 function takeServerFarm(s, hash, trimmed) {
-  if (mv.log.length || busyNow()) { checkSoon(1500); return; }   // more moves since: send them first, the answer comes back with the farm
+  // mid-fight, mid-cast, mid-scene: send what's played when it's done, and the answer brings the farm
+  if (busyNow()) { chk.stale = true; checkSoon(1500); return; }
+  // moves made since were played on this phone's farm; the server plays them on its own, so take its farm now and
+  // send them: the answer brings the farm with them in (a moment's flicker beats a fight played on the wrong farm)
+  chk.stale = mv.log.length > 0;
+  if (chk.stale) checkSoon(300);
   const ui = {};
   for (const k of UI_FIELDS) if (state && state[k] !== undefined) ui[k] = state[k];
   const hadName = state && state.name;

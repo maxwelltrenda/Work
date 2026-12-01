@@ -55,6 +55,19 @@ function updateBadges() {
   if (jb) { jb.hidden = !st.ready; jb.textContent = '!'; }
 }
 let lastSkillSig = '';
+/* Courage, under stamina, while the village has a boss up: how much you have and when the next one comes. Tap it for the boss. */
+function courageMeter() {
+  const el = $('#cour'); if (!el) return;
+  const R = typeof vil !== 'undefined' ? vil.raid : null, r = R && R.raid;
+  const on = !!(R && R.in_village && r && r.status === 'active' && R.courage_max);
+  el.hidden = !on;
+  if (!on) return;
+  const c = courageNow(), mx = R.courage_max;
+  $('#cour-now').textContent = Math.floor(c);
+  $('#cour-max').textContent = mx;
+  $('#cour-bar').style.setProperty('--p', Math.min(1, c / mx));
+  const nx = $('#cour-next'); nx.hidden = c >= mx; nx.textContent = c < mx ? `+1 in ${mmss((1 - (c % 1)) * R.courage_secs * 1000)}` : '';
+}
 function updateHeader(force) {
   syncStamina();
   showCoins(state.coins);
@@ -64,6 +77,7 @@ function updateHeader(force) {
   $('#stam-bar').style.setProperty('--p', Math.min(1, state.stamina / max));
   const bankEl = $('#stam-bank');
   if (bankEl) { bankEl.hidden = !bankCap(); bankEl.textContent = ` +${fmtShort(state.bank || 0)}`; bankEl.title = `${fmtN(state.bank || 0)} stamina saved in your bed`; }
+  courageMeter();
   $('#almanac').textContent = `Day ${dayNumber()} · ${season()} · ${weather().n}`;
   const buffs = Object.keys(I.buffs).filter(buffOn).map(b => `<button class="buff" data-act="buff" data-id="${b}" aria-label="${esc(I.buffs[b].n)}: what it does">${esc(I.buffs[b].n)} ${fmtT((state.buffs[b] - now()) / 1000)}</button>`).join('');
   const bEl = $('#buffs');
@@ -475,7 +489,11 @@ function handle(act, el, e) {
     case 'fight': fightSheet(id); return false;
     case 'move-info': { const m = id === 'strike' ? { n: 'Attack', desc: 'A plain attack with your weapon.' } : C.classes.moves[id]; if (m) toast(`${m.n}: ${m.desc}`); return false; }
     case 'fight-pal': { const w = fightPick.with; if (w.includes(id)) fightPick.with = w.filter(x => x !== id); else if (w.length < 2) w.push(id); else { w.shift(); w.push(id); } return true; }
-    case 'fight-go': startFight(fightPick.id, fightPick.with.slice()); return false;
+    case 'fight-go': {   // the button names the fight and the friends (older moves fall back to what the sheet picked)
+      const ok = new Set(fightPals().map(v => v.id));
+      const w = el.dataset.with != null ? el.dataset.with.split(',').filter(x => ok.has(x)) : fightPick.with.slice();
+      startFight(el.dataset.id || fightPick.id, [...new Set(w)].slice(0, 2)); return false;
+    }
     case 'class-choose': if (chooseClass(id)) { closeSheet(); return true; } return false;
     case 'vil-join': case 'vil-give': case 'vil-build': case 'vil-leave': case 'vil-setrank': case 'vil-handover': case 'vil-remove': villageAct(act, el); return false;
     case 'vil-rank': rankSheet(id); return false;
