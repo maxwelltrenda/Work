@@ -2,7 +2,7 @@
 const SUBS = {
   farm: [['fields', 'Fields'], ['orchard', 'Orchard'], ['animals', 'Animals'], ['pets', 'Pets']],
   wilds: [['explore', 'Explore'], ['mine', 'Mine'], ['stair', 'Lantern Stair']],
-  make: [['workshop', 'Workshop'], ['favs', 'Favourites'], ['kitchen', 'Kitchen'], ['bench', 'Bench'], ['cellar', 'Cellar']],
+  make: [['workshop', 'Workshop'], ['favs', 'Favorites'], ['kitchen', 'Kitchen'], ['bench', 'Bench'], ['cellar', 'Cellar']],
   town: [['village', 'Your village'], ['people', 'People'], ['hands', 'Farmhands'], ['army', 'Army'], ['war', 'War'], ['warshop', 'War shop'], ['yard', 'Training yard'], ['boss', 'Village boss'], ['inn', 'Inn'], ['shops', 'Shops'], ['board', 'Board'], ['mail', 'Mail']],
   bag: [['sheet', 'Character'], ['items', 'Bag'], ['perks', 'Perks'], ['feats', 'Feats'], ['almanac', 'Almanac'], ['bestiary', 'Bestiary'], ['settings', 'Settings']],
   market: [['sell', 'Sell'], ['shops', 'Shops']],
@@ -330,7 +330,7 @@ function syncFishDom() {
 /* ---- Make ---- */
 function viewMake() {
   const s = sub('make');
-  const titles = { favs: ['Favourites', 'The things you come back to'], workshop: ['Workshop', 'Turn raw goods into things worth more'], kitchen: ["Gran's kitchen", 'Meals restore stamina or give a boost'], bench: ['Workbench', 'Crafts while you are away'], cellar: ['Cellar', 'Patience pays: age goods into vintages'] };
+  const titles = { favs: ['Favorites', 'The things you come back to'], workshop: ['Workshop', 'Turn raw goods into things worth more'], kitchen: ["Gran's kitchen", 'Meals restore stamina or give a boost'], bench: ['Workbench', 'Crafts while you are away'], cellar: ['Cellar', 'Patience pays: age goods into vintages'] };
   const head = `<div class="view-head"><h1>${titles[s][0]}</h1></div>${subtabs('make', { bench: benchReady() > 0, cellar: casksReady() > 0 })}`;
   if (s === 'favs') return head + viewFavs();
   if (s === 'bench') return head + viewBench();
@@ -359,10 +359,10 @@ function recipeList(list, isOpen, act, skill, all) {
   return `<div class="recipes">${open.map(r => card(r, false)).join('')}${next.map(r => card(r, true)).join('')}</div>`;
 }
 
-/* Favourites (the Keepsake Shelf perk): recipes you starred, ready to make, then anything else you starred, a tap from its card */
+/* Favorites (the Keepsake Shelf perk): recipes you starred, ready to make, then anything else you starred, a tap from its card */
 const favList = () => (state.favs || []).filter(id => I.items[id] && (state.seen[id] || I.recipe[id] || I.meal[id]));
 const isFav = id => (state.favs || []).includes(id);
-const favStar = id => (perkRank('favs') ? `<button class="fav-star${isFav(id) ? ' on' : ''}" data-act="fav" data-id="${id}" aria-pressed="${isFav(id)}" aria-label="${isFav(id) ? 'Take it off your favourites' : 'Add it to your favourites'}">${isFav(id) ? '★' : '☆'}</button>` : '');
+const favStar = id => (perkRank('favs') ? `<button class="fav-star${isFav(id) ? ' on' : ''}" data-act="fav" data-id="${id}" aria-pressed="${isFav(id)}" aria-label="${isFav(id) ? 'Take it off your favorites' : 'Add it to your favorites'}">${isFav(id) ? '★' : '☆'}</button>` : '');
 function favToggle(id) {
   if (!perkRank('favs') || !I.items[id]) return false;
   const f = state.favs || (state.favs = []);

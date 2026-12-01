@@ -197,7 +197,7 @@ function exchangeSell(id) {
   return c;
 }
 
-/* Pets: each brings home finds over time; their favourite snack doubles the pace for a day. */
+/* Pets: each brings home finds over time; their favorite snack doubles the pace for a day. */
 const petOpen = p => unlocked(p.unlock);
 function petState(p) {
   const rec = state.pets[p.id];

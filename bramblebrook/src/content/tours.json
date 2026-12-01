@@ -124,7 +124,7 @@
     {
      "target": ".view .pen",
      "title": "A friend for the farm",
-     "text": "Pets wander off and bring things home: flowers, fish or shiny stones. Their favourite snack makes them twice as quick for the day."
+     "text": "Pets wander off and bring things home: flowers, fish or shiny stones. Their favorite snack makes them twice as quick for the day."
     }
    ]
   },
@@ -302,7 +302,7 @@
     {
      "target": ".view [data-act='gift']",
      "title": "One gift a day",
-     "text": "Give each person one gift a day. Everyone has favourites. Finding them out is half the fun."
+     "text": "Give each person one gift a day. Everyone has favorites. Finding them out is half the fun."
     }
    ]
   },
