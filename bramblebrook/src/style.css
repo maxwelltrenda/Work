@@ -1401,7 +1401,15 @@ body.touring .trk-pip, body:has(#scene-root .scene-wrap) .trk-pip { display: non
 .vb-sheet-head { display: flex; gap: 12px; align-items: center; }
 .vb-art.big { position: relative; left: auto; right: auto; width: 96px; flex: none; }
 @media (prefers-reduced-motion: reduce) { .vb-up, .vil-bld.just .vb-art, .vs-world, .vs-canopy, .vs-fog, .vs-light { animation: none; } .vs-mote { display: none; } }
-.vb-prio { position: absolute; bottom: -4px; right: calc(50% + 14px); font-size: 18px; font-style: normal; filter: drop-shadow(0 2px 2px rgba(0,0,0,.7)); animation: vb-bob 2.2s ease-in-out infinite; pointer-events: none; }
+/* the elder's priority building stands out (Max: "should be distinction when looking to see priority"): it glows gold,
+   stands in a pulsing pool of gold light, and wears a ribbon over its level */
+.vil-bld.prio .vb-art { filter: brightness(1.08) saturate(1.05) drop-shadow(0 0 1px var(--sun)) drop-shadow(0 0 1px var(--sun)) drop-shadow(0 0 8px color-mix(in srgb, var(--sun) 75%, transparent)) drop-shadow(0 3px 3px rgba(0,0,0,.6)); }
+.vil-bld.prio::before { left: -8%; right: -8%; bottom: -8%; height: 34%; background: radial-gradient(closest-side, color-mix(in srgb, var(--sun) 65%, transparent), transparent); animation: vb-glow 2.4s ease-in-out infinite; }
+@keyframes vb-glow { 50% { opacity: .45; transform: scale(.9); } }
+.vb-ptag { position: absolute; left: 50%; bottom: 19px; z-index: 2; transform: translate(-50%, 0); padding: 3px 7px; border-radius: 99px; background: var(--sun); color: #2a1a08; font: 800 10px/1.1 var(--font-ui, inherit); font-style: normal; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.6), 0 0 10px color-mix(in srgb, var(--sun) 60%, transparent); animation: vb-tag 2.2s ease-in-out infinite; pointer-events: none; }
+@keyframes vb-tag { 50% { transform: translate(-50%, -3px); } }
+.vil-bld.prio .vb-lv { border-color: var(--sun); box-shadow: 0 0 8px color-mix(in srgb, var(--sun) 70%, transparent); }
+@media (prefers-reduced-motion: reduce) { .vil-bld.prio::before, .vb-ptag { animation: none; } }
 .vb-buy { display: grid; gap: 8px; justify-items: start; margin-top: 4px; }
 .vb-buy .gbtn s { opacity: .6; font-weight: 500; }
 .tip-tag.gold { color: var(--sun); border-color: color-mix(in srgb, var(--sun) 45%, transparent); }
