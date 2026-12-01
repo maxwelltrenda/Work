@@ -163,4 +163,6 @@ function folk(id, size = 48) {
   if (!v) return '';
   return `<span class="mono" style="--h:${v.h}">${artCell('folk:' + id, size) || esc(v.mono || v.n[0])}</span>`;
 }
+// a villager standing in a fight beside you (no portrait tile)
+const folkFig = (id, S) => { const a = artCell('folk:' + id, S); return a ? `<span class="hero-fig" style="--hs:${S}px" aria-hidden="true"><i class="hf hf-body">${a}</i></span>` : folk(id, Math.round(S * 0.6)); };
 const chip = (id, n, cls = '') => `<span class="chip ${cls}">${pic(id, 20)} ${n != null ? `${n} ` : ''}${esc(itemName(id))}</span>`;

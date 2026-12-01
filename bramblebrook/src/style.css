@@ -1278,3 +1278,25 @@ body.touring .trk-pip, body:has(#scene-root .scene-wrap) .trk-pip { display: non
 .crit-pic { display: block; flex: none; width: var(--s, 48px); height: var(--s, 48px); background: url(critters.png) calc(var(--cc) * 100% / (var(--cn) - 1)) 0 / calc(var(--cn) * 100%) 100% no-repeat; image-rendering: pixelated; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5)); }
 .pen .big .crit-pic { margin: 0 auto; }
 .pet-dot .crit-pic { filter: none; }
+
+/* you, standing and wearing your gear (heroFig): positions are fractions of the 32px villager cell */
+.hero-fig { position: relative; display: block; flex: none; width: var(--hs); height: var(--hs); }
+.hero-fig .hf { position: absolute; display: block; line-height: 0; }
+.hero-fig .hf > .px, .hero-fig .hf > .emo { display: block; }
+.hf-body { inset: 0; z-index: 2; }
+.hf-cloak { left: 50%; top: 27%; transform: translateX(-50%); z-index: 1; filter: brightness(.85) drop-shadow(0 1px 0 rgba(0, 0, 0, .5)); }
+.hf-head { left: 48%; top: -5%; transform: translateX(-50%); z-index: 3; }
+.hf-off { left: 4%; top: 41%; z-index: 4; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6)); }
+.hf-wpn { z-index: 5; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6)); }
+.hf-wpn.blade { left: 57%; top: 18%; }
+.hf-wpn.book, .hf-wpn.orb { left: 54%; top: 42%; }
+.scene.battle .bunit.party .bpic { width: auto; height: auto; }
+.scene.battle .bunit.party .hero-fig { filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .6)); margin-bottom: -6px; }
+/* the gear screen: you in the middle, armour slots left, what you hold right */
+.gear-doll { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; margin-top: 8px; }
+.doll-side { display: grid; gap: 8px; min-width: 0; }
+.doll-hero { display: grid; place-items: center; padding: 8px 2px 4px; border-radius: 16px; background: radial-gradient(60% 55% at 50% 55%, rgba(255, 200, 120, .16), transparent 70%); }
+.gear-doll .gear-slot { flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 8px 6px; }
+.gear-doll .gear-slot > span:not(.emo) { justify-items: center; max-width: 100%; }
+.gear-doll .gear-slot > span:not(.emo) { width: 100%; }
+.gear-doll .gear-slot b { display: block; width: 100%; font-size: 12px; }
