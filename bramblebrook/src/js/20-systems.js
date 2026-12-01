@@ -214,9 +214,14 @@ function explore(n, cider) {
   if (rare.length) toast(`Rare find: ${rare.map(itemName).join(', ')}!`, 'lvl');
   maybeEncounter(a.id, times);
 }
+/* Encounters: the scenes that interrupt exploring (and digging). Max found them too many twice over, so now: at most
+   one every 20 minutes, a press of Explore brings one at most 15% of the time, and one you've met before comes back
+   only one time in five, with a Skip button. The gap is kept in the farm (encLast), so the server rolls the same. */
+const ENC_GAP = 20 * 60000;
 function maybeEncounter(where, tries) {
-  const chance = 1 - Math.pow(1 - 0.03 * (1 + charmFx('encounter') / 100), tries);
-  if (rand() > Math.min(0.35, chance)) return;
+  if (now() - (state.encLast || 0) < ENC_GAP) return;
+  const chance = 1 - Math.pow(1 - 0.015 * (1 + charmFx('encounter') / 100), tries);
+  if (rand() > Math.min(0.15, chance)) return;
   const pool = I.encs.filter(e => e.where.includes(where) && reqMet(e.req) && !(e.once && state.encDone[e.id]));
   if (!pool.length) return;
   const [e] = pickWeighted(pool.map(x => [x, x.weight]));
@@ -224,6 +229,7 @@ function maybeEncounter(where, tries) {
   const met = !!(state.encSeen || {})[e.id];
   if (met && rand() < 0.8) return;
   (state.encSeen = state.encSeen || {})[e.id] = now();
+  state.encLast = now();
   setTimeout(() => { encRepeat = met; playAdventure(e, true); }, 350);
 }
 
