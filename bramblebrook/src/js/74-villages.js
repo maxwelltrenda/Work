@@ -171,8 +171,66 @@ function villageScene(banner = '') {
   }).join('');
   const lights = (A.lights || []).map(([x, y], i) => `<i class="vs-light" style="--x:${x};--y:${y};--fl:${(2.2 + (i * 0.7) % 1.6).toFixed(1)}s"></i>`).join('');
   const motes = Array.from({ length: 16 }, (_, i) => `<i class="vs-mote" style="--mx:${(i * 37 + 11) % 96};--my:${(i * 53 + 17) % 90};--md:${7 + (i * 5) % 8}s;--ml:-${(i * 1.7) % 9}s"></i>`).join('');
-  return `<div class="vil-place"><div class="vil-scene${banner ? ' with-bar' : ''}" style="--cols:${A.cols};--rows:${A.rows}"><div class="vs-world"><div class="vs-ground"></div>${lights}${blds}</div>
+  if (!ENGINE) setTimeout(startVilWalkers, 0);
+  return `<div class="vil-place"><div class="vil-scene${banner ? ' with-bar' : ''}" style="--cols:${A.cols};--rows:${A.rows}"><div class="vs-world"><div class="vs-ground"></div>${lights}${blds}<div class="vs-walkers" id="vs-walkers"></div></div>
     <div class="vs-fog"></div><div class="vs-fog two"></div>${motes}<div class="vs-canopy"></div></div>${banner}</div>`;
+}
+/* People in the village: you, your neighbours in their own looks, and a couple of villagers walk its lanes (a little map
+   of where the paths meet, in tiles, from tools/compose_village.py's ground), stop a while, and walk on. Tap a neighbour
+   for their profile. Only the page draws them. */
+const VIL_NODES = { hall: [8, 5.15], pNW: [6.6, 5.7], pNE: [9.4, 5.7], pW: [6.5, 7.4], pE: [9.5, 7.4], pSW: [6.6, 9.1], pSE: [9.4, 9.1], pS: [8, 9.4],
+  gC: [3.1, 5.3], gran: [3.1, 4.4], mC: [13, 5.3], mark: [13, 4.4], smith: [4.2, 7.3], comm: [12.4, 7.3], lS: [8, 11.2], dock: [4.9, 11.2], shrine: [11.3, 11.2], exit: [8, 12.7] };
+const VIL_EDGES = [['hall', 'pNW'], ['hall', 'pNE'], ['pNW', 'pNE'], ['pNW', 'pW'], ['pW', 'pSW'], ['pNE', 'pE'], ['pE', 'pSE'], ['pSW', 'pS'], ['pS', 'pSE'],
+  ['pNW', 'gC'], ['gC', 'gran'], ['pNE', 'mC'], ['mC', 'mark'], ['pW', 'smith'], ['pE', 'comm'], ['pS', 'lS'], ['lS', 'dock'], ['lS', 'shrine'], ['lS', 'exit']];
+const vilNext = n => VIL_EDGES.filter(e => e.includes(n)).map(e => (e[0] === n ? e[1] : e[0]));
+const vilWalk = { walkers: [], tick: 0 };
+function startVilWalkers() {
+  const box = document.getElementById('vs-walkers'), A = VART(), P = I.people || {};
+  if (!box || !A) return;
+  clearInterval(vilWalk.tick); vilWalk.walkers.forEach(w => clearTimeout(w.t)); vilWalk.walkers = [];
+  const who = [];
+  if (state.face && P['face:' + state.face]) who.push({ base: 'face:' + state.face, stand: 'face:' + state.face, name: state.name || 'You' });
+  for (const m of vil.members || []) {
+    if (m.user_id === (online && online.user) || who.length >= 6) continue;
+    const p = vil.profiles[m.user_id], f = p && p.public && p.public.face;
+    if (f && P['face:' + f]) who.push({ base: 'face:' + f, stand: 'face:' + f, name: (p.public.name || p.username || 'A neighbour'), uid: m.user_id });
+  }
+  for (const id of ['hazel', 'tobin', 'oakley']) if (who.length < 8 && P['walkn:' + id]) who.push({ base: id, stand: 'folk:' + id, name: (I.vil[id] || {}).short || (I.vil[id] || {}).n || id });
+  const keys = Object.keys(VIL_NODES), still = reducedMotion();
+  const S = Math.round(box.getBoundingClientRect().width / A.cols * 1.7);
+  who.forEach((w, i) => {
+    w.at = keys[(i * 7 + 3) % keys.length]; w.frame = 0; w.n = P['walkn:' + w.base] || 0;
+    w.el = document.createElement(w.uid ? 'button' : 'span');
+    w.el.className = 'vw'; w.el.title = w.name; w.el.setAttribute('aria-label', w.name);
+    if (w.uid) { w.el.dataset.act = 'online-profile'; w.el.dataset.id = w.uid; }
+    w.el.innerHTML = `<i class="pp" style="--s:${S}px"></i>`;
+    w.img = w.el.firstChild;
+    place(w, false); show(w, w.stand);
+    box.appendChild(w.el); vilWalk.walkers.push(w);
+    if (!still) w.t = setTimeout(() => go(w), 800 + i * 900);
+  });
+  function place(w, moving, secs = 0) {
+    const [x, y] = VIL_NODES[w.at];
+    w.el.style.transition = moving ? `left ${secs}s linear, top ${secs}s linear` : 'none';
+    w.el.style.left = (x / A.cols * 100) + '%'; w.el.style.top = (y / A.rows * 100) + '%';
+  }
+  function show(w, key) { const k = P[key]; if (k) { w.img.className = 'pp' + (k[0] ? ' pw' : ''); w.img.style.setProperty('--c', k[1]); w.img.style.setProperty('--r', k[2]); } }
+  function go(w) {
+    if (!document.body.contains(w.el)) return;
+    const opts = vilNext(w.at), back = w.from;
+    const to = (opts.length > 1 ? opts.filter(o => o !== back) : opts)[Math.floor(Math.random() * Math.max(1, opts.length - (opts.length > 1 ? 1 : 0)))] || opts[0];
+    const [x0] = VIL_NODES[w.at], [x1, y1] = VIL_NODES[to], [, y0] = VIL_NODES[w.at];
+    const secs = Math.hypot(x1 - x0, y1 - y0) * 0.95;
+    w.img.style.transform = x1 < x0 - 0.05 ? 'scaleX(-1)' : '';
+    w.from = w.at; w.at = to; w.walking = w.n > 0;
+    place(w, true, secs);
+    w.t = setTimeout(() => { w.walking = false; w.img.style.transform = ''; show(w, w.stand); w.t = setTimeout(() => go(w), 1500 + Math.random() * 3500); }, secs * 1000);
+  }
+  // one clock steps every walker's feet; it stops itself when the village is gone
+  vilWalk.tick = setInterval(() => {
+    if (!document.getElementById('vs-walkers')) { clearInterval(vilWalk.tick); vilWalk.walkers.forEach(w => clearTimeout(w.t)); vilWalk.walkers = []; return; }
+    for (const w of vilWalk.walkers) if (w.walking) { w.frame = (w.frame + 1) % w.n; show(w, `walk:${w.base}:${w.frame}`); }
+  }, 120);
 }
 // the trees in front move a little more than the village as the page scrolls past it
 function vilParallax() {

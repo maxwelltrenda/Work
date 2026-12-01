@@ -1413,3 +1413,10 @@ body.touring .trk-pip, body:has(#scene-root .scene-wrap) .trk-pip { display: non
 .title-pick small { color: var(--muted); font-size: 12px; }
 .title-pick.on { border-color: color-mix(in srgb, var(--sun) 70%, transparent); background: color-mix(in srgb, var(--sun) 14%, var(--surface-2)); box-shadow: 0 0 12px color-mix(in srgb, var(--sun) 25%, transparent); }
 .title-pick.on small { color: var(--sun); }
+
+/* people walking the village's lanes: feet on the point, a shadow under them */
+.vs-walkers { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.vw { position: absolute; transform: translate(-50%, -88%); appearance: none; border: 0; padding: 0; background: none; pointer-events: auto; cursor: pointer; line-height: 0; }
+span.vw { pointer-events: none; }
+.vw::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: 8%; height: 10%; border-radius: 50%; background: rgba(0,0,0,.45); z-index: -1; }
+.vw .pp { display: block; filter: brightness(.92) drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
