@@ -149,6 +149,11 @@ function pic(id, size = 32, extra = '') {
   if (!it) return '';
   return `<span class="emo ${extra}" aria-hidden="true" style="--s:${size}px${it.f ? `;filter:${it.f}` : ''}">${it.i}</span>`;
 }
+// the valley's animals, pets and creatures as drawn pictures (critters.png, bestiary.json "art"); the emoji where none is drawn
+function critter(key, emoji, size) {
+  const A = C.bestiary && C.bestiary.art, c = A && A.map ? A.map[key] : null;
+  return c == null ? `<span class="emo" style="--s:${Math.round(size * 0.78)}px">${emoji}</span>` : `<span class="crit-pic" style="--cc:${c};--cn:${A.n};--s:${size}px" aria-hidden="true"></span>`;
+}
 function stagePic(crop, stage, size) {
   return artCell(`stage:${crop}:${stage}`, size, 'sprout') || `<span class="emo sprout" style="--s:${size}px">${stage < 3 ? '🌱' : stage < 4 ? '🌿' : I.items[crop].i}</span>`;
 }

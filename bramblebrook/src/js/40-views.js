@@ -121,16 +121,16 @@ function viewOrchard() {
 function petRowHTML(a) {
   const n = animalRec(a.id).n, done = pettedIdx(a.id);
   const dots = Array.from({ length: n }, (_, i) => done.includes(i)
-    ? `<span class="pet-dot done" aria-label="${esc(a.one)} ${i + 1}, petted today">${a.i}<small>♥</small></span>`
-    : `<button class="pet-dot" data-act="pet-one" data-id="${a.id}" data-i="${i}" aria-label="Pet ${esc(a.one.toLowerCase())} ${i + 1}">${a.i}</button>`).join('');
+    ? `<span class="pet-dot done" aria-label="${esc(a.one)} ${i + 1}, petted today">${critter('animal:' + a.id, a.i, 34)}<small>♥</small></span>`
+    : `<button class="pet-dot" data-act="pet-one" data-id="${a.id}" data-i="${i}" aria-label="Pet ${esc(a.one.toLowerCase())} ${i + 1}">${critter('animal:' + a.id, a.i, 34)}</button>`).join('');
   const whole = done.length < n && perkRank('petall') >= 1 ? `<button class="btn small sun" data-act="pet-pen" data-id="${a.id}">Pet all ${n - done.length}</button>` : '';
   return `<div class="pet-row"><div class="row between"><span class="sub">${done.length >= n ? 'All petted today' : `Pet each one · ${done.length}/${n}`}</span>${whole}</div><div class="pet-dots">${dots}</div></div>`;
 }
 function viewAnimals() {
   const cards = I.animals.map(a => {
-    if (!unlocked(a.unlock)) return `<div class="card locked-card pen"><span class="big" style="filter:grayscale(1)">${a.i}</span><div><b>${esc(a.n)}</b><p class="sub">${esc(unlockHint(a.unlock))}</p></div></div>`;
+    if (!unlocked(a.unlock)) return `<div class="card locked-card pen"><span class="big" style="filter:grayscale(1)">${critter('animal:' + a.id, a.i, 56)}</span><div><b>${esc(a.n)}</b><p class="sub">${esc(unlockHint(a.unlock))}</p></div></div>`;
     const s = animalState(a);
-    return `<div class="card pen"><span class="big" aria-hidden="true">${a.i}</span>
+    return `<div class="card pen"><span class="big" aria-hidden="true">${critter('animal:' + a.id, a.i, 56)}</span>
       <div class="pen-head"><b>${esc(a.home)}</b><span class="chip plain">${s.rec.n}/${a.max} ${esc(a.n.toLowerCase())}</span></div>
       <div style="display:grid;gap:8px">
         <p class="sub">Each makes ${pic(a.produce, 18)} ${esc(itemName(a.produce))} every ${fmtT(a.every)}. ${s.rec.n ? (s.ready ? `<b>${s.ready} ready.</b>` : `Next in ${fmtT(s.next)}.`) : ''}</p>

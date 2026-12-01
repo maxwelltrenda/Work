@@ -1,4 +1,5 @@
 {
+  "art": {"note": "Cells in critters.png, 64px each, built by tools/compose_critters.py from assets/critterkit/.", "n": 16, "map": {"animal:bee": 0, "animal:chicken": 1, "animal:cow": 2, "animal:sheep": 3, "beast:bridge_troll": 4, "beast:cloud_sheep": 5, "beast:dune_hare": 6, "beast:foghorn_seal": 7, "beast:glass_crab": 8, "beast:glow_newt": 9, "beast:lantern_moth": 10, "beast:moss_sprite": 11, "beast:pebble_hog": 12, "beast:river_otters": 13, "beast:star_fox": 14, "beast:witch_cat": 15}},
   "creatures": [
     { "id": "moss_sprite", "n": "Moss Sprite", "i": "🍃", "where": ["woods"],
       "blurb": "A thumb-high tuft of moss that hums to itself and tidies the forest floor when nobody is looking.",
