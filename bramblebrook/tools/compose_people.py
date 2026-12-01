@@ -40,27 +40,45 @@ def sheet(key):
     return out
 
 def colour_map(base, look, neck):
-    """base colour -> the look's colour, wherever the two are drawn at the same place below the neck"""
+    """base colour -> the look's colour, learned wherever the two are drawn at the same place: the face and head as well
+    as the body, since that's where a tiefling's skin or a dwarf's beard mostly is (below the neck they often differ in
+    shape, and learned only there, a purple tiefling kept the base's red hands and tail and every dwarf its red beard).
+    A colour the outfit uses that wasn't learned but sits close to one that was follows it by the same shift."""
     pairs = defaultdict(Counter)
     bp, lp = base.load(), look.load()
-    for y in range(neck, CELL):
+    for y in range(CELL):
         for x in range(CELL):
             b, l = bp[x, y], lp[x, y]
             if b[3] > 200 and l[3] > 200: pairs[b[:3]][l[:3]] += 1
     out = {}
     for b, c in pairs.items():
         top, n = c.most_common(1)[0]
-        if top != b and n >= 2 and n / sum(c.values()) >= 0.6: out[b] = top
+        if top != b and n >= 2 and n / sum(c.values()) >= 0.5: out[b] = top
     return out
+
+def near(cmap, col, reach=22):
+    """the mapping for a colour close to one that was learned: the same shift, kept in range"""
+    best, d = None, reach * reach * 3
+    for b in cmap:
+        dd = sum((u - v) ** 2 for u, v in zip(b, col))
+        if dd < d: best, d = b, dd
+    if best is None: return None
+    t = cmap[best]
+    return tuple(max(0, min(255, c + (tt - bb))) for c, tt, bb in zip(col, t, best))
 
 def compose(outfit, look, base, neck):
     im = outfit.copy()
     cmap = colour_map(base, look, neck)
+    # only colours the base body is drawn in are recoloured (skin, hair, beard, tail): the armour keeps its own
+    base_cols = {px[:3] for px in base.getdata() if px[3] > 200}
     p, lp = im.load(), look.load()
     for y in range(CELL):
         for x in range(CELL):
             if y < neck: p[x, y] = lp[x, y]
-            elif p[x, y][3] and p[x, y][:3] in cmap: p[x, y] = cmap[p[x, y][:3]] + (p[x, y][3],)
+            elif p[x, y][3]:
+                c = p[x, y][:3]
+                m = cmap.get(c) or (near(cmap, c) if c in base_cols else None)
+                if m: p[x, y] = m + (p[x, y][3],)
     return im
 
 def main():
