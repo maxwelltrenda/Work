@@ -1185,3 +1185,13 @@ h1, h2, h3, .brand b, .btn.big, .story b, .packet .band, .plot-empty, .pen-head 
 .cstat span { font-size: 18px; line-height: 1.2; } .cstat b { font-size: 20px; line-height: 1.1; color: #fff3d6; } .cstat small { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .class-card .bmoves .mv { min-height: 58px; }
 .perk-tags.start { justify-content: flex-start; }
+
+/* a painted land: one picture per region from lands.png, 640x288, with its ten plots cleared at fixed places
+   (tools/compose_lands.py); the tap squares sit exactly on them: 2.5% in and a plot every 20% across, 5.556% down and a row
+   every 55.556%, each 15% x 33.333% */
+.region-land.painted { aspect-ratio: 640 / 288; background: url(lands.png) 0 calc(var(--li) * 100% / (var(--ln) - 1)) / 100% calc(var(--ln) * 100%) no-repeat; image-rendering: pixelated; }
+.region-land.painted .land-plots { position: absolute; inset: 0; display: block; padding: 0; }
+.region-land.painted .land-plot { position: absolute; left: calc(2.5% + var(--c) * 20%); top: calc(5.556% + var(--r) * 55.556%); width: 15%; height: 33.333%; aspect-ratio: auto; background: transparent; border-color: transparent; border-radius: 6px; }
+.region-land.painted .land-plot.empty { border: 1.5px dashed rgba(255, 240, 210, .45); background: rgba(0, 0, 0, .1); }
+.region-land.painted .land-plot.fog { background: rgba(6, 3, 5, .55); border: 0; }
+.region-land.painted .land-plot:hover { border-color: rgba(255, 240, 210, .5); }

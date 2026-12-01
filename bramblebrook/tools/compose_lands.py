@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Builds assets/lands.png: one painted piece of land per army region, each with its ten building plots cleared at fixed
+places, from the region's ground tiles and scenery (assets/landkit/, drawn with PixelLab in the game's own colours).
+
+Each land is laid on a 21x10 grid of 32px tiles and cropped by half a tile all round to 640x288:
+  - the region's ground everywhere (the tileset's 'upper' terrain), a dirt road along the middle (its 'lower' one);
+  - two rows of five plots, each a 3x3-tile square whose middle is cleared to bare earth (corner-matched Wang tiles,
+    so every edge blends), at x = 16 + 128c, y = 16 or 176, 96px square. src/style.css places the tap squares there;
+  - scenery from the region's own set scattered on the grass, never on a plot or the road.
+Usage: python3 tools/compose_lands.py   (reads assets/landkit/, writes assets/lands.png)"""
+import json, random, os
+from PIL import Image
+
+ROOT = os.path.join(os.path.dirname(__file__), '..')
+KIT = os.path.join(ROOT, 'assets', 'landkit')
+REGIONS = ['marches', 'fells', 'weald', 'heights', 'reach']
+T, COLS, ROWS = 32, 21, 10
+PLOT_COLS = [1 + 4 * c for c in range(5)]
+PLOT_ROWS = [1, 6]
+ROAD_V = 5          # the road runs along this vertex row (between tile rows 4 and 5)
+
+def tiles(region):
+    sheet = Image.open(os.path.join(KIT, f'ts-{region}.png')).convert('RGBA')
+    meta = json.load(open(os.path.join(KIT, f'ts-{region}.json')))
+    by = {}
+    for t in meta['tiles']:
+        c = t['corners']; b = t['bounding_box']
+        key = tuple(c[k] == 'lower' for k in ('NW', 'NE', 'SW', 'SE'))
+        by.setdefault(key, []).append(sheet.crop((b['x'], b['y'], b['x'] + b['width'], b['y'] + b['height'])))
+    return by
+
+def plot_cells():
+    cells = set()
+    for c in PLOT_COLS:
+        for r in PLOT_ROWS:
+            for dx in range(3):
+                for dy in range(3): cells.add((c + dx, r + dy))
+    return cells
+
+def land(region, props, rng):
+    by = tiles(region)
+    V = [[False] * (ROWS + 1) for _ in range(COLS + 1)]      # True = bare earth at this tile corner
+    for c in PLOT_COLS:
+        for r in PLOT_ROWS:
+            for vx in (c + 1, c + 2):
+                for vy in (r + 1, r + 2): V[vx][vy] = True
+    for vx in range(COLS + 1): V[vx][ROAD_V] = True
+    # a few worn patches in the margins, so the ground isn't a perfect pattern
+    for _ in range(4):
+        vx, vy = rng.choice([(rng.randrange(COLS + 1), rng.choice([0, ROWS])), (rng.choice([0, COLS]), rng.randrange(ROWS + 1))])
+        V[vx][vy] = True
+    im = Image.new('RGBA', (COLS * T, ROWS * T))
+    for tx in range(COLS):
+        for ty in range(ROWS):
+            key = (V[tx][ty], V[tx + 1][ty], V[tx][ty + 1], V[tx + 1][ty + 1])
+            im.alpha_composite(rng.choice(by[key]), (tx * T, ty * T))
+    # scenery on the grass: never on a plot, never on the road
+    busy = plot_cells() | {(x, y) for x in range(COLS) for y in (ROAD_V - 1, ROAD_V)}
+    free = [(x, y) for x in range(COLS) for y in range(ROWS) if (x, y) not in busy]
+    rng.shuffle(free)
+    placed = []
+    for (x, y) in free[:26]:
+        p = rng.choice(props)
+        ox, oy = rng.randint(-6, 6), rng.randint(-6, 4)
+        placed.append((y * T + oy, x * T + ox, p))
+    for py, px, p in sorted(placed, key=lambda t: t[0]):       # back to front
+        im.alpha_composite(p, (max(0, px), max(0, py)))
+    return im.crop((T // 2, T // 2, COLS * T - T // 2, ROWS * T - T // 2))
+
+def main():
+    idx = json.load(open(os.path.join(KIT, 'props.json')))
+    sheet = Image.open(os.path.join(KIT, 'props.png')).convert('RGBA')
+    cell = lambda i: sheet.crop((i * 32, 0, i * 32 + 32, 32))
+    out = None
+    for n, region in enumerate(REGIONS):
+        props = [cell(i) for i in idx[region] + idx['any']]
+        img = land(region, props, random.Random(1000 + n))
+        if out is None: out = Image.new('RGBA', (img.width, img.height * len(REGIONS)))
+        out.alpha_composite(img, (0, n * img.height))
+    out.convert('RGB').save(os.path.join(ROOT, 'assets', 'lands.png'), optimize=True)
+    print('lands.png', out.size)
+
+if __name__ == '__main__':
+    main()

@@ -3,7 +3,10 @@
    out on it in two rows of five; until the picture exists the region's ground is a plain wash of its colours. Each
    owned square shows its building (army.json "art", one picture per building, else its icon) and its tier; squares
    not yet bought are faint outlines; tap a square to see or build on it. Only the page uses this; the rules never do. */
-const LAND_ART = () => (C.army && C.army.landArt) || {};
+// the lands' pictures: one sheet (lands.png), a region per row, army.json "landArt": { n, map: { region: row } }. Each is drawn
+// on a grid with its ten plots cleared at fixed places (tools/compose_lands.py), so the squares sit exactly on them.
+const LAND_ART = () => (C.army && C.army.landArt) || null;
+const landRow = R => { const A = LAND_ART(); return A && A.map && A.map[R.id] != null ? A.map[R.id] : null; };
 // the buildings' pictures: one sheet (buildings.png), a square cell per building, army.json "art": { n, map: { id: cell } };
 // a building drawn in stages maps the tier each drawing starts at to its cell ({ "1": 0, "4": 11, "6": 16 }), so it
 // grows grander as it climbs and is grandest fully upgraded
@@ -27,18 +30,19 @@ function landBuilding(b, t) {
 }
 function landPlot(i) {
   const lands = armyLands(), L = AC().lands[i];
-  if (i >= lands.length) return `<div class="land-plot fog" aria-hidden="true"></div>`;
+  const at = `style="--c:${i % armyPer() % 5};--r:${Math.floor(i % armyPer() / 5)}"`;
+  if (i >= lands.length) return `<div class="land-plot fog" ${at} aria-hidden="true"></div>`;
   const sp = lands[i];
-  if (!sp) return `<button class="land-plot empty" data-act="army-spot" data-l="${i}" aria-label="${esc(L.n)}: build here"><span class="lp-plus">＋</span></button>`;
+  if (!sp) return `<button class="land-plot empty" ${at} data-act="army-spot" data-l="${i}" aria-label="${esc(L.n)}: build here"><span class="lp-plus">＋</span></button>`;
   const b = armyBld(sp.b); if (!b) return '<div class="land-plot fog"></div>';
   const cap = crewCap(sp), want = cap && (sp.c | 0) < cap;
   const pips = Array.from({ length: 6 }, (_, k) => `<i class="${k < sp.t ? 'on' : ''}"></i>`).join('');
-  return `<button class="land-plot t${sp.t}${want ? ' want' : ''}" data-act="army-spot" data-l="${i}" aria-label="${esc(L.n)}: ${esc(tierName(b, sp.t))}, tier ${sp.t}">${landBuilding(b, sp.t)}<span class="lp-pips">${pips}</span></button>`;
+  return `<button class="land-plot t${sp.t}${want ? ' want' : ''}" ${at} data-act="army-spot" data-l="${i}" aria-label="${esc(L.n)}: ${esc(tierName(b, sp.t))}, tier ${sp.t}">${landBuilding(b, sp.t)}<span class="lp-pips">${pips}</span></button>`;
 }
 // one region: its land with ten squares, then what's next to buy there
 function landRegion(r) {
   const R = AC().regions[r], per = armyPer(), from = r * per, lands = armyLands(), next = armyNextLand();
-  const art = LAND_ART()[R.id];
+  const row = landRow(R);
   let plots = '';
   for (let i = from; i < from + per && i < AC().lands.length; i++) plots += landPlot(i);
   let buy = '';
@@ -50,5 +54,5 @@ function landRegion(r) {
   const owned = Math.max(0, Math.min(per, lands.length - from));
   return `<div class="label">${esc(R.n)} <span class="muted">· ${owned}/${per}</span></div>
     ${owned ? '' : `<p class="sub army-blurb">${esc(R.blurb)}${R.power ? ` Opens at ${fmtN(R.power)} Power.` : ''}</p>`}
-    <div class="region-land land-${R.id}${art ? ' painted' : ''}"${art ? ` style="background-image:url(${esc(art)})"` : ''}><div class="land-plots">${plots}</div></div>${buy}`;
+    <div class="region-land land-${R.id}${row != null ? ' painted' : ''}"${row != null ? ` style="--li:${row};--ln:${LAND_ART().n}"` : ''}><div class="land-plots">${plots}</div></div>${buy}`;
 }
