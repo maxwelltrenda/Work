@@ -164,38 +164,73 @@ function maybeDelve(floor) {
 }
 const openDelves = () => ((C.delves || {}).list || []).filter(d => d.floor <= state.mine.deepest && !state.delvesDone[d.id]);
 
-/* Character creation: name, background, look and class. Runs once; older saves get the steps after the name. */
-const FACES = () => Object.keys(I.art).filter(k => k.startsWith('face:')).map(k => k.slice(5));
-function createCharacter(isNew) {
-  const step2 = () => {
-    $('#scene-root').innerHTML = sceneShell({ title: isNew ? 'Before the valley' : 'Your character sheet' }, `
-      <div class="say">${isNew ? 'Who were you, before the letter came?' : 'Every adventurer needs a character sheet. Who were you, before the valley?'}</div>
-      <p class="sub">Your background makes one kind of dice roll easier (+2 to it) and gives you a starting kit. There's no wrong choice.</p>
-      <div class="bg-grid">${C.core.backgrounds.map(b => `<button class="bg-card" data-bg="${b.id}"><b>${esc(b.n)}</b><small class="bg-skill">+2 to ${esc(skillName(b.skill))} rolls</small><span>${esc(b.blurb)}</span><small class="muted">Starts with ${esc(giveSummary(b.kit))}</small></button>`).join('')}</div>`);
-    $$('[data-bg]').forEach(btn => btn.addEventListener('click', () => { charPick('bg', btn.dataset.bg, isNew); play('pick'); step3(); }));
+/* Character creation, as a builder (Max): your character stands large in the middle and you flip through each
+   choice with the arrows either side: your people (race), your look, how you fight (class), who you were (background).
+   Nothing is kept until the last step, then the picks are recorded in order (race, background, look, class) as moves,
+   so the server builds the same character. only: just some steps (['race', 'look'] to change your look later). */
+const FACES = () => RACES().reduce((a, r) => a.concat(r.looks || []), []).filter(f => I.art['face:' + f] || (I.people && I.people['face:' + f]));
+const BUILD_STEPS = { race: 'Your people', look: 'Your look', cls: 'How you fight', bg: 'Who you were', done: 'Ready?' };
+let cbKeys = null;
+function createCharacter(isNew, only) {
+  const steps = only || ['race', 'look', 'cls', 'bg', 'done'];
+  const pick = { race: raceDef(state.race) ? state.race : 'human', face: state.face || '', cls: (state.combat && state.combat.cls) || '', bg: state.bg || '' };
+  const looksOf = race => ((raceDef(race) || {}).looks || []).filter(f => FACES().includes(f));
+  if (!looksOf(pick.race).includes(pick.face)) { pick.race = raceOfLook(pick.face) || pick.race; if (!looksOf(pick.race).includes(pick.face)) pick.face = looksOf(pick.race)[0] || ''; }
+  if (!pick.cls) pick.cls = (C.classes.classes[0] || {}).id || '';
+  if (!pick.bg) pick.bg = (C.core.backgrounds[0] || {}).id || '';
+  const opts = { race: () => RACES().filter(r => looksOf(r.id).length).map(r => r.id), look: () => looksOf(pick.race), cls: () => C.classes.classes.map(c => c.id), bg: () => C.core.backgrounds.map(b => b.id) };
+  const field = { race: 'race', look: 'face', cls: 'cls', bg: 'bg' };
+  let at = 0;
+  const flip = d => {
+    const k = steps[at], list = opts[k] ? opts[k]() : [];
+    if (list.length < 2) return;
+    const i = (list.indexOf(pick[field[k]]) + d + list.length) % list.length;
+    pick[field[k]] = list[i];
+    if (k === 'race') pick.face = looksOf(pick.race)[0] || pick.face;
+    play('pick'); draw();
   };
-  const step3 = () => {
-    const faces = FACES();
-    $('#scene-root').innerHTML = sceneShell({ title: 'Your look' }, `
-      <div class="say">And how do folks in Bramblebrook see you?</div>
-      <div class="face-grid">${faces.map(f => `<button class="face" data-face="${f}" aria-label="Portrait option">${artCell('face:' + f, 48)}</button>`).join('')}</div>`);
-    $$('[data-face]').forEach(btn => btn.addEventListener('click', () => { play('pick'); if (!charPick('face', btn.dataset.face, isNew)) step4(); }));
+  const bonusTags = r => Object.entries((r && r.bonus) || {}).map(([k, v]) => `<span>+${v} ${esc(C.classes.abilities[k].short)}</span>`).join('');
+  const info = k => {
+    if (k === 'race') { const r = raceDef(pick.race); return `<h3>${esc(r.n)}</h3><div class="perk-tags">${bonusTags(r)}</div><p class="sub">${esc(r.blurb)}</p>`; }
+    if (k === 'look') { const L = looksOf(pick.race); return `<h3>${esc(raceDef(pick.race).n)}</h3><p class="cb-count">${L.indexOf(pick.face) + 1} of ${L.length}</p>`; }
+    if (k === 'cls') {
+      const c = clsDef(pick.cls), b = statBlock(c.id, 1, { race: (raceDef(pick.race) || {}).bonus });
+      return `<h3>${c.icon} ${esc(c.n)}</h3><div class="perk-tags"><span>${c.role === 'front' ? '🛡️ Front row' : '🏹 Back row'}</span><span>❤️ ${b.hp} health</span><span>🛡️ ${b.ac} armour</span></div>
+        <p class="sub">${esc(c.blurb)}</p><div class="perk-tags">${c.moves.map(m => `<span>${esc(C.classes.moves[m].n)}</span>`).join('')}</div>`;
+    }
+    if (k === 'bg') { const g = C.core.backgrounds.find(x => x.id === pick.bg); return `<h3>${esc(g.n)}</h3><div class="perk-tags"><span>+2 ${esc(skillName(g.skill))}</span></div><p class="sub">${esc(g.blurb)}</p><p class="cb-kit">🎒 ${esc(giveSummary(g.kit))}</p>`; }
+    const r = raceDef(pick.race), c = clsDef(pick.cls), g = C.core.backgrounds.find(x => x.id === pick.bg);
+    return `<h3>${esc(state.name || 'You')}</h3><div class="perk-tags"><span>${esc(r.n)}</span>${c ? `<span>${c.icon} ${esc(c.n)}</span>` : ''}${g ? `<span>${esc(g.n)}</span>` : ''}</div>`;
   };
-  // D&D-style class: how you fight in battles later on
-  const step4 = () => {
-    $('#scene-root').innerHTML = sceneShell({ title: 'How you fight' }, `
-      <div class="say">One more thing. When trouble finds you, how do you deal with it?</div>
-      <p class="sub">Your class is how you fight in battles: your hit points, your armour and your special moves. You can change it any time on your character sheet.</p>
-      <div class="bg-grid">${C.classes.classes.map(c => { const b = statBlock(c.id, 1);
-        return `<button class="bg-card" data-cls="${c.id}"><b>${c.icon} ${esc(c.n)}</b><small class="bg-skill">${c.role === 'front' ? 'Front row' : 'Back row'} · ${b.hp} hit points · armour ${b.ac}</small><span>${esc(c.blurb)}</span><small class="muted">Moves: ${c.moves.map(m => esc(C.classes.moves[m].n)).join(', ')}</small></button>`; }).join('')}</div>`);
-    $$('[data-cls]').forEach(btn => btn.addEventListener('click', () => charPick('cls', btn.dataset.cls, isNew)));
+  const draw = () => {
+    const k = steps[at], last = at === steps.length - 1, many = opts[k] && opts[k]().length > 1;
+    const dots = steps.map((s, i) => `<i class="${i === at ? 'on' : i < at ? 'done' : ''}"></i>`).join('');
+    const fig = pick.face ? artCell('face:' + pick.face, 192) : '';
+    $('#scene-root').innerHTML = sceneShell({ title: BUILD_STEPS[k] }, `<div class="cb">
+      <div class="cb-dots">${dots}</div>
+      <div class="cb-stage">${many ? '<button class="cb-arrow" data-cb="-1" aria-label="Previous">‹</button>' : '<span></span>'}<div class="cb-fig">${fig}</div>${many ? '<button class="cb-arrow" data-cb="1" aria-label="Next">›</button>' : '<span></span>'}</div>
+      <div class="cb-info">${info(k)}</div>
+      <div class="cb-btns">${at > 0 ? '<button class="gbtn" data-cb-back>Back</button>' : '<span></span>'}<button class="gbtn gold" data-cb-next>${last ? (only ? 'Keep this look' : 'Begin') : 'Next'}</button></div></div>`);
+    $$('[data-cb]').forEach(b => b.addEventListener('click', () => flip(+b.dataset.cb)));
+    const back = $('[data-cb-back]'); if (back) back.addEventListener('click', () => { at--; draw(); });
+    $('[data-cb-next]').addEventListener('click', () => { if (last) finish(); else { at++; play('pick'); draw(); } });
   };
-  step2();
+  const finish = () => {
+    cbKeys = null;
+    if (only) { charPick('race', pick.race, false); charPick('face', pick.face, false); commit(); $('#scene-root').innerHTML = ''; renderAll(); toast('Your new look', 'lvl'); return; }
+    // the last of these to land finishes the character (kit, welcome); a class picked after that still counts
+    charPick('race', pick.race, isNew); charPick('bg', pick.bg, isNew); charPick('face', pick.face, isNew); charPick('cls', pick.cls, isNew);
+  };
+  // left and right arrow keys flip too, while the builder is open
+  cbKeys = e => { if (!$('#scene-root .cb')) return; if (e.key === 'ArrowLeft') flip(-1); if (e.key === 'ArrowRight') flip(1); };
+  draw();
 }
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('keydown', e => { if (cbKeys) cbKeys(e); });
 // One pick on the character sheet. Returns true when that was the last pick and the character is done.
 function charPick(k, v, isNew) {
   recordMove('char', { k, v, isNew: !!isNew });
   if (k === 'bg') { if (C.core.backgrounds.some(b => b.id === v)) state.bg = v; return false; }
+  if (k === 'race') { if (RACES().some(r => r.id === v)) state.race = v; return false; }
   if (k === 'face') { state.face = String(v || '').slice(0, 40); if (C.classes.classes.length && !state.combat.cls) return false; }
   if (k === 'cls') { if (!C.classes.classes.some(c => c.id === v)) return false; state.combat.cls = v; }
   if (state.charDone) return true;   // already finished once: a second pick never pays the kit again

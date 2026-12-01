@@ -38,10 +38,13 @@ function mountStage(st, extras = []) {
 }
 
 /* Actors: the bought villager sheets, standing frame and a three-frame side walk (played 0-1-2-1). */
-function actorBase(id) { return id === 'you' ? (state.face ? 'face:' + state.face : '') : (I.art['folk:' + id] ? id : ''); }
+function actorBase(id) { return id === 'you' ? (state.face ? 'face:' + state.face : '') : (I.art['folk:' + id] || (I.people || {})['folk:' + id] ? id : ''); }
+const walkN = b => (I.people || {})['walkn:' + b] || 0;   // the new people walk in six frames, facing right
 function setFrame(el, id, f) {
   const b = actorBase(id);
   const stand = id === 'you' ? b : 'folk:' + b;
+  const P = I.people || {}, pk = (f >= 0 && P[`walk:${b}:${f}`]) || P[stand];
+  if (pk) { el.className = 'pp' + (pk[0] ? ' pw' : ''); el.style.setProperty('--c', pk[1]); el.style.setProperty('--r', pk[2]); return; }
   const a = (f >= 0 && I.art[`walk:${b}:${f}`]) || I.art[stand];
   if (a) { el.style.setProperty('--c', a[0]); el.style.setProperty('--r', a[1]); }
 }
@@ -62,10 +65,10 @@ function addActor(id) {
   if (reducedMotion()) { el.style.left = x + '%'; setFrame(spr, id, -1); return el; }
   el.style.left = (mine ? -10 : 110) + '%';
   el.classList.add('walking');
-  const seq = [0, 1, 2, 1];
+  const n = walkN(actorBase(id)), seq = n ? Array.from({ length: n }, (_, i) => i) : [0, 1, 2, 1];
   let f = 0;
   setFrame(spr, id, 0);
-  const timer = setInterval(() => { if (!el.isConnected) { clearInterval(timer); return; } setFrame(spr, id, seq[++f % 4]); }, 130);
+  const timer = setInterval(() => { if (!el.isConnected) { clearInterval(timer); return; } setFrame(spr, id, seq[++f % seq.length]); }, n ? 110 : 130);
   let done = false;
   const arrive = () => { if (done) return; done = true; clearInterval(timer); el.classList.remove('walking'); setFrame(spr, id, -1); };
   el.addEventListener('transitionend', arrive, { once: true });
