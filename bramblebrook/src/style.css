@@ -1232,3 +1232,26 @@ h1, h2, h3, .brand b, .btn.big, .story b, .packet .band, .plot-empty, .pen-head 
 .bo .foe-pic { margin-top: 2px; }
 .fc-foe .foe-pic { filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .6)); }
 .fs-foe .foe-pic { margin: -6px -2px -6px -4px; }
+
+/* tracking what you're short of: tap-to-track chips in a cost, and the card on the hubs */
+.need-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.need-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px 5px 6px; border-radius: 12px; border: 1.5px solid #8a5a2b; background: linear-gradient(180deg, #2c1520, #1c0d13);
+  color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; box-shadow: 0 2px 0 #070205; }
+.need-chip b { color: #ff9aa4; }
+.need-chip.coins { cursor: default; border-color: #4e2a36; } .need-chip.coins .coin { width: 13px; height: 13px; }
+.need-trk { font-size: 10.5px; font-weight: 900; letter-spacing: .04em; color: #f6cf7a; text-transform: uppercase; margin-left: 2px; }
+.need-chip:active { transform: translateY(1px); }
+.trk-card { display: grid; gap: 10px; padding: 12px; margin-bottom: 14px; border-radius: 16px; border: 1.5px solid #b98a3e; background: linear-gradient(180deg, #2a1810, #170c0a); box-shadow: inset 0 1px 0 rgba(255, 220, 150, .15), 0 3px 0 #070205; }
+.trk-card.done { border-color: #ffe3a0; box-shadow: 0 0 16px rgba(246, 207, 122, .25), 0 3px 0 #070205; }
+.trk-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.trk-meta { display: grid; gap: 4px; min-width: 0; }
+.trk-label { font-size: 10.5px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: var(--sun); }
+.trk-meta b { font-family: var(--display); font-size: 19px; font-weight: 400; line-height: 1; }
+.trk-bar { height: 16px; } .trk-bar b { line-height: 16px; font-size: 11px; font-family: var(--body); font-weight: 900; }
+.trk-x { width: 32px; height: 32px; font-size: 13px; }
+.trk-way { display: grid; gap: 6px; }
+.trk-go { justify-content: flex-start; width: 100%; min-height: 44px; font-size: 14px; } .trk-go span { font-size: 18px; }
+.trk-sub { display: flex; align-items: center; gap: 8px; padding: 2px 4px 2px 12px; font-size: 13px; flex-wrap: wrap; }
+.trk-sub > span { flex: 1; min-width: 120px; } .trk-sub b { color: #ff9aa4; } .trk-sub.ok b { color: #9af3a4; }
+.trk-sub .btn { min-height: 32px; font-size: 12.5px; }
+.trk-ok { color: #9af3a4; font-weight: 900; }

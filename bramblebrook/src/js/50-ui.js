@@ -269,6 +269,10 @@ function handle(act, el, e) {
   switch (act) {
     case 'tab': goNav(el.dataset.tab); return false;
     case 'go': goPlace(el.dataset.tab, el.dataset.sub || ''); return false;
+    case 'track': track(id, el.dataset.n, el.dataset.l); closeSheet(); renderView(); return false;
+    case 'track-stop': state.track = null; saveLocal(); renderView(); return false;
+    case 'track-done': trackDone(); renderView(); return false;
+    case 'track-go': goPlace(el.dataset.tab, el.dataset.sub || ''); if (el.dataset.area) handle('area', fakeEl({ id: el.dataset.area })); return false;
     case 'go-home': goNav(HUBS.includes(curNav()) ? curNav() : 'farm'); return false;
     case 'sub': state.sub[el.dataset.tab] = el.dataset.sub; renderView(); return false;
     case 'skill': {

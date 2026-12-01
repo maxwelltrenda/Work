@@ -284,7 +284,7 @@ function armySpotSheet(i) {
     const c = buildCost(1), miss = costProblems(c);
     const rows = AC().buildings.map(b => `<div class="store-item">${bldPic(b, 44, 1, regionOfLand(i))}<div class="what"><b>${esc(tierName(b, 1))}</b><small>${esc(armyDoesText(b, 1))}</small><small class="muted">${esc(b.blurb)}</small></div>
       <button class="btn small" data-act="army-build" data-l="${i}" data-b="${b.id}" ${miss.length ? 'disabled' : ''}>Build</button></div>`).join('');
-    openSheet(`<h2>Build on ${esc(L.n)}</h2><p class="sub">Any building costs ${esc(costText(c))} to raise${miss.length ? `. You still need ${esc(miss.join(', '))}` : ''}. Its tier and crew are what make it strong, not the land.</p>${rows}
+    openSheet(`<h2>Build on ${esc(L.n)}</h2><p class="sub">Any building costs ${esc(costText(c))} to raise.</p>${needChips(c, i)}${rows}
       <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Close</button></div>`);
     return;
   }
@@ -292,7 +292,7 @@ function armySpotSheet(i) {
   const cap = crewCap(sp), nx = sp.t + 1;
   const up = sp.t >= 6 ? `<p class="sub">The greatest it can be.</p>`
     : nx > armyTierCap() ? `<p class="sub">Tier ${nx} (${esc(tierName(b, nx))}) opens when you hold land in ${esc((AC().regions[armyRegions()] || {}).n || 'the next region')}.</p>`
-    : (() => { const c = buildCost(nx), miss = costProblems(c); return `<div class="army-up"><b>Next: ${esc(tierName(b, nx))}</b><small>${esc(armyDoesText(b, nx))}</small><small class="muted">${esc(costText(c))}${miss.length ? ` · need ${esc(miss.join(', '))}` : ''}</small>
+    : (() => { const c = buildCost(nx), miss = costProblems(c); return `<div class="army-up"><b>Next: ${esc(tierName(b, nx))}</b><small>${esc(armyDoesText(b, nx))}</small><small class="muted">${esc(costText(c))}</small>${needChips(c, i)}
         <button class="btn small${miss.length ? '' : ' sun'}" data-act="army-up" data-l="${i}" ${miss.length ? 'disabled' : ''}>Upgrade</button></div>`; })();
   const P = trainPlan(i), one = crewCost(sp.t, 1);
   const crew = cap ? `<div class="army-crew"><div class="row between"><b>Crew</b><span class="num">${sp.c | 0}/${cap}</span></div><div class="bar"><i style="--p:${Math.min(1, (sp.c | 0) / cap).toFixed(3)}"></i></div>
