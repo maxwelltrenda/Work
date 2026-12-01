@@ -112,7 +112,9 @@ function fightSheet(id) {
   if (farmCatchingUp()) return;
   const pals = fightPals();
   bt = null;
-  fightPick.id = id; fightPick.with = pals.slice(0, 2).map(v => v.id);
+  // the friends you brought last time come again, if they still can (Max: the game should remember who we bring)
+  const ok = new Set(pals.map(v => v.id)), last = ((state.combat && state.combat.pals) || []).filter(x => ok.has(x));
+  fightPick.id = id; fightPick.with = state.combat && Array.isArray(state.combat.pals) ? last.slice(0, 2) : pals.slice(0, 2).map(v => v.id);
   const html = () => { const o = fightOdds(f, fightPick.with); return `<div class="fs-head">${foeArt(f, true)}<div><h2>${esc(f.n)}</h2><p class="sub fs-blurb">${esc(f.blurb)}</p></div></div>
     <div class="fs-foes">${f.foes.map(x => `<span class="fs-foe">${foePic(x, 34)}<small>${esc(FOES()[x].s || FOES()[x].n)}</small></span>`).join('')}</div>
     ${o ? `<div class="odds-row">${oddsChip(o, true)}${o.tips.map(([i, t]) => `<span class="tip-tag">${i} ${esc(t)}</span>`).join('')}</div>` : ''}
@@ -127,6 +129,7 @@ function startFight(fightId, pals, quiet) {
   const f = fightById(fightId);
   const me = myBlock();
   if (!f || !me || !huntOpen(f) || hurtLeft()) return;
+  state.combat.pals = (pals || []).slice(0, 2);   // remembered for the next fight
   closeSheet();
   const units = {};
   const you = partyUnit('you', 'you', me, state.name || 'You');
@@ -469,7 +472,8 @@ function battleHud(cur) {
   let main;
   if (bt.phase === 'roll' && bt.pend) {
     const t = bt.units[bt.pend.t], need = throwNeed(bt.pend.id, t), two = you.fx.adv > 0 && !you.fx.rattled, worse = you.fx.rattled && !(you.fx.adv > 0);
-    const mods = [two ? '<span class="tm good">🎲🎲 Best of two</span>' : worse ? '<span class="tm bad">🎲🎲 Worst of two</span>' : '', you.fx.bless ? '<span class="tm good">🙏 +1d4</span>' : ''].join('');
+    const mods = [two ? '<span class="tm good">🎲🎲 Best of two</span>' : worse ? '<span class="tm bad">🎲🎲 Worst of two</span>' : '', you.fx.bless ? '<span class="tm good">🙏 +1d4</span>' : '',
+      !two && (state.insp || 0) > 0 ? `<button class="tm insp" data-bt="insp" aria-label="Spend an Inspiration: throw two dice and keep the better">✦ Inspire · ${state.insp}</button>` : ''].join('');
     main = `<div class="hud-head"><span>${MOVE_IC[bt.pend.id] || '⚔️'} ${esc(moveDef(bt.pend.id).n)} <i class="hh-arrow">➜</i> ${miniPic(t, 22)} ${esc(nm(t))}</span><button class="hud-x" data-bt="back" aria-label="Back">✕</button></div>
       <div class="tray-row"><div class="need-badge"><small>Need</small><b class="need-n">${need}+</b></div>
         <div class="tray"><div class="d20 bone throw-die" id="throw-die" role="button" tabindex="0" data-bt="roll" aria-label="Throw the die: you need ${need} or more">${D20_SVG}<span class="d20-n">20</span></div></div>
@@ -520,6 +524,7 @@ document.addEventListener('click', e => {
     else if (k === 'back') battleBack();
     else if (k === 'leave') leaveBattle();
     else if (k === 'roll' && !throwDrag.used) { throwDrag.v = null; battleRoll(); }
+    else if (k === 'insp') battleInsp();
   } else if (unit && bt.phase === 'target') battleTarget(unit.dataset.unit);
 });
 
@@ -598,7 +603,16 @@ function throwDie(r, done) {
 }
 
 function battleBack() { recordMove('bt', { k: 'back' }); if (!bt) return; bt.phase = 'choose'; bt.pick = null; bt.pend = null; drawBattle(); }
-function battleAct(k, id) { if (k === 'move') battleChoose(id); else if (k === 'target') battleTarget(id); else if (k === 'roll') battleRoll(); else if (k === 'back') battleBack(); else if (k === 'leave') leaveBattle(); }
+function battleAct(k, id) { if (k === 'move') battleChoose(id); else if (k === 'target') battleTarget(id); else if (k === 'roll') battleRoll(); else if (k === 'insp') battleInsp(); else if (k === 'back') battleBack(); else if (k === 'leave') leaveBattle(); }
+// an Inspiration spent on a throw (Max: use it in fights too): two dice, keep the better. It's a move, so the server agrees.
+function battleInsp() {
+  recordMove('bt', { k: 'insp' });
+  if (!bt || bt.phase !== 'roll' || !((state.insp || 0) > 0)) return;
+  const u = bt.units.you;
+  if (u.fx.adv > 0) return;
+  state.insp--; u.fx.adv = 1;
+  play('sparkle'); drawBattle();
+}
 
 /* The training yard at the inn: fights to learn your class. */
 function trainingYard() {

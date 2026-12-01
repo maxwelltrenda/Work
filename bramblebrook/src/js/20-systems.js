@@ -220,7 +220,11 @@ function maybeEncounter(where, tries) {
   const pool = I.encs.filter(e => e.where.includes(where) && reqMet(e.req) && !(e.once && state.encDone[e.id]));
   if (!pool.length) return;
   const [e] = pickWeighted(pool.map(x => [x, x.weight]));
-  setTimeout(() => playAdventure(e, true), 350);
+  // one you've met before only comes back one time in five (Max: they get old fast), and it can be skipped when it does
+  const met = !!(state.encSeen || {})[e.id];
+  if (met && rand() < 0.8) return;
+  (state.encSeen = state.encSeen || {})[e.id] = now();
+  setTimeout(() => { encRepeat = met; playAdventure(e, true); }, 350);
 }
 
 /* Mine */

@@ -82,12 +82,13 @@ function huntsHTML() {
 }
 // Home tile
 function huntsReady() {
-  if (!HUNTS() || !myClass()) return 0;
+  if (!HUNTS() || !myClass() || hurtLeft()) return 0;   // knocked out: nothing to nudge you towards until you've rested
   const d = dailyFight(), w = weeklyHunt(), m = monthlyHunt();
   return (d && !dailyDone() ? 1 : 0) + (w && fightUnlocked(w) && !weeklyDone() ? 1 : 0) + (m && fightUnlocked(m) && !monthlyDone() ? 1 : 0);
 }
 const huntsLine = () => {
   if (!myClass()) return 'Choose a class at the inn to hunt';
+  if (hurtLeft()) return `🤕 Recovering · ${Math.ceil(hurtLeft() / 60000)} min`;
   const n = huntsReady(), w = weeklyHunt();
   return n ? `${n} waiting · ${w ? esc(w.n) : ''}` : 'Done for now · new ones daily, weekly and monthly';
 };

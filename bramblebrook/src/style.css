@@ -1420,3 +1420,4 @@ body.touring .trk-pip, body:has(#scene-root .scene-wrap) .trk-pip { display: non
 span.vw { pointer-events: none; }
 .vw::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: 8%; height: 10%; border-radius: 50%; background: rgba(0,0,0,.45); z-index: -1; }
 .vw .pp { display: block; filter: brightness(.92) drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
+.tm.insp { appearance: none; border: 1px solid color-mix(in srgb, var(--sun) 60%, transparent); background: color-mix(in srgb, var(--sun) 16%, transparent); color: var(--sun); font: inherit; font-weight: 800; cursor: pointer; animation: vb-bob 2.4s ease-in-out infinite; }

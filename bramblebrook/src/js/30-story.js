@@ -208,9 +208,11 @@ function playAdventure(def, isEnc, companion) {
   if (sceneOpen) { sceneQ.push({ adv: def, isEnc, companion }); return; }
   startAdventure(def, isEnc, companion);
 }
+let encRepeat = false;   // the encounter about to play is one you've met before: it gets a Skip
 function startAdventure(def, isEnc, companion) {
   holdToasts();
-  advRun = { def, isEnc, cur: null, given: new Set(), rewards: [], last: '', companion: companion || '', joined: false, stage: newStage(def.floor ? 'mine:' : stagePlace(def.where || (isEnc ? state.area : 'town'))) };
+  const repeat = isEnc && encRepeat; encRepeat = false;
+  advRun = { def, isEnc, repeat, cur: null, given: new Set(), rewards: [], last: '', companion: companion || '', joined: false, stage: newStage(def.floor ? 'mine:' : stagePlace(def.where || (isEnc ? state.area : 'town'))) };
   play(isEnc ? 'pick' : 'page');
   enterNode(def.start);
 }
@@ -249,7 +251,7 @@ function drawAdventure() {
       if (c.roll) { const ck = checkFor(c.roll); notes.push(`🎲 ${skillName(ck.sk)} roll: need ${ck.dc} or more · ${Math.round(chanceOf(ck) * 100)}% chance${ck.adv ? ` · ${ck.adv === 'Lucky' ? 'feeling lucky' : esc(ck.adv) + ' helps'}: best of two dice` : ''}`); }
       return `<button class="choice" data-adv-choice="${i}" ${probs.length || costs.length ? 'disabled' : ''}>${esc(fill(c.t))}${notes.length ? `<small>${esc(notes.join(' · '))}</small>` : ''}</button>`;
     }).join('')}</div>
-    ${isEnc ? '' : '<div class="scene-foot"><span></span><button class="btn small ghost" data-adv-leave>Leave for now</button></div>'}`;
+    ${isEnc ? (advRun.repeat ? '<div class="scene-foot"><span></span><button class="btn small ghost" data-adv-leave>Skip</button></div>' : '') : '<div class="scene-foot"><span></span><button class="btn small ghost" data-adv-leave>Leave for now</button></div>'}`;
   }
   if (renderScene({ title, stage: advRun.stage }, body)) mountStage(advRun.stage, advRun.companion ? [advRun.companion] : []);
   stageLine(n.who || null, n);
