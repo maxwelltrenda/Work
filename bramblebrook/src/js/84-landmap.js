@@ -5,9 +5,16 @@
    not yet bought are faint outlines; tap a square to see or build on it. Only the page uses this; the rules never do. */
 const LAND_ART = () => (C.army && C.army.landArt) || {};
 // the buildings' pictures: one sheet (buildings.png), a square cell per building, army.json "art": { n, map: { id: cell } };
-// a building with two drawings ([low, high]) shows the grander one from tier 4
+// a building drawn in stages maps the tier each drawing starts at to its cell ({ "1": 0, "4": 11, "6": 16 }), so it
+// grows grander as it climbs and is grandest fully upgraded
 const BUILDING_ART = () => (C.army && C.army.art) || null;
-const bldCell = (b, t = 1) => { const A = BUILDING_ART(), c = A && A.map ? A.map[b.id] : null; return c == null ? null : Array.isArray(c) ? c[t >= 4 ? 1 : 0] : c; };
+function bldCell(b, t = 1) {
+  const A = BUILDING_ART(), c = A && A.map ? A.map[b.id] : null;
+  if (c == null || typeof c === 'number') return c;
+  let cell = null;
+  for (const [from, i] of Object.entries(c)) if (+from <= t && (cell === null || +from >= cell[0])) cell = [+from, i];
+  return cell ? cell[1] : null;
+}
 // a building's picture at any size: the drawing when there is one, its icon until then
 function bldPic(b, size, t = 1) {
   const i = bldCell(b, t);
