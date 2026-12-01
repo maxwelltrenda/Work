@@ -21,7 +21,8 @@ function recordMove(n, a) {
   if (!mv.on || mv.replaying || ENGINE) return;
   const fresh = !engineClock, t = now();
   // hold the clock still for the rest of this move, so every time it stamps matches the server's replay
-  if (fresh) { engineClock = t; Promise.resolve().then(() => { engineClock = 0; }); engineTick(); }   // the server catches up the day (mail, chores, login) before every move: so does the phone
+  if (fresh) { engineClock = t; Promise.resolve().then(() => { engineClock = 0; }); }
+  engineTick();   // the server catches up the day (mail, chores, login, the weekend event) before every move, even several made in one go: so does the phone
   mv.log.push({ n, a: a || {}, t, q: ++mv.seq });
   keepMoves();
 }
