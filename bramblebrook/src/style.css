@@ -1255,3 +1255,10 @@ h1, h2, h3, .brand b, .btn.big, .story b, .packet .band, .plot-empty, .pen-head 
 .trk-sub > span { flex: 1; min-width: 120px; } .trk-sub b { color: #ff9aa4; } .trk-sub.ok b { color: #9af3a4; }
 .trk-sub .btn { min-height: 32px; font-size: 12.5px; }
 .trk-ok { color: #9af3a4; font-weight: 900; }
+
+/* the tracker badge: tiny, bottom left above the bar, on every page */
+.trk-pip { position: fixed; left: 10px; bottom: calc(138px + env(safe-area-inset-bottom, 0px)); z-index: 7; display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px 3px 4px; border-radius: 99px;
+  border: 1.5px solid #b98a3e; background: rgba(20, 10, 12, .92); color: #fff3d6; font: inherit; font-size: 12px; cursor: pointer; box-shadow: 0 3px 10px rgba(0, 0, 0, .5); backdrop-filter: blur(4px); }
+.trk-pip b { font-weight: 900; font-variant-numeric: tabular-nums; }
+.trk-pip.done { border-color: #ffe3a0; background: linear-gradient(#f6cf7a, #c98a2c); color: #2a1406; animation: buyGlow 1.8s ease-in-out infinite; }
+body.touring .trk-pip, body:has(#scene-root .scene-wrap) .trk-pip { display: none; }

@@ -1,7 +1,7 @@
 /* ---------- tracking what you're short of ----------
-   Something needs 15 Plank and you have 3: tap it and it's tracked. A card on the Farm, Wilds and Battle pages then shows
-   how far along you are and how to get the rest: the recipe that makes it and what that needs, or where it's found,
-   each with a button that goes there. When you have enough it says so and takes you back to what wanted it.
+   Something needs 15 Plank and you have 3: tap it and it's tracked. A small badge in the corner (its picture and 3/15)
+   follows you on every page; tap it for how to get the rest: the recipe that makes it and what that needs, or where it's
+   found, each with a button that goes there. When you have enough it glows, and takes you back to what wanted it.
    It belongs to this screen only (state.track is a UI field, never checked by the server). */
 const TRACK_MAX_STEPS = 3;
 // ways to get an item, best first, each with where to go
@@ -31,7 +31,7 @@ function trackDone() {
   state.track = null; saveLocal();
   if (T.l != null && armyLands()[T.l]) { goPlace('town', 'army'); setTimeout(() => armySpotSheet(T.l), 60); }
 }
-// the card at the top of the hubs
+// the full card, opened from the badge
 function trackCard() {
   const T = state.track;
   if (!T || !I.items[T.id]) return '';
@@ -53,8 +53,21 @@ function trackCard() {
     }).join('') || '<p class="sub">Comes from rewards: keep playing.</p>';
   }
   return `<div class="trk-card${done ? ' done' : ''}"><div class="trk-head">${pic(T.id, 34)}<div class="trk-meta"><span class="trk-label">📌 Tracking</span><b>${esc(itemName(T.id))}</b>${bar}</div>
-      <button class="hud-x trk-x" data-act="track-stop" aria-label="Stop tracking">✕</button></div>
+      </div>
     ${done ? `<button class="gbtn gold big" data-act="track-done">✓ You have enough${T.l != null ? ' · go upgrade' : ''}</button>` : steps}</div>`;
+}
+function trackSheet() {
+  if (!state.track) return;
+  openSheet(`<div data-sheet="track"></div>${trackCard()}<div class="sheet-btns"><button class="btn small ghost" data-act="track-stop">Stop tracking</button><button class="btn small ghost" data-act="sheet-close">Close</button></div>`);
+}
+// the badge in the corner: what you're tracking and how many
+function renderTrackPip() {
+  let el = document.getElementById('track-pip');
+  if (!el) { el = document.createElement('div'); el.id = 'track-pip'; document.body.appendChild(el); }
+  const T = state && state.track;
+  if (!T || !I.items[T.id]) { el.innerHTML = ''; return; }
+  const got = have(T.id), done = got >= T.n;
+  el.innerHTML = `<button class="trk-pip${done ? ' done' : ''}" data-act="track-open" aria-label="Tracking ${esc(itemName(T.id))}: ${got} of ${T.n}">${pic(T.id, 22)}<b>${done ? '✓' : `${fmtShort(Math.min(got, T.n))}/${fmtShort(T.n)}`}</b></button>`;
 }
 // what's missing from a cost, as tap-to-track chips (coins are just shown)
 function needChips(c, l) {

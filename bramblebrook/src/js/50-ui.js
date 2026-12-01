@@ -33,6 +33,7 @@ function renderView() {
 function renderAll() { renderTabs(); updateHeader(true); renderView(); updateBadges(); }
 
 function updateBadges() {
+  if (typeof renderTrackPip === 'function' && !ENGINE) renderTrackPip();
   if (!state) return;
   const set = (id, n) => { const el = $('#badge-' + id); if (el) { el.hidden = !n; el.textContent = n > 99 ? '99+' : n; } };
   ensureChores();
@@ -269,10 +270,11 @@ function handle(act, el, e) {
   switch (act) {
     case 'tab': goNav(el.dataset.tab); return false;
     case 'go': goPlace(el.dataset.tab, el.dataset.sub || ''); return false;
-    case 'track': track(id, el.dataset.n, el.dataset.l); closeSheet(); renderView(); return false;
-    case 'track-stop': state.track = null; saveLocal(); renderView(); return false;
-    case 'track-done': trackDone(); renderView(); return false;
-    case 'track-go': goPlace(el.dataset.tab, el.dataset.sub || ''); if (el.dataset.area) handle('area', fakeEl({ id: el.dataset.area })); return false;
+    case 'track': track(id, el.dataset.n, el.dataset.l); closeSheet(); renderTrackPip(); return false;
+    case 'track-open': trackSheet(); return false;
+    case 'track-stop': state.track = null; saveLocal(); closeSheet(); renderTrackPip(); return false;
+    case 'track-done': closeSheet(); trackDone(); renderTrackPip(); return false;
+    case 'track-go': closeSheet(); goPlace(el.dataset.tab, el.dataset.sub || ''); if (el.dataset.area) handle('area', fakeEl({ id: el.dataset.area })); return false;
     case 'go-home': goNav(HUBS.includes(curNav()) ? curNav() : 'farm'); return false;
     case 'sub': state.sub[el.dataset.tab] = el.dataset.sub; renderView(); return false;
     case 'skill': {

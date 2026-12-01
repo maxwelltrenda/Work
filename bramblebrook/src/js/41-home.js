@@ -137,7 +137,7 @@ function viewHome() {
   const head = hub === 'wilds' ? '<div class="view-head"><h1>The wilds</h1></div>'
     : hub === 'battle' ? `<div class="view-head"><h1>Battle</h1></div>${featureOn('town:army') ? `<div class="row hub-actions">${rankingsButton('army')}</div>` : ''}`
     : `<div class="view-head"><h1>${esc(state.name ? `${state.name}'s farm` : 'Your farm')}</h1></div>`;
-  const banners = trackCard() + (hub === 'battle' ? roadBanner() + eventBanner() : hub === 'farm' ? storyBanner() : '');
+  const banners = hub === 'battle' ? roadBanner() + eventBanner() : hub === 'farm' ? storyBanner() : '';
   const tiles = groups.map(([n, list]) => { const html = list.join(''); return html ? `<div class="label">${esc(n)}</div><div class="hub-grid">${html}</div>` : ''; }).join('');
   const empty = hub === 'battle' ? '🔒 Army: day 2 · Village war: day 3 · Training yard: day 5'
     : 'Nothing here yet. It opens as the valley grows.';
