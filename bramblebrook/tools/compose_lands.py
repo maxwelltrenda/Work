@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Builds assets/lands.png: one painted piece of land per army region, each with its ten building plots cleared at fixed
-places, from the region's ground tiles and scenery (assets/landkit/, drawn with PixelLab in the game's own colours).
+"""Builds assets/lands.png: one piece of land per army region, each with its ten building plots cleared at fixed places,
+from the region's ground tiles, scenery and landmarks (assets/landkit/, drawn with PixelLab in the game's own colours).
 
-Each land is laid on a 21x10 grid of 32px tiles and cropped by half a tile all round to 640x288:
-  - the region's ground everywhere (the tileset's 'upper' terrain), a dirt road along the middle (its 'lower' one);
-  - two rows of five plots, each a 3x3-tile square whose middle is cleared to bare earth (corner-matched Wang tiles,
-    so every edge blends), at x = 16 + 128c, y = 16 or 176, 96px square. src/style.css places the tap squares there;
-  - scenery from the region's own set scattered on the grass, never on a plot or the road.
+Laid out like a map with a frame (Max, after Kingdoms at War: "the edges are the art that adds but does not pull away"):
+  - a calm open middle: the region's ground, a dirt road along it, and two rows of five plots, each a 3x3-tile square
+    whose middle is cleared to bare earth (corner-matched Wang tiles, so every edge blends), lit a little;
+  - a two-tile frame all round, thick with the region's own trees and rocks, at full colour;
+  - a big landmark in three of the corners (a barrow hill, a volcanic crag, a sunken church, snowy peaks, a dragon skull).
+The land is 23x12 tiles of 32px, 736x384. The plots sit at x = 64 + 128c, y = 64 or 224, 96px square: src/style.css
+places the tap squares there (8.696% + 17.391% per column across, 16.667% + 41.667% per row down, 13.043% x 25%).
 Usage: python3 tools/compose_lands.py   (reads assets/landkit/, writes assets/lands.png)"""
 import json, random, os
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
@@ -14,10 +16,11 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 KIT = os.path.join(ROOT, 'assets', 'landkit')
 REGIONS = ['marches', 'fells', 'weald', 'heights', 'reach']
-T, COLS, ROWS = 32, 21, 10
-PLOT_COLS = [1 + 4 * c for c in range(5)]
-PLOT_ROWS = [1, 6]
-ROAD_V = 5          # the road runs along this vertex row (between tile rows 4 and 5)
+T, COLS, ROWS = 32, 23, 12
+PLOT_COLS = [2 + 4 * c for c in range(5)]
+PLOT_ROWS = [2, 7]
+ROAD_V = 6          # the road runs along this vertex row (between tile rows 5 and 6)
+BORDER = 2         # tiles of frame all round
 
 # Two regions reuse another's tiles, recoloured (their own drawn sets didn't separate plot from field): the Ashen Fells are
 # the Weald burnt (moss to grey ash, roots to ember cracks, mud to scorched black) and the Red Moon Reach is the Marches
@@ -81,46 +84,54 @@ def land(region, props, rng):
         for ty in range(ROWS):
             key = (V[tx][ty], V[tx + 1][ty], V[tx][ty + 1], V[tx + 1][ty + 1])
             im.alpha_composite(rng.choice(by[key]), (tx * T, ty * T))
-    # scenery on the grass: never on a plot, never on the road
-    # scenery only round the edge, so the plots and the road stay clear and easy to read
-    busy = plot_cells() | {(x, y) for x in range(COLS) for y in (ROAD_V - 1, ROAD_V)}
-    edge = lambda x, y: y in (0, ROWS - 1) or x in (0, COLS - 1)
-    free = [(x, y) for x in range(COLS) for y in range(ROWS) if (x, y) not in busy and edge(x, y)]
-    rng.shuffle(free)
-    placed = []
-    for (x, y) in free[:12]:
-        p = rng.choice(props)
-        ox, oy = rng.randint(-6, 6), rng.randint(-6, 4)
-        if y == 0: oy = rng.randint(8, 12)            # the top row is half cropped: sit low in it
-        if y == ROWS - 1: oy = rng.randint(-12, -8)   # the bottom row too: sit high
-        if x == 0: ox = rng.randint(8, 12)
-        if x == COLS - 1: ox = rng.randint(-12, -8)
-        placed.append((y * T + oy, x * T + ox, p))
-    for py, px, p in sorted(placed, key=lambda t: t[0]):       # back to front
-        im.alpha_composite(p, (max(0, px), max(0, py)))
-    return grade(im).crop((T // 2, T // 2, COLS * T - T // 2, ROWS * T - T // 2))
+    # the frame: the region's trees and rocks packed thick round the edge, a landmark in three corners
+    fill = [props[i] for i in FRAME[region]]
+    spots = []
+    for y in range(-8, ROWS * T, 15):
+        for x in range(-8, COLS * T, 15):
+            inside = BORDER * T - 10 < x < (COLS - BORDER) * T - 22 and BORDER * T - 14 < y < (ROWS - BORDER) * T - 26
+            if not inside and rng.random() < 0.8: spots.append((y + rng.randint(-5, 5), x + rng.randint(-5, 5), rng.choice(fill)))
+    marks = MARKS[region]
+    # each landmark leans in over its corner plot: plain to see while the land is empty, tucked behind a building once built
+    corners = [(6, 2), (COLS * T - 85 - 6, 2), (6, ROWS * T - 85 - 2), (COLS * T - 85 - 6, ROWS * T - 85 - 2)]
+    skip = rng.randrange(4)
+    big = [(cy, cx, landmark(marks[k])) for k, (cx, cy) in enumerate([c for n, c in enumerate(corners) if n != skip])]
+    for py, px, p in sorted(spots + big, key=lambda t: t[0] + t[2].height):    # back to front by where each stands
+        im.alpha_composite(p, (px, py)) if px >= 0 and py >= 0 else paste_clipped(im, p, px, py)
+    return grade(im)
 
-# The buildings are the heroes; the land carries them. Each land keeps its own colour and scenery, a step quieter than the
-# plots: the ground is a little darker and softer, and each plot sits in a pool of light so what stands on it leads.
+def paste_clipped(im, p, x, y):
+    cx, cy = max(0, -x), max(0, -y)
+    im.alpha_composite(p.crop((cx, cy, p.width, p.height)), (max(0, x), max(0, y)))
+
+# The buildings are the heroes and the frame is the art: the frame keeps its full colour, the open middle is a step
+# calmer, and each plot sits in a little light.
 def grade(im):
-    back = ImageEnhance.Brightness(ImageEnhance.Color(im).enhance(0.85)).enhance(0.78)
-    lit = ImageEnhance.Brightness(ImageEnhance.Color(im).enhance(1.0)).enhance(1.0)
-    mask = Image.new('L', im.size, 0)
+    calm = ImageEnhance.Brightness(ImageEnhance.Color(im).enhance(0.78)).enhance(0.8)
+    mask = Image.new('L', im.size, 255)
     d = ImageDraw.Draw(mask)
+    d.rectangle([BORDER * T + 10, BORDER * T + 6, (COLS - BORDER) * T - 10, (ROWS - BORDER) * T - 6], fill=0)
     for c in PLOT_COLS:
         for r in PLOT_ROWS:
             cx, cy = (c + 1.5) * T, (r + 1.5) * T
-            d.ellipse([cx - 1.45 * T, cy - 1.35 * T, cx + 1.45 * T, cy + 1.35 * T], fill=255)
-    mask = mask.filter(ImageFilter.GaussianBlur(12))
-    return Image.composite(lit, back, mask)
+            d.ellipse([cx - 1.3 * T, cy - 1.25 * T, cx + 1.3 * T, cy + 1.25 * T], fill=235)
+    mask = mask.filter(ImageFilter.GaussianBlur(10))
+    return Image.composite(im, calm, mask)
+
+# which of each region's props make its frame (trees, rocks, hedges), and its three landmarks (cells of marks.png)
+FRAME = {'marches': [8, 8, 6, 1, 0, 7], 'fells': [12, 12, 16, 19, 21], 'weald': [30, 24, 24, 25, 28], 'heights': [37, 37, 38, 36, 46], 'reach': [48, 48, 54, 55, 49]}
+MARKS = {'marches': [0, 1, 2], 'fells': [3, 4, 5], 'weald': [6, 7, 8], 'heights': [9, 10, 11], 'reach': [12, 13, 14]}
+_marks = None
+def landmark(i):
+    global _marks
+    if _marks is None: _marks = Image.open(os.path.join(KIT, 'marks.png')).convert('RGBA')
+    return _marks.crop((i * 85, 0, i * 85 + 85, 85))
 
 def main():
-    idx = json.load(open(os.path.join(KIT, 'props.json')))
     sheet = Image.open(os.path.join(KIT, 'props.png')).convert('RGBA')
-    cell = lambda i: sheet.crop((i * 32, 0, i * 32 + 32, 32))
+    props = [sheet.crop((i * 32, 0, i * 32 + 32, 32)) for i in range(sheet.width // 32)]
     out = None
     for n, region in enumerate(REGIONS):
-        props = [cell(i) for i in idx[region] + idx['any']]
         img = land(region, props, random.Random(1000 + n))
         if out is None: out = Image.new('RGBA', (img.width, img.height * len(REGIONS)))
         out.alpha_composite(img, (0, n * img.height))
