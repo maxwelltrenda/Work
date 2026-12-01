@@ -87,16 +87,22 @@ def land(region, props, rng):
     # the frame: the region's trees and rocks packed thick round the edge, a landmark in three corners
     fill = [props[i] for i in FRAME[region]]
     spots = []
+    # its inner edge wanders, thinning out toward the middle, so it reads as woods and rocks rather than a picture frame
+    wob = lambda: [rng.randint(-14, 10) for _ in range(64)]
+    wl, wr, wt, wb = wob(), wob(), wob(), wob()
     for y in range(-8, ROWS * T, 15):
         for x in range(-8, COLS * T, 15):
-            inside = BORDER * T - 10 < x < (COLS - BORDER) * T - 22 and BORDER * T - 14 < y < (ROWS - BORDER) * T - 26
-            if not inside and rng.random() < 0.8: spots.append((y + rng.randint(-5, 5), x + rng.randint(-5, 5), rng.choice(fill)))
+            l, r = BORDER * T - 10 + wl[y // 15 % 64], (COLS - BORDER) * T - 22 - wr[y // 15 % 64]
+            t, b = BORDER * T - 14 + wt[x // 15 % 64], (ROWS - BORDER) * T - 26 - wb[x // 15 % 64]
+            depth = min(x - l, r - x, y - t, b - y)          # how far inside the edge: below 0 is in the frame
+            if depth < 0 and rng.random() < 0.85 or 0 <= depth < 14 and rng.random() < 0.25:
+                spots.append((y + rng.randint(-5, 5), x + rng.randint(-5, 5), rng.choice(fill)))
     marks = MARKS[region]
     # each landmark leans in over its corner plot: plain to see while the land is empty, tucked behind a building once built
     corners = [(6, 2), (COLS * T - 85 - 6, 2), (6, ROWS * T - 85 - 2), (COLS * T - 85 - 6, ROWS * T - 85 - 2)]
     skip = rng.randrange(4)
     big = [(cy, cx, landmark(marks[k])) for k, (cx, cy) in enumerate([c for n, c in enumerate(corners) if n != skip])]
-    for py, px, p in sorted(spots + big, key=lambda t: t[0] + t[2].height):    # back to front by where each stands
+    for py, px, p in sorted(spots, key=lambda t: t[0] + t[2].height) + big:   # the frame back to front, the landmarks on top
         im.alpha_composite(p, (px, py)) if px >= 0 and py >= 0 else paste_clipped(im, p, px, py)
     return grade(im)
 
@@ -119,7 +125,7 @@ def grade(im):
     return Image.composite(im, calm, mask)
 
 # which of each region's props make its frame (trees, rocks, hedges), and its three landmarks (cells of marks.png)
-FRAME = {'marches': [8, 8, 6, 1, 0, 7], 'fells': [12, 12, 16, 19, 21], 'weald': [30, 24, 24, 25, 28], 'heights': [37, 37, 38, 36, 46], 'reach': [48, 48, 54, 55, 49]}
+FRAME = {'marches': [8, 8, 6, 1, 0], 'fells': [12, 12, 16, 19, 21], 'weald': [30, 24, 24, 25, 28], 'heights': [37, 37, 38, 36, 46], 'reach': [48, 48, 54, 55, 49]}
 MARKS = {'marches': [0, 1, 2], 'fells': [3, 4, 5], 'weald': [6, 7, 8], 'heights': [9, 10, 11], 'reach': [12, 13, 14]}
 _marks = None
 def landmark(i):
