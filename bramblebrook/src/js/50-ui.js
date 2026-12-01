@@ -243,7 +243,7 @@ function journalHTML() {
     }).join('');
     current = `<div class="card"><span class="label">${chapterLabel(state.story.ci)} of ${I.chapters.length - 2}</span><h2>${esc(ch.n)}</h2><p class="sub">${esc(fill(ch.blurb))}</p>
       ${state.story.started ? `<div class="steps">${steps}</div>` : ''}
-      ${st.kind === 'queue' ? '' : `<button class="btn" data-act="story" ${st.kind === 'progress' ? 'disabled' : ''}>${esc(st.kind === 'progress' ? 'Keep going: ' + st.text : st.btn)}</button>`}</div>`;
+      ${st.kind === 'queue' ? '' : journalButton(st)}</div>`;
   } else current = '<div class="card"><h2>The Bell rings on</h2><p class="sub">You\'ve finished the main story. There is always more to grow, catch and find.</p></div>';
   const pages = I.pages.map(p => state.pages[p.n] ? `<button class="slot" data-act="page" data-n="${p.n}"><span class="emo" style="--s:28px">📜</span><span class="nm">${esc(p.title)}</span><span class="q">Page ${p.n}</span></button>`
     : `<div class="slot unseen"><span class="unknown">?</span><span class="nm">Missing</span><span class="q">Page ${p.n}</span></div>`).join('');
@@ -254,6 +254,14 @@ function journalHTML() {
     <div class="card"><div class="row between"><h2>Wren's journal pages</h2><span class="chip plain">${Object.keys(state.pages).length}/${I.pages.length}</span></div><div class="inv">${pages}</div></div>
     ${past ? `<div class="card"><h2>Chapters so far</h2>${past}</div>` : ''}
     <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Close</button></div>`;
+}
+// the journal's own button: a delivery you can't make yet tracks what's missing (it used to reopen this same page)
+function journalButton(st) {
+  if (st.kind === 'deliver' && !st.ready) {
+    const short = Object.entries(st.want).find(([id, n]) => have(id) < n);
+    if (short) return `<button class="btn" data-act="track" data-id="${short[0]}" data-n="${short[1]}">📌 Track ${esc(itemName(short[0]))}</button>`;
+  }
+  return `<button class="btn" data-act="story" ${st.kind === 'progress' ? 'disabled' : ''}>${esc(st.kind === 'progress' ? 'Keep going: ' + st.text : st.btn)}</button>`;
 }
 function openJournal() { openSheet(journalHTML(), journalHTML); maybeSheetTour('journal'); }
 function pageSheet(n) {

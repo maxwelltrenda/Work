@@ -403,5 +403,28 @@
    "item": "charm_lantern",
    "blurb": "Deep in the mine, something old has woken up. Break its ward or it mends itself forever."
   }
- ]
+ ],
+ "art": {
+  "note": "Cells in foes.png, 85px each, built by tools/compose_foes.py from assets/foekit/.",
+  "n": 17,
+  "map": {
+   "bramble_wolf": 0,
+   "moss_toad": 1,
+   "cave_bats": 2,
+   "goblin_scrapper": 3,
+   "goblin_hexer": 4,
+   "mine_spider": 5,
+   "rock_crab": 6,
+   "bog_wisp": 7,
+   "thornjaw": 8,
+   "iron_golem": 9,
+   "barrow_wight": 10,
+   "grave_crows": 11,
+   "red_stag": 12,
+   "pale_rider": 13,
+   "ash_wyrm": 14,
+   "red_moon_herald": 15,
+   "mire_ogre": 16
+  }
+ }
 }

@@ -224,5 +224,5 @@ function diceReroll() {
   state.insp--;
   showDice(d.choice, d.ch, d.onDone, true);
 }
-const playerPic = (size = 48) => `<span class="mono" style="--h:160">${state.face ? artCell('face:' + state.face, size) : esc((state.name || '?')[0])}</span>`;
+const playerPic = (size = 48) => `<span class="mono" style="--h:160">${(state.face && artCell('face:' + state.face, size)) || esc((state.name || '?')[0])}</span>`;
 const charLevel = () => Math.max(1, Math.floor(totalLevels() / I.skills.length));

@@ -92,7 +92,7 @@ p { margin: 0; }
 .subtab { border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 7px 14px; font-weight: 700; cursor: pointer; white-space: nowrap; position: relative; }
 .subtab[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .subtab .dot { position: absolute; top: 2px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--berry); }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 10px; min-width: 0; }
+.card { background: linear-gradient(180deg, #1d0f16, #140a0f); border: 1.5px solid #3a1c27; border-radius: 16px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
 .card h2 { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
 .card .sub, .sub { color: var(--muted); font-size: 13px; }
 .label { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
@@ -1156,7 +1156,8 @@ h1, h2, h3, .brand b, .btn.big, .story b, .packet .band, .plot-empty, .pen-head 
 .btn.small { border-radius: 10px; }
 .btn:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 1px 0 #0b0407; }
 .btn:disabled { box-shadow: none; filter: grayscale(.5); }
-.card { background: linear-gradient(180deg, #1d0f16, #140a0f); border: 1.5px solid #3a1c27; border-radius: 16px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 3px 0 #070205; }
+/* (the card's ground and edge are set where .card is first defined, so cards with their own picture, like a fishing spot, keep it) */
+.card { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 3px 0 #070205; }
 .subtabs { gap: 6px; }
 .subtab { border-radius: 10px; border: 1.5px solid #3a1c27; background: linear-gradient(180deg, #24111a, #170a10); color: var(--muted); box-shadow: 0 2px 0 #070205; }
 .subtab[aria-pressed="true"] { background: linear-gradient(180deg, #f6cf7a, #c98a2c); color: #2a1406; border-color: #ffe3a0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 2px 0 #7a4a12; }
