@@ -82,6 +82,6 @@ function viewBestiary() {
   return `<div class="card"><div class="row between"><h2>Creatures of the valley</h2><span class="chip plain">${known}/${list.length}</span></div>
 </div>
     ${list.map(c => state.bestiary[c.id]
-      ? `<div class="card beast">${critter('beast:' + c.id, c.i, 64)}<div><b>${esc(c.n)}</b><p class="sub">${esc(c.where.map(placeName).join(', '))}</p><p>${esc(fill(c.lore || c.blurb))}</p></div></div>`
+      ? `<div class="card beast">${critter('beast:' + c.id, c.i, 72)}<div><b>${esc(c.n)}</b><p class="sub">${esc(c.where.map(placeName).join(', '))}</p><p>${esc(fill(c.lore || c.blurb))}</p></div></div>`
       : `<div class="card beast unknown-beast"><span class="unknown" style="width:44px;height:44px;font-size:20px">?</span><div><b>Not yet met</b><p class="sub">Somewhere in ${esc(c.where.map(placeName).join(' or '))}</p><p class="muted">${esc(c.blurb)}</p></div></div>`).join('')}`;
 }

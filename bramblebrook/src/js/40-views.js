@@ -128,9 +128,9 @@ function petRowHTML(a) {
 }
 function viewAnimals() {
   const cards = I.animals.map(a => {
-    if (!unlocked(a.unlock)) return `<div class="card locked-card pen"><span class="big" style="filter:grayscale(1)">${critter('animal:' + a.id, a.i, 56)}</span><div><b>${esc(a.n)}</b><p class="sub">${esc(unlockHint(a.unlock))}</p></div></div>`;
+    if (!unlocked(a.unlock)) return `<div class="card locked-card pen"><span class="big" style="filter:grayscale(1)">${critter('animal:' + a.id, a.i, 64)}</span><div><b>${esc(a.n)}</b><p class="sub">${esc(unlockHint(a.unlock))}</p></div></div>`;
     const s = animalState(a);
-    return `<div class="card pen"><span class="big" aria-hidden="true">${critter('animal:' + a.id, a.i, 56)}</span>
+    return `<div class="card pen"><span class="big" aria-hidden="true">${critter('animal:' + a.id, a.i, 64)}</span>
       <div class="pen-head"><b>${esc(a.home)}</b><span class="chip plain">${s.rec.n}/${a.max} ${esc(a.n.toLowerCase())}</span></div>
       <div style="display:grid;gap:8px">
         <p class="sub">Each makes ${pic(a.produce, 18)} ${esc(itemName(a.produce))} every ${fmtT(a.every)}. ${s.rec.n ? (s.ready ? `<b>${s.ready} ready.</b>` : `Next in ${fmtT(s.next)}.`) : ''}</p>

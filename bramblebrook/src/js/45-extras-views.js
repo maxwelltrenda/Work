@@ -100,12 +100,12 @@ function viewExchange() {
 
 function viewPets() {
   return C.core.pets.map(p => {
-    if (!petOpen(p)) return `<div class="card locked-card pen"><span class="big" style="filter:grayscale(1)">${critter('pet:' + p.id, p.i, 56)}</span><div><b>${esc(p.n)}</b><p class="sub">${esc(unlockHint(p.unlock))}</p></div></div>`;
+    if (!petOpen(p)) return `<div class="card locked-card pen"><span class="big" style="filter:grayscale(1)">${critter('pet:' + p.id, p.i, 64)}</span><div><b>${esc(p.n)}</b><p class="sub">${esc(unlockHint(p.unlock))}</p></div></div>`;
     const s = petState(p);
-    if (!s) return `<div class="card pen"><span class="big" aria-hidden="true">${critter('pet:' + p.id, p.i, 56)}</span><div class="pen-head"><b>${esc(p.n)}</b><span class="chip plain">Looking for a home</span></div>
+    if (!s) return `<div class="card pen"><span class="big" aria-hidden="true">${critter('pet:' + p.id, p.i, 64)}</span><div class="pen-head"><b>${esc(p.n)}</b><span class="chip plain">Looking for a home</span></div>
       <div style="display:grid;gap:8px"><p class="sub">Brings home ${Object.keys(p.finds).slice(0, 4).map(id => itemName(id).toLowerCase()).join(', ')} and more, every ${fmtT(p.every)}.</p>
       <div><button class="btn small" data-act="pet-adopt" data-id="${p.id}" ${state.coins >= p.cost ? '' : 'disabled'}>Adopt · ${fmtN(p.cost)}c</button></div></div></div>`;
-    return `<div class="card pen"><span class="big" aria-hidden="true">${critter('pet:' + p.id, p.i, 56)}</span><div class="pen-head"><b>${esc(p.name)}</b><span class="chip plain">${esc(p.n)}</span></div>
+    return `<div class="card pen"><span class="big" aria-hidden="true">${critter('pet:' + p.id, p.i, 64)}</span><div class="pen-head"><b>${esc(p.name)}</b><span class="chip plain">${esc(p.n)}</span></div>
       <div style="display:grid;gap:8px"><p class="sub">${s.finds ? `<b>${s.finds} find${s.finds > 1 ? 's' : ''} waiting.</b>` : `Next find in ${fmtT(s.next)}.`} ${s.fed ? 'Fed today: finding twice as fast.' : `Favourite snack: ${esc(itemName(p.fav))}.`}</p>
       <div class="row"><button class="btn small" data-act="pet-collect" data-id="${p.id}" ${s.finds ? '' : 'disabled'}>See what ${esc(p.name)} found</button>
       <button class="btn small ghost" data-act="pet-feed" data-id="${p.id}" ${!s.fed && have(p.fav) ? '' : 'disabled'}>${s.fed ? 'Fed today' : `Give ${esc(itemName(p.fav).toLowerCase())}`}</button></div></div></div>`;
