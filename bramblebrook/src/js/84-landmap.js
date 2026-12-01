@@ -56,7 +56,7 @@ function landBuySheet() {
   const next = armyNextLand(); if (!next) return;
   const pw = armyPower(), short = pw < next.power, poor = state.coins < next.cost;
   openSheet(`<div class="sheet-head"><span class="emo" style="--s:40px">🚩</span><div><h2>${esc(next.n)}</h2><p class="muted">${esc(AC().regions[armyRegionOf(next.i)].n)}</p></div></div>
-    <div class="rw-row"><span class="tip-tag"><span class="coin"></span> ${fmtN(next.cost)} coins</span>${next.power ? `<span class="tip-tag">⚔️ ${fmtN(next.power)} Power</span>` : ''}</div>
+    <div class="rw-row"><span class="tip-tag"><span class="coin"></span> ${fmtN(next.cost)} coins</span>${next.power ? `<span class="tip-tag">⚔️ ${fmtShort(might(next.power))} Power</span>` : ''}</div>
     ${short ? `<p class="sub">You have ${fmtN(pw)} Power. Raise and upgrade buildings to grow it.</p>` : poor ? `<p class="sub">You have ${fmtN(state.coins)} coins.</p>` : ''}
     <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Not now</button><button class="gbtn gold" data-act="army-land" ${short || poor ? 'disabled' : ''}>🚩 Buy</button></div>`);
 }
@@ -70,11 +70,11 @@ function landRegion(r) {
   // the next land's square carries its price; this line only says why it can't be bought yet
   if (next && armyRegionOf(next.i) === r) {
     const pw = armyPower();
-    if (pw < next.power) buy = `<div class="land-next"><span>🔒 <b>${esc(next.n)}</b> needs <b>${fmtN(next.power)}</b> ⚔️ Power · you have ${fmtN(pw)}</span></div>`;
+    if (pw < next.power) buy = `<div class="land-next"><span>🔒 <b>${esc(next.n)}</b> needs <b>${fmtShort(might(next.power))}</b> ⚔️ Power · you have ${fmtShort(might(pw))}</span></div>`;
     else if (state.coins < next.cost) buy = `<div class="land-next"><span>🔒 <b>${esc(next.n)}</b> costs <b>${fmtN(next.cost)}</b> coins · you have ${fmtN(state.coins)}</span></div>`;
   }
   const owned = Math.max(0, Math.min(per, lands.length - from));
   return `<div class="label">${esc(R.n)} <span class="muted">· ${owned}/${per}</span></div>
-    ${owned ? '' : `<p class="sub army-blurb">${esc(R.blurb)}${R.power ? ` Opens at ${fmtN(R.power)} Power.` : ''}</p>`}
+    ${owned ? '' : `<p class="sub army-blurb">${esc(R.blurb)}${R.power ? ` Opens at ${fmtShort(might(R.power))} Power.` : ''}</p>`}
     <div class="region-land land-${R.id}${row != null ? ' painted' : ''}"${row != null ? ` style="--li:${row};--ln:${LAND_ART().n}"` : ''}><div class="land-plots">${plots}</div></div>${buy}`;
 }

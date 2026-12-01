@@ -71,6 +71,10 @@ const armyPower = () => (state.army ? armyCalc().power : 0);
 const armyMult = atk => 1 + Math.log(1 + Math.max(0, atk) / AC().combat.dmgScale) / Math.log(AC().combat.dmgLog);
 const armyBossMult = atk => 1 + AC().combat.bossShare * (armyMult(atk) - 1);
 const powerBand = p => (p < 1000 ? 'under 1k' : p < 10000 ? '1k–10k' : p < 100000 ? '10k–100k' : p < 1000000 ? '100k–1m' : '1m+');
+// army power as the screens show it: multiplied by might (army.json), for Kingdoms-at-War-sized numbers. Rules never use it.
+const might = p => Math.round((+p || 0) * ((AC() && AC().might) || 1));
+const BAND_EDGES = { 'under 1k': [0, 1e3], '1k–10k': [1e3, 1e4], '10k–100k': [1e4, 1e5], '100k–1m': [1e5, 1e6], '1m+': [1e6, 0] };
+const mightBand = b => { const e = BAND_EDGES[b]; if (!e) return b || ''; return !e[0] ? `under ${fmtShort(might(e[1]))}` : !e[1] ? `${fmtShort(might(e[0]))}+` : `${fmtShort(might(e[0]))}–${fmtShort(might(e[1]))}`; };
 
 /* ---- land ---- */
 function armyNextLand() {
@@ -82,7 +86,7 @@ function armyNextLand() {
 function armyBuyLand() {
   const L = armyNextLand();
   if (!L) { toast('You hold every land there is.'); return false; }
-  if (state.army && armyPower() < L.power) { toast(`${L.region.n} needs ${fmtN(L.power)} Power first. You have ${fmtN(armyPower())}.`); return false; }
+  if (state.army && armyPower() < L.power) { toast(`${L.region.n} needs ${fmtN(might(L.power))} Power first. You have ${fmtN(might(armyPower()))}.`); return false; }
   if (state.coins < L.cost) { toast(`${L.n} costs ${fmtN(L.cost)} coins.`); return false; }
   const a = armyRec();
   state.coins -= L.cost;
@@ -150,7 +154,7 @@ function armyGainText(b, to, from) {
 // what a building gives at a tier, in a line
 function armyDoesText(b, t) {
   const P = AC().tiers.power[t - 1];
-  if (b.kind === 'war') return Object.entries(b.split).map(([k, v]) => `${fmtN(Math.round(P * v))} ${armyStat(k).i}`).join(' · ') + ` · crew ${AC().crew.perTier * t}`;
+  if (b.kind === 'war') return Object.entries(b.split).map(([k, v]) => `${fmtShort(might(P * v))} ${armyStat(k).i}`).join(' · ') + ` · crew ${AC().crew.perTier * t}`;
   if (b.kind === 'forge') return `Every stat +${b.pct * t}%`;
   if (b.kind === 'granary') return `${fmtN(b.perHour[t - 1])} coins an hour`;
   if (b.kind === 'shrine') return `+${t} most courage, +${t} most raids`;
@@ -253,8 +257,8 @@ function viewArmy() {
       <div class="row"><button class="btn sun big" data-act="army-land">Claim ${esc(L.n)} · free</button></div></div>`;
   }
   const c = armyCalc();
-  const tiles = ARMY_KEYS.map(k => `<div class="army-stat"><span>${armyStat(k).i}</span><b class="num">${fmtN(c.pow[k])}</b><small>${esc(armyStat(k).n)}</small></div>`).join('');
-  const power = `<div class="card army-power"><div class="row between"><h2>Power</h2><b class="army-big num">${fmtN(c.power)}</b></div>
+  const tiles = ARMY_KEYS.map(k => `<div class="army-stat"><span>${armyStat(k).i}</span><b class="num">${fmtShort(might(c.pow[k]))}</b><small>${esc(armyStat(k).n)}</small></div>`).join('');
+  const power = `<div class="card army-power"><div class="row between"><h2>Power</h2><b class="army-big num">${fmtN(might(c.power))}</b></div>
     <div class="army-stats">${tiles}</div>
     <div class="rw-row army-mults"><span class="rw">⚔️ Raids <b>×${armyMult(c.pow.atk).toFixed(1)}</b></span><span class="rw">🐉 Bosses <b>×${armyBossMult(c.pow.atk).toFixed(1)}</b></span>${c.shrine ? `<span class="rw">🥁 <b>+${c.shrine}</b> courage</span>` : ''}</div>
     ${socialOn() ? `<div class="row">${rankingsButton('army')}</div>` : ''}</div>`;
@@ -322,7 +326,7 @@ function armyMessSheet() {
 function armyTileLine() {
   if (!state.army) return 'Claim your first land past the hedges';
   const c = armyCalc(), g = c.perHour ? armyGrainNow() : 0;
-  return `Power ${fmtN(c.power)}${g ? ` · 🌾 ${fmtN(g)} waiting` : ''}`;
+  return `Power ${fmtShort(might(c.power))}${g ? ` · 🌾 ${fmtN(g)} waiting` : ''}`;
 }
 const armyTileDot = () => { if (!state.army) return false; const c = armyCalc(); return !!(c.perHour && armyGrainNow() >= c.grainCap); };
 
@@ -376,7 +380,7 @@ function raidsHTML() {
   }
   const E = fr.energy || {}, busy = fr.busy ? 'disabled' : '';
   const rows = fr.targets.slice(0, 12).map(t => `<div class="war-foe fr-row"><span class="war-foe-ic">🏚️</span>
-      <div class="war-foe-txt"><b>${esc(t.name)}</b><small>Level ${t.lvl} · army ${esc(t.band)}</small>${t.why ? `<small class="fr-why">${esc(t.why)}</small>` : ''}</div>
+      <div class="war-foe-txt"><b>${esc(t.name)}</b><small>Level ${t.lvl} · army ${esc(mightBand(t.band))}</small>${t.why ? `<small class="fr-why">${esc(t.why)}</small>` : ''}</div>
       <div class="war-foe-btns"><button class="btn small ghost" data-act="fr-go" data-id="${esc(t.id)}" data-k="scout" ${t.scout_why || busy ? 'disabled' : ''}>Scout</button>
         <button class="btn small ghost" data-act="fr-go" data-id="${esc(t.id)}" data-k="steal" ${t.why || busy ? 'disabled' : ''}>Steal</button>
         <button class="btn small" data-act="fr-go" data-id="${esc(t.id)}" data-k="attack" ${t.why || busy ? 'disabled' : ''}>Attack</button></div></div>`).join('');

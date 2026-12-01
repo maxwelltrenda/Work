@@ -90,7 +90,7 @@ function roadBanner() {
   if (!g) return '';
   const ch = ROAD()[g.ci], [a, b] = roadProgress(g), done = a >= b;
   return `<div class="road-card${done ? ' done' : ''}"><span class="label">The Long Road · ${esc(ch.n)} · ${roadAt() + 1}/${roadGoals().length}</span>
-    <b>${esc(g.t)}</b>${b > 1 ? `<div class="row" style="gap:10px"><span class="num" style="font-size:13px">${fmtN(a)}/${fmtN(b)}</span><span style="flex:1">${progressBar(a, b)}</span></div>` : ''}
+    <b>${esc(g.t)}</b>${b > 1 ? `<div class="row" style="gap:10px"><span class="num" style="font-size:13px">${g.k === 'power' ? `${fmtShort(might(a))}/${fmtShort(might(b))}` : `${fmtN(a)}/${fmtN(b)}`}</span><span style="flex:1">${progressBar(a, b)}</span></div>` : ''}
     <div class="rw-row">${roadCoins(g) ? `<span class="rw"><span class="coin"></span><b>${fmtShort(roadCoins(g))}</b></span>` : ''}${Object.entries((g.give && g.give.items) || {}).map(([id, n]) => `<span class="rw">${pic(id, 18)}<b>${fmtShort(n)}</b></span>`).join('')}${g.gi === ch.goals.length - 1 ? `<span class="rw">🏅 <b>${esc(ch.title)}</b></span>` : ''}</div>
     ${!done && roadWaits(g) ? `<small class="road-wait">${esc(roadWaits(g))}</small>` : ''}
     <div class="row">${done ? '<button class="btn small sun" data-act="road-claim">Claim it</button>'

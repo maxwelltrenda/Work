@@ -25,7 +25,7 @@
     { "n": "Bloodfield", "c": 380000000 }, { "n": "The Crimson Gate", "c": 430000000 }, { "n": "Scarlet Mire", "c": 490000000 }, { "n": "Moonfall Crater", "c": 550000000 }, { "n": "The Red Woods", "c": 620000000 },
     { "n": "Hunter's Rest", "c": 700000000 }, { "n": "Cradle of Night", "c": 790000000 }, { "n": "The Thornthrone", "c": 890000000 }, { "n": "Vigil of the Red Moon", "c": 1000000000 }, { "n": "The Moon's Throne", "c": 1200000000 }
   ],
-  "perRegion": 10,
+  "might": 2000, "mightNote": "Army power is shown multiplied by might (Max, after Kingdoms at War: a maxed first land is about 5 million, a full army billions). The stored numbers, and every rule on the phone and the server, use them unmultiplied.", "perRegion": 10,
   "tiers": {
     "power": [50, 150, 450, 1400, 4500, 15000],
     "cost": [200, 2000, 25000, 300000, 4000000, 50000000],

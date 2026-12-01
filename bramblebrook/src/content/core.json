@@ -3592,7 +3592,7 @@
   {
    "id": "power1k",
    "n": "A Force to Reckon With",
-   "desc": "Raise your army's power to 1,000",
+   "desc": "Raise your army's power to 2 million",
    "stat": "armypower",
    "goal": 1000,
    "give": {
@@ -3603,7 +3603,7 @@
   {
    "id": "power10k",
    "n": "Warband",
-   "desc": "Raise your army's power to 10,000",
+   "desc": "Raise your army's power to 20 million",
    "stat": "armypower",
    "goal": 10000,
    "give": {
@@ -3616,7 +3616,7 @@
   {
    "id": "power100k",
    "n": "Host",
-   "desc": "Raise your army's power to 100,000",
+   "desc": "Raise your army's power to 200 million",
    "stat": "armypower",
    "goal": 100000,
    "give": {
@@ -3629,7 +3629,7 @@
   {
    "id": "power1m",
    "n": "Legion",
-   "desc": "Raise your army's power to 1,000,000",
+   "desc": "Raise your army's power to 2 billion",
    "stat": "armypower",
    "goal": 1000000,
    "give": {

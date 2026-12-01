@@ -67,7 +67,7 @@ function profileHTML(p, mine) {
   const c = p.public || {};
   const levels = Object.entries(c.levels || {}).map(([k, v]) => `<div class="stat"><b>${esc(String(v))}</b><span>${esc(skillName(k))}</span></div>`).join('');
   return `<div class="profile-head">${profilePic(c.face, 72)}<div><h2>${esc(c.name || p.username)}</h2>
-      <p class="sub">@${esc(p.username)}${p.farm_name ? ' · ' + esc(p.farm_name) : ''}</p><p class="sub">${esc(c.title || '')}${c.army ? ` · 🪓 army ${esc(String(c.army))}` : ''}</p>${statusLine(p)}</div></div>
+      <p class="sub">@${esc(p.username)}${p.farm_name ? ' · ' + esc(p.farm_name) : ''}</p><p class="sub">${esc(c.title || '')}${c.army ? ` · 🪓 army ${esc(mightBand(String(c.army)))}` : ''}</p>${statusLine(p)}</div></div>
     ${levels ? `<div class="stats">${levels}</div>` : '<p class="sub">No farm shared yet.</p>'}
     ${c.chapter != null ? `<p class="sub">Story: ${esc(chapterLabel(c.chapter))}${c.day ? ` · day ${esc(String(c.day))} in the valley` : ''}</p>` : ''}
     ${mine ? `<div class="toggle"><div class="what"><b>Show when I'm online</b><small>Off: other players see neither the dot nor when you were last on</small></div>

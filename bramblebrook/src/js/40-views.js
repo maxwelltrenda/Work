@@ -510,7 +510,7 @@ function viewAlmanac() {
 function viewFeats() {
   const row = a => {
     const got = state.ach[a.id], v = Math.min(statValue(a.stat), achGoal(a));
-    return `<div class="feat${got ? ' got' : ''}"><span class="medal">${got ? '★' : ''}</span><div class="what"><b>${esc(a.n)}</b><small>${esc(a.desc)}${got ? '' : ` · ${fmtN(v)}/${fmtN(achGoal(a))}`}</small></div><span class="sub">${esc(giveSummary(a.give))}</span></div>`;
+    return `<div class="feat${got ? ' got' : ''}"><span class="medal">${got ? '★' : ''}</span><div class="what"><b>${esc(a.n)}</b><small>${esc(a.desc)}${got ? '' : a.stat === 'armypower' ? ` · ${fmtShort(might(v))}/${fmtShort(might(achGoal(a)))}` : ` · ${fmtN(v)}/${fmtN(achGoal(a))}`}</small></div><span class="sub">${esc(giveSummary(a.give))}</span></div>`;
   };
   // the valley's feats, then the fighting half's (shown once the army or the inn is open to you)
   const valley = I.ach.filter(a => a.group !== 'battle'), battle = I.ach.filter(a => a.group === 'battle');

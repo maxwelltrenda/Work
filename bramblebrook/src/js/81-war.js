@@ -75,7 +75,7 @@ async function warScout(id) {
   if (s.failed) { play('thud'); toast(`${s.name} caught your scouts (${s.odds}% odds). Build Spying (rookeries, hollows) to get through more often.`, '', 4500); return; }
   play('tick');
   openSheet(`<h2>Scouted: ${esc(s.name)}</h2>
-    <p class="sub">${esc(clsLabel(s.cls))} · level ${s.lvl}${s.power ? ` · army ${esc(s.power)}` : ''} · your scouts had ${s.odds}% odds</p>
+    <p class="sub">${esc(clsLabel(s.cls))} · level ${s.lvl}${s.power ? ` · army ${esc(mightBand(s.power))}` : ''} · your scouts had ${s.odds}% odds</p>
     <div class="stats"><div class="stat"><b>${fmtN(s.attack)}</b><span>your attack (+25% from scouting)</span></div><div class="stat"><b>${fmtN(s.defence)}</b><span>their defence</span></div>
       <div class="stat"><b>${s.chance}%</b><span>your chance to win the next raid on them</span></div></div>
     ${s.gear && s.gear.length ? `<div class="label">Wearing</div><div class="row">${s.gear.filter(id => I.items[id]).map(id => `<span class="chip plain">${pic(id, 20)} ${esc(itemName(id))}</span>`).join('')}</div>` : '<p class="sub">No battle gear on.</p>'}
@@ -148,7 +148,7 @@ function warRosterHTML(Wr) {
   const rows = (Wr.roster || []).map(f => {
     const cd = left(f);
     return `<div class="war-foe"><span class="war-foe-ic">${(f.cls && I.cls[f.cls] && I.cls[f.cls].icon) || '🛡️'}</span>
-      <div class="war-foe-txt"><b>${esc(f.name)}</b><small>Level ${f.lvl} ${esc(f.cls && I.cls[f.cls] ? I.cls[f.cls].n.toLowerCase() : '')}${f.power ? ` · army ${esc(f.power)}` : ''}${f.scouted ? ' · <span class="war-scouted">scouted +25%</span>' : ''}${f.mine ? ` · you raided ${f.mine}×` : ''}</small></div>
+      <div class="war-foe-txt"><b>${esc(f.name)}</b><small>Level ${f.lvl} ${esc(f.cls && I.cls[f.cls] ? I.cls[f.cls].n.toLowerCase() : '')}${f.power ? ` · army ${esc(mightBand(f.power))}` : ''}${f.scouted ? ' · <span class="war-scouted">scouted +25%</span>' : ''}${f.mine ? ` · you raided ${f.mine}×` : ''}</small></div>
       <div class="war-foe-btns"><button class="btn small ghost" data-act="war-scout" data-id="${esc(f.id)}" ${wv.busy ? 'disabled' : ''}>Scout</button>
         <button class="btn small" data-act="war-raid" data-id="${esc(f.id)}" ${cd > 0 || wv.busy ? 'disabled' : ''} data-cd="${cd}">${cd > 0 ? mmss(cd * 1000) : 'Raid'}</button></div></div>`;
   }).join('');

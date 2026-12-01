@@ -28,9 +28,9 @@ function rankingsSheet(kind) {
     const row = t => {
       const who = rk.kind === 'village' ? `${esc(t.crest || '')} ${esc(t.name)} <small class="muted">· ${plural(t.members, 'neighbour')}</small>` : esc(t.name);
       const open = rk.kind === 'village' ? '' : ` data-act="online-profile" data-id="${esc(t.id)}"`;
-      return `<li class="rank-row${t.me ? ' me' : ''}"${open}><span class="rank-place">${t.place}</span><span class="rank-who">${who}${t.me ? ` <small class="muted">(${rk.kind === 'village' ? 'yours' : 'you'})</small>` : ''}</span><b class="num">${fmtN(t.v)}</b></li>`;
+      return `<li class="rank-row${t.me ? ' me' : ''}"${open}><span class="rank-place">${t.place}</span><span class="rank-who">${who}${t.me ? ` <small class="muted">(${rk.kind === 'village' ? 'yours' : 'you'})</small>` : ''}</span><b class="num">${rk.kind === 'farm' ? fmtN(t.v) : fmtShort(might(t.v))}</b></li>`;
     };
-    const mine = B.mine ? `<p class="rank-mine">${rk.kind === 'village' ? 'Your village is' : "You're"} <b>${ordinal(B.mine.place)}</b> of ${fmtN(B.mine.of)} with ${fmtN(B.mine.v)} ${esc(K.what)}.</p>`
+    const mine = B.mine ? `<p class="rank-mine">${rk.kind === 'village' ? 'Your village is' : "You're"} <b>${ordinal(B.mine.place)}</b> of ${fmtN(B.mine.of)} with ${rk.kind === 'farm' ? fmtN(B.mine.v) : fmtShort(might(B.mine.v))} ${esc(K.what)}.</p>`
       : `<p class="sub">${rk.kind === 'army' ? 'Claim a land and raise a war building to join this board.' : rk.kind === 'village' ? 'Move into a village to see it here.' : 'Your farm joins this board once it has saved online.'}</p>`;
     body = `${mine}${B.top && B.top.length ? `<ol class="rank-list">${B.top.map(row).join('')}</ol>` : '<p class="sub">Nobody here yet. Be the first.</p>'}`;
   }
