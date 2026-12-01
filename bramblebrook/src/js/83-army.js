@@ -261,7 +261,7 @@ function viewArmy() {
   const P = trainPlan();
   const a = state.army;
   const mess = `<div class="card army-mess"><div class="row between"><h2>The mess</h2><span class="chip plain">🍞 ${fmtN(a.rations || 0)} rations</span></div>
-    <p class="sub">${c.room ? `Crews: ${fmtN(c.men)} of ${fmtN(c.room)} posts filled. A full crew adds half again to its building.` : 'War buildings hold crews. Build one, then train soldiers to man it.'} Soldiers eat rations: send food from your farm.</p>
+    ${c.room ? `<div class="row between"><span class="sub">🪖 Crews</span><span class="num">${fmtN(c.men)} / ${fmtN(c.room)}</span></div>${progressBar(c.men, c.room)}` : '<div class="perk-tags start"><span>🏰 Build to hold crews</span><span>🪖 Full crew: +${Math.round(AC().crew.share * 100)}%</span></div>'}
     <div class="row"><button class="btn small ghost" data-act="army-mess">Send food</button>
     ${c.room > c.men ? `<button class="btn small${P.n ? ' sun' : ''}" data-act="army-train" ${P.n ? '' : 'disabled'}>${P.n ? `Train ${fmtN(P.n)} (${fmtN(P.coins)} coins, ${fmtN(P.rations)} rations)` : 'Train crews: need coins and rations'}</button>` : ''}</div></div>`;
   const grain = c.perHour ? (() => { const g = armyGrainNow(); return `<div class="card army-grain"><div class="row between"><h2>🌾 Granaries</h2><span class="chip plain">${fmtN(c.perHour)} an hour</span></div>
@@ -291,12 +291,12 @@ function armySpotSheet(i) {
   const b = armyBld(sp.b); if (!b) return;
   const cap = crewCap(sp), nx = sp.t + 1;
   const up = sp.t >= 6 ? `<p class="sub">The greatest it can be.</p>`
-    : nx > armyTierCap() ? `<p class="sub">Tier ${nx} (${esc(tierName(b, nx))}) opens when you hold land in ${esc((AC().regions[armyRegions()] || {}).n || 'the next region')}.</p>`
+    : nx > armyTierCap() ? `<div class="perk-tags start"><span>🔒 Tier ${nx}: land in ${esc((AC().regions[armyRegions()] || {}).n || 'the next region')}</span></div>`
     : (() => { const c = buildCost(nx), miss = costProblems(c); return `<div class="army-up"><b>Next: ${esc(tierName(b, nx))}</b><small>${esc(armyDoesText(b, nx))}</small><small class="muted">${esc(costText(c))}</small>${needChips(c, i)}
         <button class="btn small${miss.length ? '' : ' sun'}" data-act="army-up" data-l="${i}" ${miss.length ? 'disabled' : ''}>Upgrade</button></div>`; })();
   const P = trainPlan(i), one = crewCost(sp.t, 1);
   const crew = cap ? `<div class="army-crew"><div class="row between"><b>Crew</b><span class="num">${sp.c | 0}/${cap}</span></div><div class="bar"><i style="--p:${Math.min(1, (sp.c | 0) / cap).toFixed(3)}"></i></div>
-      <small class="muted">Each soldier costs ${fmtN(one.coins)} coins and ${fmtN(one.rations)} rations. A full crew adds ${Math.round(AC().crew.share * 100)}% to this building.</small>
+      <div class="perk-tags start"><span>🪖 ${fmtN(one.coins)}c + 🍞 ${fmtN(one.rations)} each</span><span>Full: +${Math.round(AC().crew.share * 100)}%</span></div>
       ${(sp.c | 0) < cap ? `<button class="btn small" data-act="army-train" data-l="${i}" ${P.n ? '' : 'disabled'}>${P.n ? `Train ${P.n}` : 'Need coins and rations'}</button>` : ''}</div>` : '';
   openSheet(`<div class="sheet-head">${bldPic(b, 64, sp.t, regionOfLand(i))}<div><h2>${esc(tierName(b, sp.t))}</h2><p class="muted">${esc(L.n)} · tier ${sp.t} of 6</p></div></div>
     <p class="sub">${esc(b.blurb)}</p><p class="sub"><b>Now:</b> ${esc(armyDoesText(b, sp.t))}</p>${crew}${up}
@@ -311,7 +311,7 @@ function armyDownAsk(i) {
 function armyMessSheet() {
   const foods = Object.keys(state.inv).filter(id => isFood(id) && have(id) > 0).sort((x, y) => rationsOf(y) * have(y) - rationsOf(x) * have(x));
   const crops = foods.some(id => I.items[id].t === 'crop' && !(state.locked || {})[id]);
-  openSheet(`<h2>Send food to the mess</h2><p class="sub">Food becomes rations, one for every ${AC().crew.ration} coins it's worth (at least one). Meals and fine fish go furthest. You have ${fmtN((state.army || {}).rations || 0)} rations.</p>
+  openSheet(`<div class="row between"><h2>Send food to the mess</h2><span class="chip plain">🍞 ${fmtN((state.army || {}).rations || 0)}</span></div><div class="perk-tags start"><span>🍞 1 per ${AC().crew.ration}c of food</span><span>🍲 Meals go furthest</span></div>
     ${crops ? '<div class="row"><button class="btn small sun" data-act="army-feed-crops">Send every crop</button></div>' : ''}
     ${foods.length ? foods.map(id => `<div class="store-item">${pic(id, 32)}<div class="what"><b>${esc(itemName(id))}</b><small>${fmtN(have(id))} · ${fmtN(rationsOf(id))} ration${rationsOf(id) > 1 ? 's' : ''} each</small></div>
       <button class="btn small ghost" data-act="army-feed" data-id="${id}" data-n="1">1</button><button class="btn small" data-act="army-feed" data-id="${id}" data-n="all">All</button></div>`).join('')

@@ -28,7 +28,7 @@ function perkSheet(id) {
   const p = C.core.perks.find(x => x.id === id);
   if (!p) return;
   const r = perkRank(id), free = perkPointsFree(), next = (perkPointsEarned() + 1) * C.core.perkLevels;
-  openSheet(`<h2>🔒 ${esc(p.n)}${p.max > 1 ? ` rank ${r + 1}` : ''}</h2><p class="sub">${esc(perkText(p, r + 1))}. It's a perk: you earn a perk point for every ${C.core.perkLevels} skill levels.</p>
+  openSheet(`<h2>🔒 ${esc(p.n)}${p.max > 1 ? ` rank ${r + 1}` : ''}</h2><p class="sub">${esc(perkText(p, r + 1))}.</p>
     <p class="sub">${free ? `You have ${plural(free, 'point')} to spend.` : `Your next point comes at ${next} total skill levels (you have ${totalLevels()}).`}</p>
     <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Not now</button>${free ? `<button class="btn small" data-act="perk-learn" data-id="${id}">Learn it · 1 point</button>` : ''}</div>`);
 }

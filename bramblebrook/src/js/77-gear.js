@@ -112,6 +112,6 @@ function gearSheet(slot) {
   const owned = Object.keys(I.items).filter(id => isGear(id) && have(id) > 0 && I.items[id].slot === slot);
   openSheet(`<h2>${esc(gearSlotName(slot))}</h2>${owned.length ? owned.sort((a, b) => I.items[b].tier - I.items[a].tier).map(id => `<div class="store-item${rarClass(id)}">${pic(id, 32)}<div class="what"><b>${esc(itemName(id))}${gearLv(id) ? ` +${gearLv(id)}` : ''}</b><small>Tier ${I.items[id].tier} · ${esc(gearLines(id).on)}</small></div>
       ${gearOf(slot) === id ? '<span class="chip plain">Worn</span>' : `<button class="btn small" data-act="gear-on" data-id="${id}">Wear</button>`}</div>`).join('')
-    : `<p class="sub">Nothing for this slot yet. Every village boss tier drops its own set of gear.</p>`}
+    : `<p class="muted">Nothing for this slot yet.</p><div class="perk-tags start"><span>🐉 Boss drops</span><span>🍎 War shop</span></div>`}
     <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Close</button></div>`);
 }

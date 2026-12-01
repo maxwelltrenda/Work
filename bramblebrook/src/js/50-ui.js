@@ -147,8 +147,7 @@ function buffSheet(id) {
     const left = (state.buffs[id] || 0) - now();
     return `<div class="sheet-head"><span class="emo" style="--s:44px">✨</span><div><h2>${esc(b.n)}</h2><p class="muted">${left > 0 ? `${fmtT(left / 1000)} left` : 'Worn off'}</p></div></div>
       <p>${esc(b.desc)}.</p>
-      ${meals.length ? `<div class="label">Get more from</div><div class="row">${meals.map(m => `<button class="chip plain" data-act="item" data-id="${m.id}">${pic(m.id, 20)} ${esc(itemName(m.id))} · +${m.mins || 15} min${have(m.id) ? ` · you have ${fmtN(have(m.id))}` : ''}</button>`).join('')}</div>` : ''}
-      <p class="sub">${meals.length ? 'Eating or drinking another adds its time on top. ' : ''}It sometimes comes as a reward too.</p>
+      ${meals.length ? `<div class="label">Get more · time stacks</div><div class="row">${meals.map(m => `<button class="chip plain" data-act="item" data-id="${m.id}">${pic(m.id, 20)} ${esc(itemName(m.id))} · +${m.mins || 15} min${have(m.id) ? ` · you have ${fmtN(have(m.id))}` : ''}</button>`).join('')}</div>` : ''}
       <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Close</button></div>`;
   };
   openSheet(draw(), draw);
