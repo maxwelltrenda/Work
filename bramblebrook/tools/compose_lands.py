@@ -88,7 +88,7 @@ def land(region, props, rng):
     free = [(x, y) for x in range(COLS) for y in range(ROWS) if (x, y) not in busy and edge(x, y)]
     rng.shuffle(free)
     placed = []
-    for (x, y) in free[:8]:
+    for (x, y) in free[:12]:
         p = rng.choice(props)
         ox, oy = rng.randint(-6, 6), rng.randint(-6, 4)
         if y == 0: oy = rng.randint(8, 12)            # the top row is half cropped: sit low in it
@@ -100,11 +100,11 @@ def land(region, props, rng):
         im.alpha_composite(p, (max(0, px), max(0, py)))
     return grade(im).crop((T // 2, T // 2, COLS * T - T // 2, ROWS * T - T // 2))
 
-# The buildings are the heroes; the land only carries them. So the ground (and its scenery) is pushed back, darker and
-# greyer, and each plot sits in a soft pool of light, which makes whatever stands on it the brightest thing there.
+# The buildings are the heroes; the land carries them. Each land keeps its own colour and scenery, a step quieter than the
+# plots: the ground is a little darker and softer, and each plot sits in a pool of light so what stands on it leads.
 def grade(im):
-    back = ImageEnhance.Brightness(ImageEnhance.Color(im).enhance(0.55)).enhance(0.55)
-    lit = ImageEnhance.Brightness(ImageEnhance.Color(im).enhance(0.8)).enhance(0.92)
+    back = ImageEnhance.Brightness(ImageEnhance.Color(im).enhance(0.85)).enhance(0.78)
+    lit = ImageEnhance.Brightness(ImageEnhance.Color(im).enhance(1.0)).enhance(1.0)
     mask = Image.new('L', im.size, 0)
     d = ImageDraw.Draw(mask)
     for c in PLOT_COLS:
