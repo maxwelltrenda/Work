@@ -25,19 +25,35 @@ function bldPic(b, size, t = 1) {
 }
 // a building on its square: a touch grander at higher tiers
 function landBuilding(b, t) {
-  const i = bldCell(b, t), scale = 0.78 + 0.044 * (t - 1);
+  const i = bldCell(b, t), scale = 0.9 + 0.03 * (t - 1);
   return i != null ? `<span class="lp-art bld-pic" style="--i:${i};--n:${BUILDING_ART().n};--sc:${scale}" aria-hidden="true"></span>` : `<span class="lp-ic emo" style="--sc:${scale}">${b.i}</span>`;
 }
 function landPlot(i) {
   const lands = armyLands(), L = AC().lands[i];
   const at = `style="--c:${i % armyPer() % 5};--r:${Math.floor(i % armyPer() / 5)}"`;
-  if (i >= lands.length) return `<div class="land-plot fog" ${at} aria-hidden="true"></div>`;
+  // not yours yet: the next one to buy carries its price; the rest are locked
+  if (i >= lands.length) {
+    const next = armyNextLand();
+    if (next && next.i === i) {
+      const ok = armyPower() >= next.power && state.coins >= next.cost;
+      return `<button class="land-plot buy${ok ? ' ok' : ''}" ${at} data-act="land-buy" aria-label="${esc(L.n)}: buy this land">
+        <span class="lp-flag">🚩</span><span class="lp-tag">Buy</span></button>`;
+    }
+    return `<div class="land-plot fog" ${at} aria-hidden="true"><span class="lp-lock">🔒</span></div>`;
+  }
   const sp = lands[i];
-  if (!sp) return `<button class="land-plot empty" ${at} data-act="army-spot" data-l="${i}" aria-label="${esc(L.n)}: build here"><span class="lp-plus">＋</span></button>`;
+  if (!sp) return `<button class="land-plot empty" ${at} data-act="army-spot" data-l="${i}" aria-label="${esc(L.n)}: build here"><span class="lp-plus">＋</span><span class="lp-tag">Build</span></button>`;
   const b = armyBld(sp.b); if (!b) return '<div class="land-plot fog"></div>';
-  const cap = crewCap(sp), want = cap && (sp.c | 0) < cap;
-  const pips = Array.from({ length: 6 }, (_, k) => `<i class="${k < sp.t ? 'on' : ''}"></i>`).join('');
-  return `<button class="land-plot t${sp.t}${want ? ' want' : ''}" ${at} data-act="army-spot" data-l="${i}" aria-label="${esc(L.n)}: ${esc(tierName(b, sp.t))}, tier ${sp.t}">${landBuilding(b, sp.t)}<span class="lp-pips">${pips}</span></button>`;
+  return `<button class="land-plot t${sp.t}" ${at} data-act="army-spot" data-l="${i}" aria-label="${esc(L.n)}: ${esc(tierName(b, sp.t))}, tier ${sp.t}">${landBuilding(b, sp.t)}<span class="lp-lv${sp.t >= 6 ? ' max' : ''}">${sp.t >= 6 ? '★' : sp.t}</span></button>`;
+}
+// the next land, from its flag: what it's called, what it costs, and Buy (or what's missing)
+function landBuySheet() {
+  const next = armyNextLand(); if (!next) return;
+  const pw = armyPower(), short = pw < next.power, poor = state.coins < next.cost;
+  openSheet(`<div class="sheet-head"><span class="emo" style="--s:40px">🚩</span><div><h2>${esc(next.n)}</h2><p class="muted">${esc(AC().regions[armyRegionOf(next.i)].n)}</p></div></div>
+    <div class="rw-row"><span class="tip-tag"><span class="coin"></span> ${fmtN(next.cost)} coins</span>${next.power ? `<span class="tip-tag">⚔️ ${fmtN(next.power)} Power</span>` : ''}</div>
+    ${short ? `<p class="sub">You have ${fmtN(pw)} Power. Raise and upgrade buildings to grow it.</p>` : poor ? `<p class="sub">You have ${fmtN(state.coins)} coins.</p>` : ''}
+    <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Not now</button><button class="gbtn gold" data-act="army-land" ${short || poor ? 'disabled' : ''}>🚩 Buy</button></div>`);
 }
 // one region: its land with ten squares, then what's next to buy there
 function landRegion(r) {
@@ -46,10 +62,11 @@ function landRegion(r) {
   let plots = '';
   for (let i = from; i < from + per && i < AC().lands.length; i++) plots += landPlot(i);
   let buy = '';
+  // the next land's square carries its price; this line only says why it can't be bought yet
   if (next && armyRegionOf(next.i) === r) {
-    const pw = armyPower(), short = pw < next.power, poor = state.coins < next.cost;
-    buy = `<div class="land-next"><span>🚩 Next: <b>${esc(next.n)}</b> · ${short ? `needs ${fmtN(next.power)} Power (you have ${fmtN(pw)})` : `${fmtN(next.cost)} coins`}</span>
-      <button class="btn small${!short && !poor ? ' sun' : ''}" data-act="army-land" ${short || poor ? 'disabled' : ''}>Buy</button></div>`;
+    const pw = armyPower();
+    if (pw < next.power) buy = `<div class="land-next"><span>🔒 <b>${esc(next.n)}</b> needs <b>${fmtN(next.power)}</b> ⚔️ Power · you have ${fmtN(pw)}</span></div>`;
+    else if (state.coins < next.cost) buy = `<div class="land-next"><span>🔒 <b>${esc(next.n)}</b> costs <b>${fmtN(next.cost)}</b> coins · you have ${fmtN(state.coins)}</span></div>`;
   }
   const owned = Math.max(0, Math.min(per, lands.length - from));
   return `<div class="label">${esc(R.n)} <span class="muted">· ${owned}/${per}</span></div>

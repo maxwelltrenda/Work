@@ -274,7 +274,7 @@ function armyLandsHTML() {
   const last = Math.min(AC().regions.length - 1, armyRegionOf(Math.max(0, lands.length - 1)) + (next && next.first ? 1 : 0));
   for (let r = 0; r <= last; r++) out.push(landRegion(r));
   if (lands.length >= AC().lands.length) out.push('<p class="sub">Every land from the hedges to the Moon\'s Throne is yours.</p>');
-  return `${out.join('')}<p class="sub land-help">Tap a square to see what stands there, or to build on an empty one.</p>`;
+  return out.join('');
 }
 // a land's sheet: build on it, or look after what's there
 function armySpotSheet(i) {

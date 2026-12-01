@@ -1195,3 +1195,31 @@ h1, h2, h3, .brand b, .btn.big, .story b, .packet .band, .plot-empty, .pen-head 
 .region-land.painted .land-plot.empty { border: 1.5px dashed rgba(255, 240, 210, .45); background: rgba(0, 0, 0, .1); }
 .region-land.painted .land-plot.fog { background: rgba(6, 3, 5, .55); border: 0; }
 .region-land.painted .land-plot:hover { border-color: rgba(255, 240, 210, .5); }
+
+/* the squares say what they are: a building with its level badge (a star when fully upgraded), an empty square of yours
+   with Build, the next one to buy with its price on a flag, and the rest locked */
+.region-land.painted .land-plot { overflow: visible; }
+.lp-lv { position: absolute; right: -4px; bottom: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; display: grid; place-items: center; font-size: 11.5px; font-weight: 900; font-style: normal;
+  background: linear-gradient(#3a1820, #1b0a10); color: #fff3d6; box-shadow: 0 0 0 1.5px #b98a3e, 0 2px 4px rgba(0, 0, 0, .6); z-index: 1; }
+.lp-lv.max { background: linear-gradient(#f6cf7a, #c98a2c); color: #2a1406; box-shadow: 0 0 0 1.5px #ffe3a0, 0 0 10px rgba(244, 200, 115, .6); }
+.region-land.painted .land-plot.empty { border: 2px dashed rgba(246, 207, 122, .75); background: rgba(0, 0, 0, .18); display: grid; place-items: center; align-content: center; gap: 0; }
+.region-land.painted .land-plot.empty .lp-plus { position: static; font-size: 22px; line-height: 1; color: #f6cf7a; text-shadow: 0 1px 2px #000; }
+.lp-tag { font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; color: #f6cf7a; text-shadow: 0 1px 2px #000; }
+.region-land.painted .land-plot.fog { background: rgba(6, 3, 5, .5); border: 0; display: grid; place-items: center; }
+.lp-lock { font-size: 15px; opacity: .55; filter: grayscale(.3); }
+.region-land.painted .land-plot.buy { background: rgba(6, 3, 5, .35); border: 2px dashed rgba(255, 255, 255, .25); display: grid; place-items: center; cursor: pointer; }
+.region-land.painted .land-plot.buy.ok { border-color: rgba(246, 207, 122, .85); background: rgba(40, 20, 6, .35); animation: buyGlow 1.8s ease-in-out infinite; }
+.region-land.painted .land-plot.buy:disabled { cursor: default; }
+@keyframes buyGlow { 50% { box-shadow: 0 0 14px rgba(246, 207, 122, .5); } }
+.lp-sign { display: grid; justify-items: center; gap: 2px; }
+.lp-flag { font-size: 18px; line-height: 1; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .6)); }
+.lp-sign b { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 900; padding: 2px 7px; border-radius: 99px; background: rgba(10, 4, 7, .85); color: #fff3d6; white-space: nowrap; }
+.lp-sign .coin { width: 11px; height: 11px; }
+
+/* the buildings are the heroes: bigger than their plot, lifted off the ground by a shadow, brightest thing on the land */
+.region-land.painted .lp-art { width: 122%; bottom: 2%; filter: drop-shadow(0 5px 4px rgba(0, 0, 0, .75)) brightness(1.08) saturate(1.1); }
+.region-land.painted .land-plot.t5 .lp-art, .region-land.painted .land-plot.t6 .lp-art { filter: drop-shadow(0 0 8px rgba(246, 207, 122, .55)) drop-shadow(0 5px 4px rgba(0, 0, 0, .75)) brightness(1.1) saturate(1.15); }
+
+.region-land.painted .land-plot.buy { align-content: center; gap: 1px; }
+.region-land.painted .land-plot.buy:not(.ok) .lp-flag { filter: grayscale(.6) brightness(.8); }
+.region-land.painted .land-plot.buy:not(.ok) .lp-tag { color: rgba(255, 240, 210, .6); }
