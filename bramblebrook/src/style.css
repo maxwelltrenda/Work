@@ -1385,3 +1385,7 @@ body.touring .trk-pip, body:has(#scene-root .scene-wrap) .trk-pip { display: non
 .vb-sheet-head { display: flex; gap: 12px; align-items: center; }
 .vb-art.big { position: relative; left: auto; right: auto; width: 96px; flex: none; }
 @media (prefers-reduced-motion: reduce) { .vb-up, .vil-bld.just .vb-art, .vs-world, .vs-canopy, .vs-fog, .vs-light { animation: none; } .vs-mote { display: none; } }
+.vb-prio { position: absolute; bottom: -4px; right: calc(50% + 14px); font-size: 18px; font-style: normal; filter: drop-shadow(0 2px 2px rgba(0,0,0,.7)); animation: vb-bob 2.2s ease-in-out infinite; pointer-events: none; }
+.vb-buy { display: grid; gap: 8px; justify-items: start; margin-top: 4px; }
+.vb-buy .gbtn s { opacity: .6; font-weight: 500; }
+.tip-tag.gold { color: var(--sun); border-color: color-mix(in srgb, var(--sun) 45%, transparent); }

@@ -92,18 +92,37 @@ export async function syncFarm(admin: SupabaseClient, userId: string, body: any,
         hire[t.user_id] = { price: Math.max(100, Math.floor(Number(t.value) || 0)), ok: t.user_id !== userId && !owned.has(t.user_id) && !blocked.has(t.user_id) && !!t.name };
       }
     }
+    // village buildings raised with the player's own coins in these moves: the real levels, prices and priority
+    // (supabase/village_direct_build.sql raises them in the same save, and says no if someone got there first)
+    let vbuild: any = null;
+    if (fresh.some((m: any) => m.n === "vbuild")) {
+      const { data: mem } = await admin.from("village_members").select("village_id").eq("user_id", userId).maybeSingle();
+      if (mem) {
+        const [{ data: defs }, { data: blds }, { data: vrow }] = await Promise.all([
+          admin.from("village_building_defs").select("id, base_cost, growth, max_level"),
+          admin.from("village_buildings").select("building, level").eq("village_id", mem.village_id),
+          admin.from("villages").select("priority").eq("id", mem.village_id).maybeSingle(),
+        ]);
+        vbuild = {
+          defs: Object.fromEntries((defs || []).map((d: any) => [d.id, { id: d.id, base_cost: Number(d.base_cost), growth: Number(d.growth), max_level: Number(d.max_level) }])),
+          levels: Object.fromEntries((blds || []).map((b: any) => [b.building, Number(b.level)])),
+          priority: vrow?.priority || null,
+        };
+      }
+    }
     const grants: Record<string, { coins: number; xp: number; items: Record<string, number> | null }> = {};
     for (const g of grantRows || []) grants[String(g.id)] = { coins: Number(g.coins), xp: g.xp, items: g.items || null };
 
     const now = Date.now(), at = Math.min(Number(body.at) || now, now + SKEW), from = Number(row?.last_t || 0);
-    const r = e.replay(base, fresh, { from, notAfter: now + SKEW, at, server: { grants, vperks: vperks || null, canGift: !!vperks, hire, handCount, hireLeft } });
+    const r = e.replay(base, fresh, { from, notAfter: now + SKEW, at, server: { grants, vperks: vperks || null, canGift: !!vperks, hire, handCount, hireLeft, vbuild } });
     const hires = (r.effects || []).filter((x: any) => x.kind === "hire").map((x: any) => ({ u: x.u, c: x.c }));
     const gift = (r.effects || []).filter((x: any) => x.kind === "gift").reduce((a: number, x: any) => a + x.c, 0);
+    const vbuilds = (r.effects || []).filter((x: any) => x.kind === "vbuild").map((x: any) => ({ b: x.b, lv: x.lv, c: x.c }));
 
-    const { data: nv, error } = await admin.rpc("svc_farm_save", {
+    const { data: nv, error } = await admin.rpc("svc_farm_save_v3", {
       p_user: userId, p_v: row ? row.v : 0, p_state: r.state, p_hash: r.hash, p_last: Math.max(r.last, at, from), p_seqs: seqs,
       p_build: engBuild, p_origin: origin, p_grants: (r.used || []).map(Number), p_gift: gift, p_summary: summary(r.state), p_device: deviceName,
-      p_value: Math.floor(e.farmValue(r.state) || 0), p_hires: hires,
+      p_value: Math.floor(e.farmValue(r.state) || 0), p_hires: hires, p_vbuilds: vbuilds,
     });
     if (error || !nv) continue;   // another device saved in between (or a reward was taken): start again from its farm
 

@@ -30,7 +30,7 @@ function replay(s0, moves, opt = {}) {
   mv.replaying++;
   let last = +opt.from || 0, applied = 0;
   srv = opt.server ? { grants: opt.server.grants || {}, vperks: opt.server.vperks || null, canGift: !!opt.server.canGift, hire: opt.server.hire || {},
-    handCount: +opt.server.handCount || 0, hireLeft: opt.server.hireLeft == null ? 30 : +opt.server.hireLeft, effects: [] } : null;
+    handCount: +opt.server.handCount || 0, hireLeft: opt.server.hireLeft == null ? 30 : +opt.server.hireLeft, vbuild: opt.server.vbuild || null, effects: [] } : null;
   if (srv && moves && moves.length) state.vperks = srv.vperks;   // the village's real perks, from the first move on
   try {
     for (const m of moves || []) {

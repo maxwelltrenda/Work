@@ -11,7 +11,7 @@ const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE
   auth: { persistSession: false, autoRefreshToken: false },
 });
 const MAX_CARD = 4_000;   // a public profile card
-const VILLAGE_ACTIONS = ["create_village", "join_village", "leave_village", "set_village_rank", "remove_village_member", "hand_over_village", "war_season", "event_board", "rankings", "world_boss_status", "world_boss_hit", "farm_raid", "farm_raid_targets", "farm_raid_log", "donate_to_village", "upgrade_village_building",
+const VILLAGE_ACTIONS = ["create_village", "join_village", "leave_village", "set_village_rank", "remove_village_member", "hand_over_village", "war_season", "event_board", "rankings", "world_boss_status", "world_boss_hit", "farm_raid", "farm_raid_targets", "farm_raid_log", "donate_to_village", "upgrade_village_building", "set_village_priority",
   "post_village_message", "promote_village_member", "set_village_details", "start_raid", "raid_hit", "claim_raid_reward",
   // chat, follows and notifications ride on the same tool, so a player who allowed it needs to allow nothing new
   "social_ping", "notifications_list", "notifications_seen", "social_profile", "find_player", "follow_player", "unfollow_player",

@@ -107,6 +107,23 @@ const MOVES = {
     const c = Math.floor(+a.c || 0);
     if (c > 0 && c <= state.coins) { state.coins -= c; state.stats.hired = (state.stats.hired || 0) + 1; }
   },
+  // raise a village building with your own coins (like hiring a farmhand): on the server the price and level are the
+  // village's real ones (farm.ts), and the building goes up in the same save (supabase/village_direct_build.sql)
+  vbuild: a => {
+    if (srv) {
+      const x = srv.vbuild, d = x && x.defs && x.defs[a.b];
+      if (!d) return;
+      const lv = x.levels[a.b] || 0, hall = x.levels.hall || 0;
+      if (lv >= d.max_level || (a.b !== 'hall' && lv >= hall)) return;
+      const price = vilPrice(d, lv, x.priority);
+      if (!(price > 0) || state.coins < price) return;
+      state.coins -= price; x.levels[a.b] = lv + 1;
+      srv.effects.push({ kind: 'vbuild', b: String(a.b), lv: lv + 1, c: price });
+      return;
+    }
+    const c = Math.floor(+a.c || 0);
+    if (c > 0 && c <= state.coins) state.coins -= c;
+  },
   grant: a => {
     let g = { c: +a.c || 0, xp: +a.xp || 0, items: a.items };
     if (srv) { const x = srv.grants[a.g]; if (!x || x.used) return; x.used = true; g = { c: x.coins, xp: x.xp, items: x.items }; }
