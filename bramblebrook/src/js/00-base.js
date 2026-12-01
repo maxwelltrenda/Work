@@ -104,7 +104,7 @@ function indexContent(data) {
     animals: k.animals, animal: byId(k.animals), areas: k.areas, area: byId(k.areas),
     spots: k.spots, spot: byId(k.spots), recipes: k.recipes, recipe: byId(k.recipes),
     meals: k.meals, meal: byId(k.meals), buffs: k.buffs, ach: k.achievements,
-    vils: data.people.villagers, vil: byId(data.people.villagers), people: (data.people.art || {}).map || {}, merchant: data.people.merchant || {},
+    vils: data.people.villagers, vil: byId(data.people.villagers), people: data.classes && data.classes.peopleLive ? (data.people.art || {}).map || {} : {}, merchant: data.people.merchant || {},
     chapters: data.story.chapters, chapter: byId(data.story.chapters), pages: data.story.pages || [], letters: data.story.letters || [],
     advs: data.adventures.adventures || [], adv: byId(data.adventures.adventures), encs: data.adventures.encounters || [],
     art: (data.art && data.art.map) || {},

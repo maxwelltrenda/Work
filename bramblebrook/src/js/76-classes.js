@@ -17,6 +17,8 @@ function classLevel(xp) {
 const profBonus = lvl => 2 + Math.floor((lvl - 1) / 4);
 /* Races, as in D&D: each adds to a couple of ability scores (humans a little to all six). */
 const RACES = () => (C.classes && C.classes.races) || [];
+// the new people, races and the builder go live together, when their art is all drawn (classes.json peopleLive)
+const peopleLive = () => !!(C.classes && C.classes.peopleLive);
 const raceDef = id => RACES().find(r => r.id === id) || RACES()[0] || null;
 const myRace = () => raceDef(state.race || 'human');
 const raceOfLook = face => (RACES().find(r => (r.looks || []).includes(face)) || {}).id || 'human';
@@ -41,7 +43,7 @@ function statBlock(clsId, lvl, extra = {}) {
 }
 const myClass = () => clsDef(state.combat && state.combat.cls);
 const myClassLevel = () => classLevel((state.combat && state.combat.xp) || 0).lvl;
-function myBlock() { const c = myClass(); return c ? statBlock(c.id, myClassLevel(), { race: (myRace() || {}).bonus, ac: charmFx('ac') + gearFx('ac'), hit: charmFx('hit') + gearFx('hit'), dmg: gearFx('dmg'), power: gearFx('power') }) : null; }
+function myBlock() { const c = myClass(); return c ? statBlock(c.id, myClassLevel(), { race: peopleLive() ? (myRace() || {}).bonus : null, ac: charmFx('ac') + gearFx('ac'), hit: charmFx('hit') + gearFx('hit'), dmg: gearFx('dmg'), power: gearFx('power') }) : null; }
 /* Villagers who come along fight with their own class, a level behind you, catching up as you grow closer. */
 function folkBlock(vid) {
   const cid = (C.classes.folk || {})[vid];

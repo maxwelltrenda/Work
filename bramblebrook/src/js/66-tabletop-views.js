@@ -13,7 +13,7 @@ function viewSheet() {
   }).join('');
   const comps = eligibleCompanions();
   const cdata = (C.companions && C.companions.companions) || {};
-  return `<div class="card sheet-hero">${playerPic(80)}<div><h2>${esc(state.name || 'You')}</h2><p class="sub">Level ${charLevel()} ${esc((myRace() || {}).n || '')} ${esc(bg ? bg.n : 'Adventurer')}</p><button class="btn small ghost" data-act="look-edit">Change look</button>
+  return `<div class="card sheet-hero">${playerPic(80)}<div><h2>${esc(state.name || 'You')}</h2><p class="sub">Level ${charLevel()} ${peopleLive() ? esc((myRace() || {}).n || '') + ' ' : ''}${esc(bg ? bg.n : 'Adventurer')}</p>${peopleLive() ? '<button class="btn small ghost" data-act="look-edit">Change look</button>' : ''}
       <p class="insp" aria-label="${insp} of ${max} Inspiration">${'✦'.repeat(insp)}${'✧'.repeat(Math.max(0, max - insp))} <span class="muted">Inspiration</span></p></div></div>
     ${classCard()}
     ${gearCard()}

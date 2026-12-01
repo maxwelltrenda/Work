@@ -172,6 +172,7 @@ const FACES = () => RACES().reduce((a, r) => a.concat(r.looks || []), []).filter
 const BUILD_STEPS = { race: 'Your people', look: 'Your look', cls: 'How you fight', bg: 'Who you were', done: 'Ready?' };
 let cbKeys = null;
 function createCharacter(isNew, only) {
+  if (!peopleLive()) return only ? undefined : createCharacterOld(isNew);
   const steps = only || ['race', 'look', 'cls', 'bg', 'done'];
   const pick = { race: raceDef(state.race) ? state.race : 'human', face: state.face || '', cls: (state.combat && state.combat.cls) || '', bg: state.bg || '' };
   const looksOf = race => ((raceDef(race) || {}).looks || []).filter(f => FACES().includes(f));
@@ -226,6 +227,33 @@ function createCharacter(isNew, only) {
   draw();
 }
 if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('keydown', e => { if (cbKeys) cbKeys(e); });
+/* The old character creation (name, background, look, class), used while the new people are switched off (classes.json peopleLive). */
+function createCharacterOld(isNew) {
+  const step2 = () => {
+    $('#scene-root').innerHTML = sceneShell({ title: isNew ? 'Before the valley' : 'Your character sheet' }, `
+      <div class="say">${isNew ? 'Who were you, before the letter came?' : 'Every adventurer needs a character sheet. Who were you, before the valley?'}</div>
+      <p class="sub">Your background makes one kind of dice roll easier (+2 to it) and gives you a starting kit. There's no wrong choice.</p>
+      <div class="bg-grid">${C.core.backgrounds.map(b => `<button class="bg-card" data-bg="${b.id}"><b>${esc(b.n)}</b><small class="bg-skill">+2 to ${esc(skillName(b.skill))} rolls</small><span>${esc(b.blurb)}</span><small class="muted">Starts with ${esc(giveSummary(b.kit))}</small></button>`).join('')}</div>`);
+    $$('[data-bg]').forEach(btn => btn.addEventListener('click', () => { charPick('bg', btn.dataset.bg, isNew); play('pick'); step3(); }));
+  };
+  const step3 = () => {
+    const faces = Object.keys(I.art).filter(k => k.startsWith('face:')).map(k => k.slice(5));
+    $('#scene-root').innerHTML = sceneShell({ title: 'Your look' }, `
+      <div class="say">And how do folks in Bramblebrook see you?</div>
+      <div class="face-grid">${faces.map(f => `<button class="face" data-face="${f}" aria-label="Portrait option">${artCell('face:' + f, 48)}</button>`).join('')}</div>`);
+    $$('[data-face]').forEach(btn => btn.addEventListener('click', () => { play('pick'); if (!charPick('face', btn.dataset.face, isNew)) step4(); }));
+  };
+  // D&D-style class: how you fight in battles later on
+  const step4 = () => {
+    $('#scene-root').innerHTML = sceneShell({ title: 'How you fight' }, `
+      <div class="say">One more thing. When trouble finds you, how do you deal with it?</div>
+      <p class="sub">Your class is how you fight in battles: your hit points, your armour and your special moves. You can change it any time on your character sheet.</p>
+      <div class="bg-grid">${C.classes.classes.map(c => { const b = statBlock(c.id, 1);
+        return `<button class="bg-card" data-cls="${c.id}"><b>${c.icon} ${esc(c.n)}</b><small class="bg-skill">${c.role === 'front' ? 'Front row' : 'Back row'} · ${b.hp} hit points · armour ${b.ac}</small><span>${esc(c.blurb)}</span><small class="muted">Moves: ${c.moves.map(m => esc(C.classes.moves[m].n)).join(', ')}</small></button>`; }).join('')}</div>`);
+    $$('[data-cls]').forEach(btn => btn.addEventListener('click', () => charPick('cls', btn.dataset.cls, isNew)));
+  };
+  step2();
+}
 // One pick on the character sheet. Returns true when that was the last pick and the character is done.
 function charPick(k, v, isNew) {
   recordMove('char', { k, v, isNew: !!isNew });

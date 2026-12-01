@@ -48,7 +48,7 @@ const SEED = +(process.argv[2] || 3);
   await page.waitForSelector('#name-in');
   await page.fill('#name-in', 'Robin');
   await page.click('#name-form button');
-  await page.evaluate(() => { __step(2000); for (let i = 0; i < 8 && document.querySelector('#scene-root [data-cb-next]'); i++) { document.querySelector('#scene-root [data-cb-next]').click(); __step(300); } __step(5000); });
+  await page.evaluate(() => { __step(2000); if (document.querySelector('#scene-root [data-cb-next]')) { for (let i = 0; i < 8 && document.querySelector('#scene-root [data-cb-next]'); i++) { document.querySelector('#scene-root [data-cb-next]').click(); __step(300); } } else { document.querySelector('#scene-root [data-bg]').click(); __step(1500); document.querySelector('#scene-root [data-face]').click(); __step(1000); const c = document.querySelector('#scene-root [data-cls]'); if (c) { c.click(); __step(1000); } } __step(5000); });
   const res = await page.evaluate(code => __ev(code), '(' + (() => {
     state.opts.tipsOff = true; state.opts.soundOff = true;
     if (typeof tour !== 'undefined') tour = null;

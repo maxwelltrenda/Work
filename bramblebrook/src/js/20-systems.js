@@ -375,14 +375,17 @@ function reelResult(hit) {
     const { id, r } = fishing.fish;
     const name = itemName(id);
     const firstLegend = I.legendary.has(id) && !state.got[id];
-    const got = 1;
-    if (addItem(id, 1) === 0) { addOrStash(id, 1); toast(`Barn is full of ${name}. It went to Lost & found in your Bag.`); }
+    // Full Creel (a perk): the catch brings in more of its kind, one bait for each extra; legends and boots come alone
+    const extra = r === 5 || id === 'boot' || !fishing.bait ? 0 : Math.max(0, Math.min(perkCount('creel') - 1, have(fishing.bait)));
+    if (extra) takeItem(fishing.bait, extra);
+    const got = 1 + extra;
+    if (addOrStash(id, got) < got) toast(`Barn is full of ${name}. ${got > 1 ? 'The rest' : 'It'} went to Lost & found in your Bag.`);
     {
-      const xp = id === 'boot' ? 1 : C.core.rarity[r].xp;
+      const xp = (id === 'boot' ? 1 : C.core.rarity[r].xp) * got;
       addXP('fishing', xp);
-      if (I.items[id].t === 'fish' && id !== 'boot') state.stats.fish++;
-      notePlace(state.spot, 1, { [id]: 1 });
-      const article = r === 5 ? 'the legendary ' : r >= 3 ? 'a rare ' : /^[AEIOU]/.test(name) ? 'an ' : 'a ';
+      if (I.items[id].t === 'fish' && id !== 'boot') state.stats.fish += got;
+      notePlace(state.spot, got, { [id]: got });
+      const article = got > 1 ? `${got}× ` : r === 5 ? 'the legendary ' : r >= 3 ? 'a rare ' : /^[AEIOU]/.test(name) ? 'an ' : 'a ';
       fishing.msg = `${pic(id, 32)}<span>Caught ${article}${esc(name)}!</span><span class="muted">+${xp} XP</span>`;
       catchLog.unshift({ html: `${pic(id, 24)}<span>${esc(name)}</span>`, at: state.spot, when: '+' + xp + ' XP' });
       catchLog = catchLog.slice(0, 20);
