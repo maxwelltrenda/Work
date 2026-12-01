@@ -373,7 +373,8 @@ function handle(act, el, e) {
     case 'item': itemSheet(id); return false;
     case 'buff': buffSheet(id); return false;
     case 'noop': return false;
-    case 'sell': { const c = sell(id, el.dataset.n); if (c) toast(`Sold for ${fmtN(c)} coins`); closeSheet(); break; }
+    // the item stays open while you still have some (Max: selling one shouldn't close it)
+    case 'sell': { const c = sell(id, el.dataset.n); if (c) toast(`Sold for ${fmtN(c)} coins`); if (have(id) > 0 && sheetOpen()) setTimeout(() => itemSheet(id), 0); else closeSheet(); break; }
     case 'sell-type': {
       let c = 0;
       Object.keys(state.inv).forEach(iid => { if (I.items[iid].t === el.dataset.t && !state.locked[iid]) c += sell(iid, 'all'); });
