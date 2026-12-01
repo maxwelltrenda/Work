@@ -496,12 +496,10 @@ function handle(act, el, e) {
       startFight(el.dataset.id || fightPick.id, [...new Set(w)].slice(0, 2)); return false;
     }
     case 'class-choose': if (chooseClass(id)) { closeSheet(); return true; } return false;
-    case 'vil-give-open': vilGiveSheet(); return false;
-    case 'vil-give-pick': vilGivePick(el.dataset.n); return false;
-    case 'vil-join': case 'vil-give': case 'vil-give-go': case 'vil-build': case 'vil-leave': case 'vil-setrank': case 'vil-handover': case 'vil-remove': villageAct(act, el); return false;
+    case 'vil-give-go': vilGive(id); return false;
+    case 'vil-join': case 'vil-leave': case 'vil-setrank': case 'vil-handover': case 'vil-remove': villageAct(act, el); return false;
     case 'vil-rank': rankSheet(id); return false;
     case 'vil-bld': vil.prioSheet = id; vilBldSheet(id); return false;
-    case 'vil-raise': vilRaise(id); return false;
     case 'vil-prio': villageAct('vil-prio', el); return false;
     case 'vil-refresh': vil.at = 0; vil.err = ''; refreshVillage(true); return false;
     case 'online-profile': openProfile(id || online.user); return false;
@@ -620,7 +618,6 @@ document.addEventListener('pointerdown', e => {
   fishButton();
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && e.target && e.target.id === 'give-amt') { e.preventDefault(); const g = $('#give-go'); if (g && !g.disabled) villageAct('vil-give-go', g); return; }
   if (e.key === 'Enter' && e.target && e.target.id === 'hand-budget') { e.preventDefault(); handBudgetSet('set'); return; }
   if (e.key === 'Enter' && e.target && e.target.id === 'hand-q') { e.preventDefault(); handSearch(); return; }
   if (tour) return;

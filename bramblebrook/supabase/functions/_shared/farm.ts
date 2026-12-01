@@ -117,12 +117,13 @@ export async function syncFarm(admin: SupabaseClient, userId: string, body: any,
     const r = e.replay(base, fresh, { from, notAfter: now + SKEW, at, server: { grants, vperks: vperks || null, canGift: !!vperks, hire, handCount, hireLeft, vbuild } });
     const hires = (r.effects || []).filter((x: any) => x.kind === "hire").map((x: any) => ({ u: x.u, c: x.c }));
     const gift = (r.effects || []).filter((x: any) => x.kind === "gift").reduce((a: number, x: any) => a + x.c, 0);
-    const vbuilds = (r.effects || []).filter((x: any) => x.kind === "vbuild").map((x: any) => ({ b: x.b, lv: x.lv, c: x.c }));
+    // coins given to village buildings (and an old phone's raise-it-yourself): village_give_buildings.sql fills them
+    const vgives = (r.effects || []).filter((x: any) => x.kind === "vgive" || x.kind === "vbuild").map((x: any) => ({ b: x.b, c: x.c }));
 
-    const { data: nv, error } = await admin.rpc("svc_farm_save_v3", {
+    const { data: nv, error } = await admin.rpc("svc_farm_save_v4", {
       p_user: userId, p_v: row ? row.v : 0, p_state: r.state, p_hash: r.hash, p_last: Math.max(r.last, at, from), p_seqs: seqs,
       p_build: engBuild, p_origin: origin, p_grants: (r.used || []).map(Number), p_gift: gift, p_summary: summary(r.state), p_device: deviceName,
-      p_value: Math.floor(e.farmValue(r.state) || 0), p_hires: hires, p_vbuilds: vbuilds,
+      p_value: Math.floor(e.farmValue(r.state) || 0), p_hires: hires, p_vgives: vgives,
     });
     if (error || !nv) continue;   // another device saved in between (or a reward was taken): start again from its farm
 

@@ -11,7 +11,7 @@ const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE
   auth: { persistSession: false, autoRefreshToken: false },
 });
 const MAX_CARD = 4_000;   // a public profile card
-const VILLAGE_ACTIONS = ["create_village", "join_village", "leave_village", "set_village_rank", "remove_village_member", "hand_over_village", "war_season", "event_board", "rankings", "world_boss_status", "world_boss_hit", "farm_raid", "farm_raid_targets", "farm_raid_log", "donate_to_village", "upgrade_village_building", "set_village_priority",
+const VILLAGE_ACTIONS = ["create_village", "join_village", "leave_village", "set_village_rank", "remove_village_member", "hand_over_village", "war_season", "event_board", "rankings", "world_boss_status", "world_boss_hit", "farm_raid", "farm_raid_targets", "farm_raid_log", "set_village_priority",
   "post_village_message", "promote_village_member", "set_village_details", "start_raid", "raid_hit", "claim_raid_reward",
   // chat, follows and notifications ride on the same tool, so a player who allowed it needs to allow nothing new
   "social_ping", "notifications_list", "notifications_seen", "social_profile", "find_player", "follow_player", "unfollow_player",
@@ -56,13 +56,13 @@ const TOOLS = [
   },
   {
     name: "village",
-    description: "This player's village: buildings, treasury, neighbours, notice board, their profiles, the village boss and any village war. If they have no village, the list of villages to join.",
+    description: "This player's village: buildings (level, and coins given toward the next level), neighbours, notice board, their profiles, the village boss and any village war. If they have no village, the list of villages to join.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true },
   },
   {
     name: "village_action",
-    description: "Do something in villages as this player: found, join, leave, give coins, raise a building, post on the board, promote a neighbour, set ranks (elder, captain, warden, member), send someone away or hand the village over, set the motto, summon or attack the village boss, collect a boss reward; declare a village war, raid or scout the other side, eat a Blood Apple, buy from the war shop, see the war season and the rankings (rankings with p_kind army, farm or village); raid, steal from or scout another player's farm (farm_raid with p_target and p_kind attack, steal or scout; farm_raid_targets; farm_raid_log); also world chat, follows, direct messages, notifications, sending feedback to the game's maker, reporting or blocking a player, and deleting this account.",
+    description: "Do something in villages as this player: found, join, leave (giving coins to a building is a farm move, through save_farm), set the priority building, post on the board, promote a neighbour, set ranks (elder, captain, warden, member), send someone away or hand the village over, set the motto, summon or attack the village boss, collect a boss reward; declare a village war, raid or scout the other side, eat a Blood Apple, buy from the war shop, see the war season and the rankings (rankings with p_kind army, farm or village); raid, steal from or scout another player's farm (farm_raid with p_target and p_kind attack, steal or scout; farm_raid_targets; farm_raid_log); also world chat, follows, direct messages, notifications, sending feedback to the game's maker, reporting or blocking a player, and deleting this account.",
     inputSchema: {
       type: "object",
       properties: {
@@ -125,7 +125,7 @@ async function villageState(userId: string) {
   const id = mine.village_id;
   const [{ data: v }, { data: buildings }, { data: members }, { data: board }] = await Promise.all([
     admin.from("villages").select("*").eq("id", id).maybeSingle(),
-    admin.from("village_buildings").select("building, level").eq("village_id", id),
+    admin.from("village_buildings").select("building, level, progress").eq("village_id", id),
     admin.from("village_members").select("user_id, role, rank, contributed, joined_at").eq("village_id", id).order("contributed", { ascending: false }),
     admin.from("village_log").select("id, user_id, kind, body, amount, created_at").eq("village_id", id).order("created_at", { ascending: false }).limit(40),
   ]);

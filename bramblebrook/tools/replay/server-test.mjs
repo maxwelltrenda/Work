@@ -42,7 +42,7 @@ const admin = {
   from: q,
   async rpc(fn, a) {
     if (fn === 'svc_farm_village') return { data: db.village };
-    if (fn === 'svc_farm_save' || fn === 'svc_farm_save_v3') {   // v3: the same save, plus village buildings raised with your own coins (none here)
+    if (fn === 'svc_farm_save' || fn === 'svc_farm_save_v3' || fn === 'svc_farm_save_v4') {   // v3/v4: the same save, plus coins given to village buildings (none here)
       if (db.failSave > 0) { db.failSave--; return { data: 0 }; }
       const cur = db.farms[a.p_user];
       if (a.p_v === 0 ? cur : (!cur || cur.v !== a.p_v)) return { data: 0 };

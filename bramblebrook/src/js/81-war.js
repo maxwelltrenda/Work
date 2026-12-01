@@ -3,7 +3,7 @@
    hours every neighbour raids the other side's players and scouts them first. A raid's chance is your attack against
    their defence, between 15% and 85%; a win scores points and pays coins at once, a loss scores half for them.
    Scores are per head, so size alone doesn't win. At the end: War Spoils, Blood Apples, a trophy and 5% of the
-   loser's treasury. Blood Apples refill raids, scouts or boss courage; War Spoils buy apples and the Blood Moon
+   loser's unfinished buildings. Blood Apples refill raids, scouts or boss courage; War Spoils buy apples and the Blood Moon
    Warband in the Market. The server keeps all of it (supabase/village_wars.sql); inside Claude the same calls go
    through the player's connector (rpc() in 74-villages.js routes them). */
 const wv = { data: null, at: 0, skew: 0, loading: false, busy: false, last: '' };
@@ -93,8 +93,8 @@ function warDeclareSheet(id) {
   const W = wv.data, t = id ? (W.targets || []).find(x => x.id === id) : null;
   if (id && !t) return;
   openSheet(`<h2>${t ? `Declare war on ${esc(t.crest)} ${esc(t.name)}?` : 'Fight a raider camp?'}</h2>
-    <p>${t ? `For 48 hours your neighbours and theirs raid each other. Scores are counted per head. The winner takes up to ${fmtN(t.loot)} coins from the loser's treasury, and the loser rests for 3 days.`
-      : 'The game sends a camp of raiders sized to your village. They score points by themselves over the 48 hours, so you need to keep raiding to beat them. No treasury is at stake.'}</p>
+    <p>${t ? `For 48 hours your neighbours and theirs raid each other. Scores are counted per head. The winner takes up to ${fmtN(t.loot)} coins out of the loser's unfinished buildings, into yours, and the loser rests for 3 days.`
+      : 'The game sends a camp of raiders sized to your village. They score points by themselves over the 48 hours, so you need to keep raiding to beat them. No coins are at stake.'}</p>
     <p class="sub">Everyone who fights earns War Spoils and coins for every raid they win. Your whole village gets a message.</p>
     <div class="sheet-btns"><button class="btn small sun" data-act="war-declare-go" data-id="${id || ''}">Sound the horn</button><button class="btn small ghost" data-act="sheet-close">Not yet</button></div>`);
 }
@@ -170,7 +170,7 @@ function warLastHTML(L) {
   if (!L) return '';
   const head = L.result === 'won' ? `Victory over ${esc(L.enemy.crest)} ${esc(L.enemy.name)}` : L.result === 'lost' ? `Defeat by ${esc(L.enemy.crest)} ${esc(L.enemy.name)}` : `A draw with ${esc(L.enemy.crest)} ${esc(L.enemy.name)}`;
   return `<div class="card war-last ${L.result}"><small class="label">Last war</small><h2>${head}</h2>
-    <p class="sub">${fmtN(L.my_head)} to ${fmtN(L.their_head)} points a head${L.loot ? ` · ${L.result === 'won' ? '+' : '−'}${fmtN(L.loot)} coins for the treasury` : ''}.</p>
+    <p class="sub">${fmtN(L.my_head)} to ${fmtN(L.their_head)} points a head${L.loot ? ` · ${L.result === 'won' ? '+' : '−'}${fmtN(L.loot)} coins ${L.result === 'won' ? 'for' : 'from'} your buildings` : ''}.</p>
     ${L.me ? `<p class="sub">You: ${plural(L.me.raids, 'raid')}, ${plural(L.me.wins, 'win')}, ${fmtN(L.me.coins)} coins.${L.me.raids ? ` War Spoils: ${L.result === 'won' ? 100 : 25}${L.me.raids >= 3 ? `, Blood Apples: ${L.result === 'won' ? 2 : 1}` : ''}.` : ''}</p>` : ''}</div>`;
 }
 function warPeaceHTML(W) {
@@ -187,7 +187,7 @@ function warPeaceHTML(W) {
     <div class="card"><h2>Villages</h2>${targets || '<p class="sub">No other villages yet.</p>'}</div>
     <div class="card"><h2>How wars work</h2>
       <p class="sub">A war lasts 48 hours. Raid players on the other side: your attack against their defence sets the chance, between 15% and 85%. A win scores points and pays coins right away; a loss scores half for them. Class, level, battle gear and farmhands all count, and your gear defends you while you're away.</p>
-      <p class="sub">Scores are per head, so a bigger village doesn't win by size alone. At the end everyone who fought gets War Spoils (100 for winners, 25 otherwise) and Blood Apples, the winner takes 5% of the loser's treasury (up to 50,000), and the loser rests for 3 days. Spend War Spoils in the Market.</p></div>`;
+      <p class="sub">Scores are per head, so a bigger village doesn't win by size alone. At the end everyone who fought gets War Spoils (100 for winners, 25 otherwise) and Blood Apples, the winner takes 5% of what the loser has given toward unfinished buildings (up to 50,000) into its own, and the loser rests for 3 days. Spend War Spoils in the Market.</p></div>`;
 }
 function viewWar() {
   if (!socialOn()) return signInCard('⚔️', 'Village wars', ['🏹 Raid villages', '🏆 War Spoils', '🍎 Blood Apples']);

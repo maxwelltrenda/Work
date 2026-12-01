@@ -1,4 +1,4 @@
-/* ---------- villages: neighbours pool coins, elders raise buildings, everyone gets the perks ----------
+/* ---------- villages: neighbours give to buildings, elders pick the priority, everyone gets the perks ----------
    The server keeps the rules (one village each, member caps, who may spend, buildings no taller than the
    hall). The game keeps a copy of the village's building levels so the perks work offline too. */
 const VIL_PERKS = 'bramblebrook-village-perks';
@@ -59,7 +59,7 @@ async function loadVillage() {
       const id = mine[0].village_id;
       const [v, buildings, members, board] = await Promise.all([
         onlineApi(`/rest/v1/villages?id=eq.${id}&select=*`, { auth: true }),
-        onlineApi(`/rest/v1/village_buildings?village_id=eq.${id}&select=building,level`, { auth: true }),
+        onlineApi(`/rest/v1/village_buildings?village_id=eq.${id}&select=building,level,progress`, { auth: true }),
         onlineApi(`/rest/v1/village_members?village_id=eq.${id}&select=user_id,role,rank,contributed,joined_at&order=contributed.desc`, { auth: true }),
         onlineApi(`/rest/v1/village_log?village_id=eq.${id}&select=id,user_id,kind,body,amount,created_at&order=created_at.desc&limit=40`, { auth: true }),
       ]);
@@ -92,22 +92,37 @@ setInterval(() => { if (villageOpenNow() && socialOn() && Date.now() - vil.at > 
 
 const whoName = id => { const p = vil.profiles[id]; return p ? ((p.public && p.public.name) || p.username) : 'A neighbour'; };
 const buildingCost = (d, lv) => Math.round(d.base_cost * Math.pow(d.growth, lv));
-// what it costs you to raise it yourself: the elder's priority building is 10% off (village_direct_build.sql agrees)
+// what a level costs: the elder's priority building is 10% off (village_direct_build.sql agrees)
 const PRIORITY_OFF = 0.1;
 const vilPrice = (d, lv, priority) => { const c = buildingCost(d, lv); return priority && priority === d.id ? Math.round(c * (1 - PRIORITY_OFF)) : c; };
+/* No treasury (Max): everyone gives straight to a building. What's been given fills toward its next level, and a gift
+   that fills it carries on toward the levels after, as far as the Town Hall and the last level allow
+   (supabase/village_give_buildings.sql works it out the same way, and hands back anything a building can't take). */
+const vilProg = id => { const r = ((vil.data && vil.data.buildings) || []).find(x => x.building === id); return Math.max(0, +(r && r.progress) || 0); };
+const vilTop = (d, levels) => Math.min(d.max_level, d.id === 'hall' ? Infinity : (levels.hall || 0));   // as high as it may go now
+function vilFill(d, levels, prog, n, priority) {   // giving n coins: the level it reaches, what's left toward the next, what it can't take
+  let lv = levels[d.id] || 0, pr = prog, left = Math.max(0, Math.floor(n)), up = 0;
+  const top = vilTop(d, levels);
+  while (lv < top) {
+    const cost = vilPrice(d, lv, priority);
+    if (pr + left < cost) { pr += left; left = 0; break; }
+    left -= cost - pr; pr = 0; lv++; up++;
+  }
+  return { lv, pr, left, up };
+}
 function boardHTML() {
   if (!vil.board.length) return '<p class="sub">Nothing on the board yet. Say hello.</p>';
   return vil.board.filter(e => !(e.kind === 'chat' && isBlocked(e.user_id))).map(e => {
     const who = e.user_id ? `<button class="linkish who" data-act="online-profile" data-id="${esc(e.user_id)}">${esc(whoName(e.user_id))}</button>` : `<b>${esc(whoName(e.user_id))}</b>`;
-    const what = e.kind === 'chat' ? `${who}: ${esc(e.body)}` : e.kind === 'donate' ? `${who} gave ${fmtN(e.amount)} coins to the treasury`
+    const what = e.kind === 'chat' ? `${who}: ${esc(e.body)}` : e.kind === 'donate' ? `${who} gave ${fmtN(e.amount)} coins to ${!e.body || e.body === 'gave coins' ? 'the village' : /^the /.test(e.body) ? esc(e.body) : `the ${esc(e.body)}`}`
       : e.kind === 'build' ? `${who} raised the ${esc(e.body)}${e.amount ? ` (${fmtN(e.amount)} coins)` : ''}` : `${who} ${esc(e.body)}`;
     return `<div class="vil-post${e.kind === 'chat' ? '' : ' note'}"><span>${what}</span><small>${agoText(new Date(e.created_at).getTime())}</small>${e.kind === 'chat' ? msgMenuHTML('village', e.id, e.user_id, whoName(e.user_id)) : ''}</div>`;
   }).join('');
 }
 
 function viewVillage() {
-  if (inClaude() && !socialOn()) return `<div class="card"><h2>Villages</h2><p class="sub">Team up with other players: pool coins, raise buildings together, and every neighbour gets the perks.</p><p class="sub">${onl.link === '' || onl.link === undefined ? 'Connecting to your account…' : 'Villages are online. Link this game to your account first: Bag › Settings › Online.'}</p></div>`;
-  if (!online) return signInCard('🏰', 'Join a village', ['🪙 Pool coins', '🏗️ Build together', '✨ Shared perks', '🐉 Fight bosses']);
+  if (inClaude() && !socialOn()) return `<div class="card"><h2>Villages</h2><p class="sub">Team up with other players: raise buildings together, and every neighbour gets the perks.</p><p class="sub">${onl.link === '' || onl.link === undefined ? 'Connecting to your account…' : 'Villages are online. Link this game to your account first: Bag › Settings › Online.'}</p></div>`;
+  if (!online) return signInCard('🏰', 'Join a village', ['🏗️ Build together', '✨ Shared perks', '🐉 Fight bosses']);
   if (!vil.at && !vil.err) { if (!vil.loading) setTimeout(() => refreshVillage(true), 0); return '<div class="card"><p class="sub">Walking to the village…</p></div>'; }
   if (Date.now() - vil.at > 4000 && !vil.loading) setTimeout(() => refreshVillage(false), 0);   // coming back to the screen: catch up at once
   if (vil.err && !vil.data && !vil.list) return `<div class="card"><p class="sub" style="color:var(--berry)">${esc(vil.err)}</p><div class="row"><button class="btn small ghost" data-act="vil-refresh">Try again</button></div></div>`;
@@ -117,13 +132,13 @@ function villageFinder() {
   const list = (vil.list || []).map(v => `<div class="card vil-card"><div class="row between"><b>${esc(v.crest)} ${esc(v.name)}</b><span class="chip plain">${v.members}/${v.cap}</span></div>
       ${v.motto ? `<p class="sub">“${esc(v.motto)}”</p>` : ''}<p class="sub">Town Hall level ${v.hall}</p>
       <div class="row"><button class="btn small" data-act="vil-join" data-id="${esc(v.id)}" ${v.open && v.members < v.cap ? '' : 'disabled'}>${!v.open ? 'Closed' : v.members >= v.cap ? 'Full' : 'Move in'}</button></div></div>`).join('');
-  return `<div class="card"><h2>Find a village</h2><div class="perk-tags start"><span>🪙 Pool coins</span><span>🏗️ Build together</span><span>✨ Shared perks</span></div>
+  return `<div class="card"><h2>Find a village</h2><div class="perk-tags start"><span>🏗️ Build together</span><span>✨ Shared perks</span></div>
       <div class="row"><button class="btn small" data-act="vil-found">Found a village · 500c</button>${rankingsButton('village', 'Village rankings')}</div></div>
     ${list || '<div class="card"><p class="sub">No villages yet. Found the first one.</p></div>'}`;
 }
 /* ranks (Jarldoms' hird roles): elders do everything, captains declare wars, challenge bosses and keep order,
    wardens challenge bosses (supabase/village_ranks.sql) */
-const RANKS = { elder: { n: 'Elder', lv: 4, can: 'you decide what the treasury builds, lead wars, challenge bosses and set everyone\'s rank' },
+const RANKS = { elder: { n: 'Elder', lv: 4, can: 'you pick the priority building, lead wars, challenge bosses and set everyone\'s rank' },
   captain: { n: 'Captain', lv: 3, can: 'you declare wars, challenge bosses, make members wardens and send away anyone below you' },
   warden: { n: 'Warden', lv: 2, can: 'you challenge bosses for the village to fight' }, member: { n: 'Member', lv: 1, can: 'you fight, give and chat' } };
 const rankOf = m => (m && (m.rank || (m.role === 'elder' ? 'elder' : 'member'))) || 'member';
@@ -155,10 +170,12 @@ const vilLevels = () => { const l = {}; for (const b of (vil.data && vil.data.bu
 const vilEffect = (d, lv) => (d.effect === 'members' ? `${10 + 2 * lv} neighbours` : d.effect === 'insp' ? `+${Math.floor(d.per_level * lv)} Inspiration` : `+${Math.round(d.per_level * lv)}%`);
 function vilBldState(d, levels) {
   const v = vil.data, lv = levels[d.id] || 0, hall = levels.hall || 0, cost = buildingCost(d, lv), price = vilPrice(d, lv, v.priority);
-  const maxed = lv >= d.max_level, blocked = d.id !== 'hall' && lv >= hall;
-  const fromTreasury = v.role === 'elder' && !maxed && !blocked && v.treasury >= cost, yourself = !maxed && !blocked && state.coins >= price;
-  return { lv, cost, price, maxed, blocked, prio: v.priority === d.id, fromTreasury, yourself, can: fromTreasury || yourself };
+  const maxed = lv >= d.max_level, blocked = d.id !== 'hall' && lv >= hall, prog = maxed ? 0 : Math.min(vilProg(d.id), price);
+  const need = Math.max(0, price - prog);
+  const yourself = !maxed && !blocked && state.coins >= need;   // you could finish this level yourself
+  return { lv, cost, price, prog, need, maxed, blocked, prio: v.priority === d.id, yourself, can: yourself };
 }
+const vilBar = b => (b.price > 0 ? Math.max(0, Math.min(1, b.prog / b.price)) : 0);
 /* Layers, back to front: the village itself (ground, lamp light, buildings), drifting fog, fireflies, and dark tree tops
    close in front. Scrolling moves the trees more than the village, so it sits back in depth (vilParallax). */
 function villageScene(banner = '') {
@@ -167,7 +184,7 @@ function villageScene(banner = '') {
   const blds = vil.defs.map(d => {
     const s = A.slots[d.id]; if (!s) return '';
     const b = vilBldState(d, levels);
-    return `<button class="vil-bld${b.lv ? '' : ' empty'}${b.can ? ' can' : ''}${vil.justBuilt === d.id ? ' just' : ''}" style="--x:${s[0]};--y:${s[1]};--w:${s[2]};--h:${s[3]};--d:${((s[1] + s[3]) / A.rows).toFixed(2)}" data-act="vil-bld" data-id="${esc(d.id)}" aria-label="${esc(d.n)}, level ${b.lv}${b.prio ? ', the priority' : ''}">${vilBldArt(d, b.lv)}${b.prio ? '<i class="vb-prio" aria-hidden="true">🚩</i>' : ''}<span class="vb-lv${b.maxed ? ' max' : ''}">${b.maxed ? '★' : b.lv}</span>${b.can ? '<i class="vb-up" aria-hidden="true">▲</i>' : ''}</button>`;
+    return `<button class="vil-bld${b.lv ? '' : ' empty'}${b.can ? ' can' : ''}${vil.justBuilt === d.id ? ' just' : ''}" style="--x:${s[0]};--y:${s[1]};--w:${s[2]};--h:${s[3]};--d:${((s[1] + s[3]) / A.rows).toFixed(2)}" data-act="vil-bld" data-id="${esc(d.id)}" aria-label="${esc(d.n)}, level ${b.lv}${b.prio ? ', the priority' : ''}">${vilBldArt(d, b.lv)}${b.prio ? '<i class="vb-prio" aria-hidden="true">🚩</i>' : ''}<span class="vb-lv${b.maxed ? ' max' : ''}">${b.maxed ? '★' : b.lv}</span>${b.prog > 0 && !b.maxed ? `<i class="vb-bar" style="--p:${vilBar(b).toFixed(3)}" aria-hidden="true"></i>` : ''}${b.can ? '<i class="vb-up" aria-hidden="true">▲</i>' : ''}</button>`;
   }).join('');
   const lights = (A.lights || []).map(([x, y], i) => `<i class="vs-light" style="--x:${x};--y:${y};--fl:${(2.2 + (i * 0.7) % 1.6).toFixed(1)}s"></i>`).join('');
   const motes = Array.from({ length: 16 }, (_, i) => `<i class="vs-mote" style="--mx:${(i * 37 + 11) % 96};--my:${(i * 53 + 17) % 90};--md:${7 + (i * 5) % 8}s;--ml:-${(i * 1.7) % 9}s"></i>`).join('');
@@ -243,77 +260,86 @@ function vilBldSheet(id) {
   const d = vil.defs.find(x => x.id === id); if (!d || !vil.data) return;
   const b = vilBldState(d, vilLevels()), elder = vil.data.role === 'elder';
   const prioBtn = !elder ? '' : b.prio ? `<button class="btn small ghost" data-act="vil-prio" data-id="">🚩 Priority · clear it</button>` : `<button class="btn small ghost" data-act="vil-prio" data-id="${esc(d.id)}">🚩 Make it the priority</button>`;
+  const most = giveMost(b), steps = Math.ceil(most / GIVE_STEP);
+  if (vil.giveFor !== id || !(vil.give >= 0) || vil.give > most) { vil.giveFor = id; vil.give = most >= b.need ? most : 0; }   // ready to finish it, if you can
+  const giving = b.maxed || b.blocked ? '' : `
+    <div class="vb-prog" id="give-bar"><i style="--p:${vilBar(b).toFixed(3)}"></i><b class="vb-add"></b><span></span></div>
+    ${steps ? `<input type="range" class="give-sl" id="give-sl" min="0" max="${steps}" step="1" value="${Math.ceil(vil.give / GIVE_STEP)}" aria-label="Coins to give">
+    <div class="give-ends"><span>0</span><span>${fmtShort(most)}${most >= b.need ? ` · ${b.lv ? '▲' : '🔨'}` : ''}</span></div>` : '<p class="sub">You have no coins to give.</p>'}
+    <div class="vb-buy"><button class="gbtn gold" id="give-go" data-act="vil-give-go" data-id="${esc(d.id)}"></button></div>`;
   openSheet(`<div class="vb-sheet-head">${vilBldArt(d, b.lv, 'vb-art big')}<div><h2>${esc(d.n)}</h2><p class="muted">${b.lv ? `Level ${b.lv} of ${d.max_level}` : 'Not built yet'}</p></div></div>
     <p class="sub">${esc(d.blurb)}</p>
     <div class="rw-row"><span class="tip-tag">Now <b>${esc(vilEffect(d, b.lv))}</b></span>${b.maxed ? '<span class="tip-tag">★ Fully built</span>' : `<span class="tip-tag">Next <b>${esc(vilEffect(d, b.lv + 1))}</b></span>`}</div>
     ${b.prio ? `<div class="rw-row"><span class="tip-tag gold">🚩 The village's priority · ${Math.round(PRIORITY_OFF * 100)}% off</span></div>` : ''}
     ${b.maxed ? '' : b.blocked ? '<p class="sub">Raise the Town Hall first: nothing stands taller than the hall.</p>' : ''}
-    ${b.maxed || b.blocked ? '' : `<div class="vb-buy">
-      <button class="gbtn gold" data-act="vil-raise" data-id="${esc(d.id)}" ${b.yourself ? '' : 'disabled'}>${b.lv ? '▲ Raise it' : '🔨 Build it'} · <span class="coin"></span> ${fmtShort(b.price)}${b.prio && b.price < b.cost ? ` <s>${fmtShort(b.cost)}</s>` : ''}</button>
-      ${state.coins < b.price ? `<small class="muted">You have ${fmtShort(state.coins)}</small>` : ''}
-      ${elder ? `<button class="btn small" data-act="vil-build" data-id="${esc(d.id)}" ${b.fromTreasury ? '' : 'disabled'}>From the treasury · ${fmtShort(b.cost)} <span class="muted">(${fmtShort(vil.data.treasury)})</span></button>` : ''}</div>`}
+    ${giving}
     <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Close</button>${b.maxed ? '' : prioBtn}</div>`);
-}
-
-/* Giving to the treasury, any amount (Max: "give any amount like the farmhands process"): a tenth, half or all of
-   your coins in one tap, or type one (5000, 50k, 2.5m). The line under it says what the treasury could raise then:
-   the elder's priority first, else the cheapest building it can't afford yet. Giving is a 'pay' move, so the server
-   takes it out of the farm it keeps, however much it is. */
-const giveButton = () => `<button class="btn small" data-act="vil-give-open" ${state.coins >= 1 ? '' : 'disabled'}><span class="coin"></span> Give</button>`;
-const giveCoins = () => Math.max(0, Math.floor(state.coins));
-function giveAmount() {   // what the picker will give: what's typed if it reads as coins, else the last pick
-  const i = $('#give-amt'), t = i && i.value.trim();
-  if (t) { const v = parseCoins(t); if (v !== null) return v; }
-  return vil.give || 0;
-}
-function giveNext(n) {   // what the treasury could raise with the gift in it
-  const v = vil.data, levels = vilLevels(), t = (+v.treasury || 0) + n;
-  const open = vil.defs.map(d => ({ d, b: vilBldState(d, levels) })).filter(x => !x.b.maxed && !x.b.blocked);
-  if (!open.length) return '';
-  const short = open.filter(x => x.b.cost > v.treasury);   // what the treasury can't raise yet: the gift's point
-  if (!short.length) return '<span class="give-ok">✓ It can already raise any building</span>';
-  const pr = short.find(x => x.d.id === v.priority);
-  const want = pr || short.sort((a, b) => a.b.cost - b.b.cost)[0];
-  const name = `${pr ? '🚩 ' : ''}${esc(want.d.n)} ${want.b.lv ? `lv ${want.b.lv + 1}` : '(build)'}`;
-  return t >= want.b.cost ? `<span class="give-ok">✓ Enough for ${name}</span>` : `${name} · <b>${fmtShort(want.b.cost - t)}</b> to go`;
-}
-function giveDraw() {   // keep the picker in step with what's typed, without redrawing the sheet (the box keeps its cursor)
-  const c = giveCoins(), n = giveAmount(), i = $('#give-amt'), bad = !!(i && i.value.trim()) && parseCoins(i.value) === null;
-  const go = $('#give-go'); if (!go) return;
-  go.disabled = bad || !(n > 0) || n > c;
-  go.innerHTML = bad ? 'Type coins, like 50k' : n > c ? `You have ${fmtShort(c)}` : `Give · <span class="coin"></span> ${fmtShort(n)}`;
-  const nx = $('#give-next'); if (nx) nx.innerHTML = bad || n > c ? '' : `→ Treasury <b>${fmtShort((+vil.data.treasury || 0) + n)}</b> · ${giveNext(n)}`;
-  document.querySelectorAll('[data-act="vil-give-pick"]').forEach(b => b.classList.toggle('on', +b.dataset.n === n));
-}
-function vilGiveSheet() {
-  if (!vil.data) return;
-  const c = giveCoins();
-  if (!(vil.give > 0) || vil.give > c) vil.give = Math.max(1, Math.floor(c / 10));
-  const chip = (n, label) => `<button class="chip budget-chip" data-act="vil-give-pick" data-n="${n}" ${n > 0 ? '' : 'disabled'}>${label} · ${fmtShort(n)}</button>`;
-  openSheet(`<div class="give-head"><span class="give-pot" aria-hidden="true">🏛️</span><div><h2>The treasury</h2><p class="muted"><span class="coin"></span> ${fmtShort(vil.data.treasury)} · you have ${fmtShort(c)}</p></div></div>
-    <div class="row wrap give-chips">${chip(Math.floor(c / 10), 'A tenth')}${chip(Math.floor(c / 2), 'Half')}${chip(c, 'All')}</div>
-    <div class="vil-say-form"><input id="give-amt" inputmode="decimal" maxlength="20" placeholder="Or type one: 5000, 50k, 2.5m" value="${vil.give}" autocapitalize="none" spellcheck="false" autocomplete="off"></div>
-    <p class="sub give-next" id="give-next"></p>
-    <div class="vb-buy"><button class="gbtn gold" id="give-go" data-act="vil-give-go"></button></div>
-    <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Close</button></div>`);
   giveDraw();
 }
-function vilGivePick(n) { vil.give = Math.max(0, Math.floor(+n || 0)); const i = $('#give-amt'); if (i) i.value = String(vil.give); giveDraw(); play('pick'); }
-document.addEventListener('input', e => { if (e.target && e.target.id === 'give-amt') giveDraw(); });
+
+/* Giving to a building (Max: "a draggable slide in increments of 100 all the way to the next level up"): the slider
+   moves 100 coins a notch, and its last notch is exactly what finishes the level (or all your coins, if that's less).
+   The bar fills as you drag, so you see what your gift does before you give it. */
+const GIVE_STEP = 100;
+const giveCoins = () => Math.max(0, Math.floor(state.coins));
+const giveMost = b => Math.max(0, Math.min(giveCoins(), b.need));
+function giveAmount() {   // what you're about to give: the slider's, never past what finishes the level
+  const go = $('#give-go'), d = go && vil.defs.find(x => x.id === go.dataset.id);
+  if (!d) return 0;
+  return Math.max(0, Math.min(Math.floor(vil.give || 0), giveMost(vilBldState(d, vilLevels()))));
+}
+function giveDraw(from) {   // keep the slider, bar and button in step, without redrawing the sheet (the thumb keeps hold)
+  const go = $('#give-go'); if (!go || !vil.data) return;
+  const d = vil.defs.find(x => x.id === go.dataset.id); if (!d) return;
+  const b = vilBldState(d, vilLevels()), most = giveMost(b), sl = $('#give-sl');
+  if (from === 'sl' && sl) vil.give = Math.min(+sl.value * GIVE_STEP, most);
+  const n = giveAmount(), done = n > 0 && n >= b.need;
+  if (sl && from !== 'sl') sl.value = String(Math.ceil(n / GIVE_STEP));
+  go.disabled = !(n > 0);
+  go.innerHTML = !(n > 0) ? 'Slide to give' : done ? `${b.lv ? '▲ Finish it' : '🔨 Build it'} · <span class="coin"></span> ${fmtShort(n)}` : `Give · <span class="coin"></span> ${fmtShort(n)}`;
+  const bar = $('#give-bar');
+  if (bar) {
+    const p0 = vilBar(b), p1 = b.price > 0 ? Math.min(1, (b.prog + n) / b.price) : 0;
+    bar.style.setProperty('--p0', p0.toFixed(4)); bar.style.setProperty('--p1', p1.toFixed(4));
+    bar.classList.toggle('full', done);
+    bar.querySelector('span').innerHTML = `<span class="coin"></span> ${fmtShort(b.prog + n)} / ${fmtShort(b.price)}`;
+  }
+}
+document.addEventListener('input', e => { if (e.target && e.target.id === 'give-sl') giveDraw('sl'); });
+
+/* The gift is a move ('vgive'): it shows at once, the server takes the coins out of the farm it keeps and fills the
+   building on the next save, and anything someone else's gift got to first comes back to you as a reward. */
+async function vilGive(id) {
+  const d = vil.defs.find(x => x.id === id); if (!d || !vil.data || !socialOn()) return;
+  const levels = vilLevels(), b = vilBldState(d, levels), n = giveAmount();
+  if (!(n > 0) || n > state.coins || b.maxed || b.blocked) return;
+  doMove('vgive', { b: id, c: n }); commit();
+  const f = vilFill(d, levels, b.prog, n, vil.data.priority);
+  let row = vil.data.buildings.find(x => x.building === id);
+  if (!row) { row = { building: id, level: 0, progress: 0 }; vil.data.buildings.push(row); }
+  row.level = f.lv; row.progress = f.pr;
+  vil.give = 0;
+  if (f.up) {
+    play('level'); vil.justBuilt = id; setTimeout(() => { if (vil.justBuilt === id) vil.justBuilt = ''; }, 2500);
+    toast(f.up > 1 ? `${d.n} rose ${f.up} levels, to ${f.lv}!` : `${d.n} raised to level ${f.lv}!`, 'lvl');
+  } else { play('coins'); toast(`Gave ${fmtShort(n)} to the ${d.n}`); }
+  renderView(); if (sheetOpen()) vilBldSheet(id);
+  clearTimeout(onl.timer);
+  await pushCloud();
+  await refreshVillage(true); if (sheetOpen() && vil.giveFor === id && $('#give-go')) vilBldSheet(id);
+}
 
 function villageHome() {
-  const v = vil.data, elder = v.role === 'elder';
+  const v = vil.data;
   const levels = {};
   for (const b of v.buildings) levels[b.building] = b.level;
   const hall = levels.hall || 0, cap = 10 + 2 * hall;
   const buildings = VART() ? '' : vil.defs.map(d => {
-    const lv = levels[d.id] || 0, maxed = lv >= d.max_level, cost = buildingCost(d, lv);
-    const blocked = d.id !== 'hall' && lv >= hall;
-    const now = d.effect === 'members' ? `${10 + 2 * lv} neighbours` : d.effect === 'insp' ? `+${Math.floor(d.per_level * lv)} Inspiration` : `+${Math.round(d.per_level * lv)}%`;
-    return `<div class="card vil-building"><div class="row between"><b>${esc(d.n)}</b><span class="chip plain">Level ${lv}/${d.max_level}</span></div>
-      <p class="sub">${esc(d.blurb)}</p><p class="sub">Now: <b>${now}</b></p>
-      ${maxed ? '<p class="sub">Fully built.</p>' : elder ? `<div class="row"><button class="btn small" data-act="vil-build" data-id="${esc(d.id)}" ${blocked || v.treasury < cost ? 'disabled' : ''}>${blocked ? 'Raise the Town Hall first' : `Build · ${fmtShort(cost)}c from the treasury`}</button></div>`
-        : `<p class="sub">Next level: ${fmtShort(cost)} coins from the treasury. Elders build.</p>`}</div>`;
+    const b = vilBldState(d, levels);
+    return `<div class="card vil-building"><div class="row between"><b>${esc(d.n)}</b><span class="chip plain">Level ${b.lv}/${d.max_level}</span></div>
+      <p class="sub">${esc(d.blurb)}</p><p class="sub">Now: <b>${esc(vilEffect(d, b.lv))}</b></p>
+      ${b.maxed ? '<p class="sub">Fully built.</p>' : b.blocked ? '<p class="sub">Raise the Town Hall first.</p>'
+        : `<div class="vb-prog"><i style="--p:${vilBar(b).toFixed(3)}"></i><span><span class="coin"></span> ${fmtShort(b.prog)} / ${fmtShort(b.price)}</span></div><div class="row"><button class="btn small" data-act="vil-bld" data-id="${esc(d.id)}"><span class="coin"></span> Give</button></div>`}</div>`;
   }).join('');
   const members = vil.members.map(m => {
     const p = vil.profiles[m.user_id] || { username: '…', public: {} };
@@ -322,11 +348,11 @@ function villageHome() {
       <span class="vm-name"><b>${esc((p.public && p.public.name) || p.username)}</b><small>${r !== 'member' ? `<span class="rank-chip r-${r}">${RANKS[r].n}</span> ` : ''}${fmtN(m.contributed)} coins given</small></span>${statusLine(p)}</button>
       ${canManage(m) ? `<button class="btn small ghost" data-act="vil-rank" data-id="${esc(m.user_id)}" aria-label="Rank">⋯</button>` : ''}</div>`;
   }).join('');
-  if (VART()) {   // the village as a place: the scene first, its name and treasury on it, then what you can do
-    const banner = `<div class="vs-banner"><b>${esc(v.crest)} ${esc(v.name)}</b><span class="vs-chips"><span class="vs-chip">👥 ${vil.members.length}/${cap}</span><span class="vs-chip gold"><span class="coin"></span> ${fmtShort(v.treasury)}</span></span></div>`;
+  if (VART()) {   // the village as a place: the scene first, its name on it, then what you can do
+    const banner = `<div class="vs-banner"><b>${esc(v.crest)} ${esc(v.name)}</b><span class="vs-chips"><span class="vs-chip">👥 ${vil.members.length}/${cap}</span>${(() => { const p = v.priority && vil.defs.find(x => x.id === v.priority); return p ? `<span class="vs-chip gold">🚩 ${esc(p.n)}</span>` : ''; })()}</span></div>`;
     setTimeout(vilParallax, 0);
     return `${villageScene(banner)}
-    <div class="row vil-give-row">${giveButton()}${rankingsButton('village', 'Rankings')}</div>
+    <div class="row vil-give-row"><span class="muted vil-hint">Tap a building to give to it</span>${rankingsButton('village', 'Rankings')}</div>
     ${bossCardHTML()}
     <div class="label">Notice board</div>
     <div class="card"><form class="vil-say-form" id="vil-say-form"><input id="vil-say" maxlength="280" placeholder="Say something to the village" value="${esc(vil.draft)}"><button class="btn small" type="submit">Post</button></form>
@@ -336,8 +362,6 @@ function villageHome() {
   }
   return `<div class="card vil-head" id="vil-head"><div class="row between"><h2>${esc(v.crest)} ${esc(v.name)}</h2><span class="chip plain">${vil.members.length}/${cap}</span></div>
       ${v.motto ? `<p class="sub">“${esc(v.motto)}”</p>` : ''}
-      <p class="vil-treasury">Treasury <b class="num">${fmtN(v.treasury)}</b> coins</p>
-      <div class="row">${giveButton()}</div>
       <p class="sub">You are ${myRank() === 'member' ? 'a neighbour' : `${myRank() === 'elder' ? 'an' : 'a'} ${RANKS[myRank()].n.toLowerCase()}`}: ${RANKS[myRank()].can}. Perks below apply to everyone who lives here.</p>
       <div class="row">${rankingsButton('village', 'Village rankings')}</div></div>
     ${bossCardHTML()}
@@ -369,42 +393,10 @@ function foundSheet(err) {
   });
   setTimeout(() => { const i = $('#vf-name'); if (i) i.focus(); }, 60);
 }
-/* Raising a building yourself: a move like hiring a farmhand. It shows at once; the server raises it for real on the
-   next save, and if somebody beat you to that level, the save puts your coins back and you see the true level. */
-async function vilRaise(id) {
-  const d = vil.defs.find(x => x.id === id); if (!d || !vil.data || !socialOn()) return;
-  const levels = vilLevels(), b = vilBldState(d, levels);
-  if (!b.yourself) return;
-  doMove('vbuild', { b: id, lv: b.lv + 1, c: b.price });
-  commit(); play('level');
-  const row = vil.data.buildings.find(x => x.building === id);
-  if (row) row.level = b.lv + 1; else vil.data.buildings.push({ building: id, level: b.lv + 1 });
-  vil.justBuilt = id; setTimeout(() => { if (vil.justBuilt === id) vil.justBuilt = ''; }, 2500);
-  toast(`${d.n} raised to level ${b.lv + 1}`, 'lvl');
-  renderView(); if (sheetOpen()) vilBldSheet(id);
-  clearTimeout(onl.timer);
-  await pushCloud();
-  await refreshVillage(true); if (sheetOpen()) vilBldSheet(id);
-}
-
 async function villageAct(act, el) {
   try {
     if (act === 'vil-prio') { const p = el.dataset.id || null; await rpc('set_village_priority', { p_building: p }); toast(p ? 'The priority is set: 10% off to raise it' : 'No priority now'); }
     if (act === 'vil-join') { await rpc('join_village', { p_village: el.dataset.id }); toast('Welcome to the village'); }
-    if (act === 'vil-give' || act === 'vil-give-go') {
-      const n = Math.floor(act === 'vil-give-go' ? giveAmount() : +el.dataset.n);
-      if (!(n > 0) || state.coins < n) return;
-      if (act === 'vil-give-go') { closeSheet(); vil.give = 0; }
-      // the gift is a move like any other: the server takes it out of your farm and puts it in the treasury
-      doMove('pay', { c: n, why: 'gift' }); commit(); play('coins');
-      clearTimeout(onl.timer);
-      await pushCloud();
-      toast(onl.err ? 'Your gift reaches the treasury when your farm saves.' : `Gave ${fmtN(n)} coins to the treasury`);
-    }
-    if (act === 'vil-build') {
-      const lv = await rpc('upgrade_village_building', { p_building: el.dataset.id }); play('level'); toast(`Raised to level ${lv}`);
-      vil.justBuilt = el.dataset.id; setTimeout(() => { if (vil.justBuilt === el.dataset.id) vil.justBuilt = ''; }, 2500);
-    }
     if (act === 'vil-setrank') { await rpc('set_village_rank', { p_user: el.dataset.id, p_rank: el.dataset.r }); closeSheet(); toast(`They're ${el.dataset.r === 'member' ? 'a member' : `${el.dataset.r === 'elder' ? 'an' : 'a'} ${el.dataset.r}`} now`); }
     if (act === 'vil-handover') { if (!confirm('Hand over the village? You become a captain.')) return; await rpc('hand_over_village', { p_user: el.dataset.id }); closeSheet(); toast('You handed over the village'); }
     if (act === 'vil-remove') { if (!confirm('Send them away from the village?')) return; await rpc('remove_village_member', { p_user: el.dataset.id }); closeSheet(); toast('Sent away'); }
@@ -414,7 +406,7 @@ async function villageAct(act, el) {
     }
   } catch (e) { toast(String(e.message || e)); }
   await refreshVillage(true);
-  if ((act === 'vil-build' || act === 'vil-prio') && sheetOpen()) vilBldSheet(act === 'vil-prio' ? vil.prioSheet : el.dataset.id);
+  if (act === 'vil-prio' && sheetOpen()) vilBldSheet(vil.prioSheet);
 }
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'vil-say-form') return;

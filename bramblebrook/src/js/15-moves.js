@@ -124,6 +124,15 @@ const MOVES = {
     const c = Math.floor(+a.c || 0);
     if (c > 0 && c <= state.coins) state.coins -= c;
   },
+  // give coins to a village building (74-villages.js): they come out of the farm here, and the server fills the
+  // building with them in the same save, handing back as a reward whatever it can't take (village_give_buildings.sql)
+  vgive: a => {
+    const c = Math.floor(+a.c || 0);
+    if (!(c > 0 && c <= state.coins)) return;
+    if (srv && !srv.canGift) return;   // not in a village: the coins stay
+    state.coins -= c;
+    if (srv) srv.effects.push({ kind: 'vgive', b: String(a.b || ''), c });
+  },
   grant: a => {
     let g = { c: +a.c || 0, xp: +a.xp || 0, items: a.items };
     if (srv) { const x = srv.grants[a.g]; if (!x || x.used) return; x.used = true; g = { c: x.coins, xp: x.xp, items: x.items }; }
