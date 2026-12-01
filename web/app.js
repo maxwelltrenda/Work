@@ -3,6 +3,7 @@ import { SUPABASE_URL, SUPABASE_KEY, SITE_URLS, VAPID_PUBLIC_KEY } from './confi
 import './select.js?v=__V__';
 import './datepick.js?v=__V__';
 import { openCamera } from './camera.js?v=__V__';
+import { inClaude, connectorClient, linkErrText } from './connector.js?v=__V__';
 import { boardPages } from './boards.js?v=__V__';
 import { schedulePages } from './pm.js?v=__V__';
 import { pulledKit } from './pulled.js?v=__V__';
@@ -23,7 +24,10 @@ const DEMO = /[?&]demo\b/.test(location.search);
 let RECOVERY = /type=recovery/.test(location.hash) || /[?&]reset=1\b/.test(location.search);
 // An email link that was already used or has expired comes back with an error.
 const LINK_ERROR = /error_code=otp_expired|error=access_denied/.test(location.hash + location.search);
-const sb = DEMO ? (await import('./demo.js?v=__V__')).demoClient() : createClient(SUPABASE_URL, SUPABASE_KEY);
+// Inside Claude (an artifact) the page goes through the person's connector instead.
+const IN_CLAUDE = inClaude && !DEMO;
+if (IN_CLAUDE) document.documentElement.classList.add('in-claude');
+const sb = DEMO ? (await import('./demo.js?v=__V__')).demoClient() : IN_CLAUDE ? connectorClient() : createClient(SUPABASE_URL, SUPABASE_KEY);
 if (DEMO) {
   document.documentElement.classList.add('is-demo');
   const bar = document.createElement('div');
@@ -226,7 +230,7 @@ function sitePages() {
     return [...(mr ? ['kiosk'] : []), 'toollist', 'tool', 'reservations', 'out', 'history',
       ...(mr === 'lead' ? ['labels', 'categories', 'people', 'notifications'] : [])];
   }
-  return [...myRole().pages.filter((p) => p !== 'events' && p !== 'items/events'), ...(canSeeNotifs() ? ['notifications'] : []), ...(isKiosk() ? [] : ['myday', 'team'])];
+  return [...myRole().pages.filter((p) => p !== 'events' && p !== 'items/events'), ...(canSeeNotifs() ? ['notifications'] : []), ...(isKiosk() ? [] : ['myday', 'team']), ...(isKiosk() || IN_CLAUDE || DEMO ? [] : ['settings'])];
 }
 const siteHome = () => (SITE === 'events' ? (siteRole().scanTools ? 'kiosk' : 'events') : SITE === 'media' ? (mediaRole() ? 'kiosk' : 'toollist') : myRole().home);
 
@@ -497,6 +501,9 @@ async function boot() {
 }
 
 async function bootInner() {
+  if (IN_CLAUDE) {
+    try { await sb.auth.getSession(); } catch (e) { return renderClaudeSetup(e); }
+  }
   const { data } = await sb.auth.getSession();
   state.session = data.session;
   state.me = null;
@@ -561,7 +568,7 @@ function renderTopbar() {
     });
     }
     const roleLabel = isOrgAdmin() ? 'Admin' : SITE === 'media' ? (MEDIA_ROLES[mediaRole()] || myRole().label) : SITE === 'events' ? (EVENTS_ROLES[state.me.events_role] || 'Events team') : myRole().label;
-    who.innerHTML = `${canSeeNotifs() ? BELL : ''}${SITE === 'facilities' && !isKiosk() ? `<a class="who-name who-link" href="#/myday" title="My day">${esc(state.me.name)} · ${esc(roleLabel)}</a>` : `<span class="who-name">${esc(state.me.name)} · ${esc(roleLabel)}</span>`}<button id="signout">Sign out</button>`;
+    who.innerHTML = `${canSeeNotifs() ? BELL : ''}${SITE === 'facilities' && !isKiosk() ? `<a class="who-name who-link" href="#/myday" title="My day">${esc(state.me.name)} · ${esc(roleLabel)}</a>` : `<span class="who-name">${esc(state.me.name)} · ${esc(roleLabel)}</span>`}${IN_CLAUDE ? '' : `${SITE === 'facilities' && !isKiosk() ? `<a class="who-set" href="#/settings" title="Settings" aria-label="Settings">${navIcon('more')}</a>` : ''}<button id="signout">Sign out</button>`}`;
     bindBell();
   }
   document.getElementById('signout')?.addEventListener('click', signOut);
@@ -680,6 +687,82 @@ function renderClaimAdmin() {
       boot();
     } catch (err) { toast(errMsg(err), true); }
   });
+}
+
+// Inside Claude, when the connector isn't set up or allowed yet.
+function renderClaudeSetup(e) {
+  hideSplash();
+  app.innerHTML = `
+    <div class="auth"><div class="auth-mark">${MARK}</div><h1>Connect <span class="accent">Facilities</span>.</h1>
+      <p>${esc(linkErrText(e))}</p>
+      <ol class="claude-steps">
+        <li>On the Facilities website, open <b>Settings › Use in Claude</b> and make your link.</li>
+        <li>In Claude, go to <b>Settings › Connectors › Add custom connector</b>. Name it <b>Mercy Culture Facilities</b> and paste your link.</li>
+        <li>Come back here, tap <b>Try again</b>, and say yes when Claude asks.</li>
+      </ol>
+      <button class="btn primary" id="claude-retry">Try again</button></div>`;
+  document.getElementById('claude-retry').addEventListener('click', () => { app.innerHTML = LOADER; boot(); });
+}
+
+// Settings › Use in Claude: make or turn off this person's private connector link.
+// The link is shown once, right after it's made; only its hash is kept.
+async function renderSettings() {
+  const st = await rpc('connector_link_status');
+  const when = (t) => (t ? new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'never');
+  app.innerHTML = `${pageHead('Settings', 'Use in <span class="accent">Claude</span>', 'Open this app inside Claude, with the same data as here.')}
+    <div class="card claude-card">
+      <h3>Your private link</h3>
+      <p class="muted">Claude uses this link to reach the app as you. Treat it like a password: don’t share it. It is shown only once.</p>
+      <div id="cl-status">${st?.linked
+        ? `<p><b>Turned on.</b> Made ${esc(when(st.created_at))} · last used ${esc(when(st.last_used_at))}.</p>`
+        : '<p><b>No link yet.</b></p>'}</div>
+      <div id="cl-new"></div>
+      <div class="row-actions">
+        <button class="btn primary" id="cl-make">${st?.linked ? 'Make a new link' : 'Make my link'}</button>
+        ${st?.linked ? '<button class="btn danger" id="cl-off">Turn off</button>' : ''}
+      </div>
+    </div>
+    <div class="card">
+      <h3>Steps</h3>
+      <ol class="claude-steps">
+        <li>Tap <b>Make my link</b> and copy it.</li>
+        <li>In Claude, go to <b>Settings › Connectors › Add custom connector</b>. Name it <b>Mercy Culture Facilities</b> and paste the link.</li>
+        <li>Open the Facilities page in Claude. The first time, Claude asks if the page can use Facilities. Say yes.</li>
+      </ol>
+      <p class="muted">Making a new link stops the old one. Turn off stops Claude from reaching the app until you make a new link.</p>
+    </div>`;
+  document.getElementById('cl-make').addEventListener('click', async (ev) => {
+    if (st?.linked && !(await askConfirm('Make a new link?', { message: 'Your old link stops working. You’ll need to paste the new one into Claude.', ok: 'Make new link' }))) return;
+    ev.target.disabled = true;
+    try {
+      const tok = await rpc('create_connector_link');
+      const url = `${SUPABASE_URL}/functions/v1/facilities-mcp/${tok}`;
+      const box = document.getElementById('cl-new');
+      box.innerHTML = `<p><b>Here’s your link.</b> Copy it now. It won’t be shown again.</p>
+        <div class="cl-link"><input type="text" readonly id="cl-url" aria-label="Your private link"><button class="btn" id="cl-copy">Copy</button></div>`;
+      const input = document.getElementById('cl-url');
+      input.value = url;
+      input.addEventListener('focus', () => input.select());
+      document.getElementById('cl-copy').addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(url); toast('Copied'); } catch { input.select(); toast('Select the link and copy it'); }
+      });
+      document.getElementById('cl-status').innerHTML = '<p><b>Turned on.</b> Made just now.</p>';
+      ev.target.textContent = 'Make a new link';
+      st.linked = true;
+      if (!document.getElementById('cl-off')) {
+        const off = document.createElement('button');
+        off.className = 'btn danger'; off.id = 'cl-off'; off.textContent = 'Turn off';
+        off.addEventListener('click', turnOff);
+        ev.target.after(off);
+      }
+    } catch (e) { toast(errMsg(e)); }
+    ev.target.disabled = false;
+  });
+  async function turnOff() {
+    if (!(await askConfirm('Turn off your link?', { message: 'Claude won’t be able to reach the app until you make a new link.', ok: 'Turn off', danger: true }))) return;
+    try { await rpc('delete_connector_link'); toast('Link turned off'); renderSettings(); } catch (e) { toast(errMsg(e)); }
+  }
+  document.getElementById('cl-off')?.addEventListener('click', turnOff);
 }
 
 function renderNotOnList() {
@@ -819,7 +902,7 @@ const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platfor
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 function registerSw() {
-  if (DEMO || !('serviceWorker' in navigator)) return Promise.resolve(null);
+  if (DEMO || IN_CLAUDE || !('serviceWorker' in navigator)) return Promise.resolve(null);
   return navigator.serviceWorker.register('/sw.js').catch(() => null);
 }
 
@@ -885,7 +968,7 @@ const routes = {
   stock: renderStock, out: renderOut, items: renderItems, item: renderItem,
   toollist: renderToolList, tool: renderTool, history: renderHistory, labels: renderLabels, people: renderPeople,
   locations: renderLocations, categories: renderCategories, reservations: renderReservations,
-  notifications: renderNotifications,
+  notifications: renderNotifications, settings: renderSettings,
   requests: (...a) => BOARDS.renderRequests(...a), request: (...a) => BOARDS.renderRequest(...a),
   checklist: (...a) => BOARDS.renderChecklist(...a),
   schedule: (...a) => SCHEDULE.renderSchedule(...a),
@@ -951,7 +1034,7 @@ async function route() {
   try {
     await fn(...args);
   } catch (e) {
-    if (/JWT|session/i.test(errMsg(e))) return signOut(true);
+    if (!IN_CLAUDE && /JWT|session/i.test(errMsg(e))) return signOut(true);
     app.innerHTML = `<div class="big-status err">${esc(errMsg(e))}</div>`;
   }
 }
@@ -3612,6 +3695,7 @@ async function liveVersion() {
   return [...new Uint8Array(buf)].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 async function checkForUpdate() {
+  if (IN_CLAUDE) return;
   if (Date.now() - lastUpdateCheck < 60000 || document.getElementById('update-bar')) return;
   lastUpdateCheck = Date.now();
   try {
@@ -3633,6 +3717,6 @@ async function checkForUpdate() {
     document.body.appendChild(bar);
   } catch { /* offline: try again later */ }
 }
-setTimeout(checkForUpdate, 4000);
+if (!IN_CLAUDE) setTimeout(checkForUpdate, 4000);
 setInterval(() => { if (document.visibilityState === 'visible') checkForUpdate(); }, 5 * 60000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });

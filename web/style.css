@@ -1620,3 +1620,15 @@ nav.subnav a.sub-site { margin-left: auto; color: var(--muted); font-size: 14px;
 .md-later > summary h2::before { content: "▸ "; color: var(--muted); }
 .md-later[open] > summary h2::before { content: "▾ "; }
 .pw-by { margin: 8px 0 10px; font-size: 14px; }
+
+/* Settings › Use in Claude */
+.who-set { display: inline-flex; color: var(--body); text-decoration: none; }
+.who-set .nav-ico { width: 20px; height: 20px; display: block; }
+.who-set:hover { color: var(--accent); }
+.claude-card .row-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.cl-link { display: flex; gap: 8px; margin: 8px 0; }
+.cl-link input { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+.claude-steps { text-align: left; padding-left: 22px; line-height: 1.6; }
+.claude-steps li { margin: 4px 0; }
+/* Inside Claude: no sign-out, install or push prompts. */
+.in-claude #signout { display: none; }
