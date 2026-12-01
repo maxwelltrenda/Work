@@ -16,7 +16,13 @@ function rollDice(spec, crit) {
 }
 const d20roll = () => 1 + Math.floor(rand() * 20);
 const alive = side => Object.values(bt.units).filter(u => u.side === side && !u.down);
-const unitPic = u => u.kind === 'monster' ? `<span class="emo" style="--s:${u.boss ? 60 : 50}px">${u.icon}</span>` : u.kind === 'you' ? playerPic(56) : folk(u.ref, 56);
+// a foe's picture: its drawing (foes.png, one 85px cell each, foes.json "art") when there is one, its emoji until then
+const FOE_ART = () => (C.foes && C.foes.art) || null;
+function foePic(id, size) {
+  const A = FOE_ART(), c = A && A.map ? A.map[id] : null, f = FOES()[id] || {};
+  return c == null ? `<span class="emo" style="--s:${Math.round(size * 0.72)}px">${f.i || '❔'}</span>` : `<span class="foe-pic" style="--fc:${c};--fn:${A.n};--s:${size}px" aria-hidden="true"></span>`;
+}
+const unitPic = u => u.kind === 'monster' ? foePic(u.ref, u.boss ? 104 : 84) : u.kind === 'you' ? playerPic(56) : folk(u.ref, 56);
 
 function partyUnit(kind, ref, block, name) {
   return {
@@ -64,7 +70,7 @@ const fightPals = () => eligibleCompanions().filter(v => (C.classes.folk || {})[
    it pays, and one button. No sentences. */
 function foeArt(f, big) {
   const main = f.foes.find(x => FOES()[x].boss) || f.foes[0];
-  return `<span class="fc-foe${big ? ' big' : ''}${f.boss || f.scaled ? ' boss' : ''}"><span class="emo" style="--s:${big ? 46 : 36}px">${FOES()[main].i}</span>${f.foes.length > 1 ? `<i>×${f.foes.length}</i>` : ''}</span>`;
+  return `<span class="fc-foe${big ? ' big' : ''}${f.boss || f.scaled ? ' boss' : ''}">${foePic(main, big ? 72 : 58)}${f.foes.length > 1 ? `<i>×${f.foes.length}</i>` : ''}</span>`;
 }
 function fightCard(f, o = {}) {
   const open = fightUnlocked(f), live = open && !o.done;
@@ -107,7 +113,7 @@ function fightSheet(id) {
   bt = null;
   fightPick.id = id; fightPick.with = pals.slice(0, 2).map(v => v.id);
   const html = () => { const o = fightOdds(f, fightPick.with); return `<div class="fs-head">${foeArt(f, true)}<div><h2>${esc(f.n)}</h2><p class="sub fs-blurb">${esc(f.blurb)}</p></div></div>
-    <div class="fs-foes">${f.foes.map(x => `<span class="fs-foe"><span class="emo" style="--s:26px">${FOES()[x].i}</span><small>${esc(FOES()[x].s || FOES()[x].n)}</small></span>`).join('')}</div>
+    <div class="fs-foes">${f.foes.map(x => `<span class="fs-foe">${foePic(x, 34)}<small>${esc(FOES()[x].s || FOES()[x].n)}</small></span>`).join('')}</div>
     ${o ? `<div class="odds-row">${oddsChip(o, true)}${o.tips.map(([i, t]) => `<span class="tip-tag">${i} ${esc(t)}</span>`).join('')}</div>` : ''}
     ${pals.length ? `<div class="label">Bring two friends</div><div class="pal-grid">${pals.map(v => { const c = clsDef(C.classes.folk[v.id]), on = fightPick.with.includes(v.id);
       return `<button class="pal${on ? ' on' : ''}" data-act="fight-pal" data-id="${v.id}" aria-pressed="${on}">${folk(v.id, 44)}<b>${esc(v.short || v.n)}</b><small>${c.icon} ${esc(c.n)}</small>${on ? '<i class="pal-check">✓</i>' : ''}</button>`; }).join('')}</div>` : ''}
@@ -419,7 +425,7 @@ function fxUnit(u, text, kind) {
 }
 const MOVE_IC = { strike: '⚔️', power_strike: '💥', second_wind: '💨', guard: '🛡️', sneak_attack: '🗡️', hide: '🌑', weak_spot: '🎯', magic_missile: '✨', frost_ray: '❄️', dispel: '🌀', healing_word: '💚', sacred_flame: '🔥', bless: '🙏', hunters_mark: '🏹', volley: '🌧️', track: '👣', vicious_mockery: '😜', inspire: '🎵', soothing_song: '🎶' };
 const MOVE_TAG = { strike: 'Basic hit', power_strike: 'Big hit', second_wind: 'Heal self', guard: 'Protect', sneak_attack: 'Combo +2d6', hide: 'Roll twice', weak_spot: '+2 to hit', magic_missile: 'Never misses', frost_ray: 'Slows', dispel: 'Breaks wards', healing_word: 'Heal a friend', sacred_flame: 'Holy fire', bless: 'Party +1d4', hunters_mark: '+1d6 mark', volley: 'Hits all', track: 'Party rolls 2', vicious_mockery: 'Rattles', inspire: 'Friend rolls 2', soothing_song: 'Heal party' };
-const miniPic = (u, s = 30) => u.kind === 'monster' ? `<span class="emo" style="--s:${Math.round(s * 0.78)}px">${u.icon}</span>` : u.kind === 'you' ? playerPic(s) : folk(u.ref, s);
+const miniPic = (u, s = 30) => u.kind === 'monster' ? foePic(u.ref, Math.round(s * 1.15)) : u.kind === 'you' ? playerPic(s) : folk(u.ref, s);
 const hpBar = (u, cls = '') => `<span class="hpbar${cls ? ' ' + cls : ''}${u.side === 'foe' ? ' foe' : ''}${u.hp / u.max <= 0.34 ? ' low' : ''}"><i style="width:${Math.round(u.hp / u.max * 100)}%"></i><b>${u.hp}<small>/${u.max}</small></b></span>`;
 let btFeedSeen = -1;
 function battleField(cur) {

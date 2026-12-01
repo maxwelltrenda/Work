@@ -18,15 +18,20 @@ function bldCell(b, t = 1) {
   for (const [from, i] of Object.entries(c)) if (+from <= t && (cell === null || +from >= cell[0])) cell = [+from, i];
   return cell ? cell[1] : null;
 }
+// each region builds in its own way (ash and char in the Fells, moss in the Weald, snow on the Heights...): a row of the
+// sheet per region, the same cells in each (army.json "art": { rows, regionRow })
+const bldRow = region => { const A = BUILDING_ART(); return (A && A.regionRow && A.regionRow[region]) || 0; };
+const bldVars = (i, region) => `--i:${i};--n:${BUILDING_ART().n};--row:${bldRow(region)};--rows:${BUILDING_ART().rows || 1}`;
+const regionOfLand = i => (AC().regions[armyRegionOf(i)] || {}).id || '';
 // a building's picture at any size: the drawing when there is one, its icon until then
-function bldPic(b, size, t = 1) {
+function bldPic(b, size, t = 1, region = '') {
   const i = bldCell(b, t);
-  return i != null ? `<span class="bld-pic" style="--i:${i};--n:${BUILDING_ART().n};--s:${size}px" aria-hidden="true"></span>` : `<span class="emo" style="--s:${size}px">${b.i}</span>`;
+  return i != null ? `<span class="bld-pic" style="${bldVars(i, region)};--s:${size}px" aria-hidden="true"></span>` : `<span class="emo" style="--s:${size}px">${b.i}</span>`;
 }
 // a building on its square: a touch grander at higher tiers
-function landBuilding(b, t) {
+function landBuilding(b, t, region = '') {
   const i = bldCell(b, t), scale = 0.9 + 0.03 * (t - 1);
-  return i != null ? `<span class="lp-art bld-pic" style="--i:${i};--n:${BUILDING_ART().n};--sc:${scale}" aria-hidden="true"></span>` : `<span class="lp-ic emo" style="--sc:${scale}">${b.i}</span>`;
+  return i != null ? `<span class="lp-art bld-pic" style="${bldVars(i, region)};--sc:${scale}" aria-hidden="true"></span>` : `<span class="lp-ic emo" style="--sc:${scale}">${b.i}</span>`;
 }
 function landPlot(i) {
   const lands = armyLands(), L = AC().lands[i];
@@ -44,7 +49,7 @@ function landPlot(i) {
   const sp = lands[i];
   if (!sp) return `<button class="land-plot empty" ${at} data-act="army-spot" data-l="${i}" aria-label="${esc(L.n)}: build here"><span class="lp-plus">＋</span><span class="lp-tag">Build</span></button>`;
   const b = armyBld(sp.b); if (!b) return '<div class="land-plot fog"></div>';
-  return `<button class="land-plot t${sp.t}" ${at} data-act="army-spot" data-l="${i}" aria-label="${esc(L.n)}: ${esc(tierName(b, sp.t))}, tier ${sp.t}">${landBuilding(b, sp.t)}<span class="lp-lv${sp.t >= 6 ? ' max' : ''}">${sp.t >= 6 ? '★' : sp.t}</span></button>`;
+  return `<button class="land-plot t${sp.t}" ${at} data-act="army-spot" data-l="${i}" aria-label="${esc(L.n)}: ${esc(tierName(b, sp.t))}, tier ${sp.t}">${landBuilding(b, sp.t, regionOfLand(i))}<span class="lp-lv${sp.t >= 6 ? ' max' : ''}">${sp.t >= 6 ? '★' : sp.t}</span></button>`;
 }
 // the next land, from its flag: what it's called, what it costs, and Buy (or what's missing)
 function landBuySheet() {

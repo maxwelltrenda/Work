@@ -282,7 +282,7 @@ function armySpotSheet(i) {
   if (!L || i >= armyLands().length) return;
   if (!sp) {
     const c = buildCost(1), miss = costProblems(c);
-    const rows = AC().buildings.map(b => `<div class="store-item">${bldPic(b, 44)}<div class="what"><b>${esc(tierName(b, 1))}</b><small>${esc(armyDoesText(b, 1))}</small><small class="muted">${esc(b.blurb)}</small></div>
+    const rows = AC().buildings.map(b => `<div class="store-item">${bldPic(b, 44, 1, regionOfLand(i))}<div class="what"><b>${esc(tierName(b, 1))}</b><small>${esc(armyDoesText(b, 1))}</small><small class="muted">${esc(b.blurb)}</small></div>
       <button class="btn small" data-act="army-build" data-l="${i}" data-b="${b.id}" ${miss.length ? 'disabled' : ''}>Build</button></div>`).join('');
     openSheet(`<h2>Build on ${esc(L.n)}</h2><p class="sub">Any building costs ${esc(costText(c))} to raise${miss.length ? `. You still need ${esc(miss.join(', '))}` : ''}. Its tier and crew are what make it strong, not the land.</p>${rows}
       <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Close</button></div>`);
@@ -298,7 +298,7 @@ function armySpotSheet(i) {
   const crew = cap ? `<div class="army-crew"><div class="row between"><b>Crew</b><span class="num">${sp.c | 0}/${cap}</span></div><div class="bar"><i style="--p:${Math.min(1, (sp.c | 0) / cap).toFixed(3)}"></i></div>
       <small class="muted">Each soldier costs ${fmtN(one.coins)} coins and ${fmtN(one.rations)} rations. A full crew adds ${Math.round(AC().crew.share * 100)}% to this building.</small>
       ${(sp.c | 0) < cap ? `<button class="btn small" data-act="army-train" data-l="${i}" ${P.n ? '' : 'disabled'}>${P.n ? `Train ${P.n}` : 'Need coins and rations'}</button>` : ''}</div>` : '';
-  openSheet(`<div class="sheet-head">${bldPic(b, 64, sp.t)}<div><h2>${esc(tierName(b, sp.t))}</h2><p class="muted">${esc(L.n)} · tier ${sp.t} of 6</p></div></div>
+  openSheet(`<div class="sheet-head">${bldPic(b, 64, sp.t, regionOfLand(i))}<div><h2>${esc(tierName(b, sp.t))}</h2><p class="muted">${esc(L.n)} · tier ${sp.t} of 6</p></div></div>
     <p class="sub">${esc(b.blurb)}</p><p class="sub"><b>Now:</b> ${esc(armyDoesText(b, sp.t))}</p>${crew}${up}
     <div class="sheet-btns"><button class="btn small ghost" data-act="army-down-ask" data-l="${i}">Tear down</button><button class="btn small ghost" data-act="sheet-close">Close</button></div>`);
 }
