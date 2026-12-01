@@ -1059,7 +1059,8 @@ h1, h2, h3, .brand b, .btn.big, .story b, .packet .band, .plot-empty, .pen-head 
 .land-plot.empty { border-style: dashed; border-color: color-mix(in srgb, var(--sun) 70%, transparent); background: rgba(0,0,0,.25); }
 .lp-plus { position: absolute; inset: 0; display: grid; place-items: center; color: var(--sun); font-weight: 800; font-size: 20px; }
 .lp-ic { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%) scale(var(--sc, 1)); --s: 34px; filter: drop-shadow(0 3px 2px rgba(0,0,0,.6)); }
-.lp-art { position: absolute; left: 50%; bottom: 14%; width: 112%; transform: translateX(-50%) scale(var(--sc, 1)); transform-origin: 50% 100%; filter: drop-shadow(0 3px 3px rgba(0,0,0,.55)); pointer-events: none; }
+.bld-pic { display: block; flex: none; width: var(--s, 48px); height: var(--s, 48px); background: url(buildings.png) calc(var(--i) * 100% / (var(--n) - 1)) 0 / calc(var(--n) * 100%) 100% no-repeat; image-rendering: pixelated; }
+.lp-art { position: absolute; left: 50%; bottom: 10%; width: 96%; height: auto; aspect-ratio: 1; transform: translateX(-50%) scale(var(--sc, 1)); transform-origin: 50% 100%; filter: drop-shadow(0 3px 3px rgba(0,0,0,.55)); pointer-events: none; }
 .land-plot.t5 .lp-ic, .land-plot.t6 .lp-ic, .land-plot.t5 .lp-art, .land-plot.t6 .lp-art { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--sun) 70%, transparent)) drop-shadow(0 3px 2px rgba(0,0,0,.6)); }
 .lp-pips { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; justify-content: center; gap: 2px; }
 .lp-pips i { width: 5px; height: 3px; border-radius: 2px; background: rgba(0,0,0,.45); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
