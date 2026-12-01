@@ -1389,3 +1389,20 @@ body.touring .trk-pip, body:has(#scene-root .scene-wrap) .trk-pip { display: non
 .vb-buy { display: grid; gap: 8px; justify-items: start; margin-top: 4px; }
 .vb-buy .gbtn s { opacity: .6; font-weight: 500; }
 .tip-tag.gold { color: var(--sun); border-color: color-mix(in srgb, var(--sun) 45%, transparent); }
+
+/* the army's lands, with the village's depth (Max: the buildings should sit in their ground, with life round them): a
+   shadow under each building, the back row a touch hazier, fog drifting, and the region's own motes in the air */
+.region-land.painted .land-plot.t1::before, .region-land.painted .land-plot.t2::before, .region-land.painted .land-plot.t3::before,
+.region-land.painted .land-plot.t4::before, .region-land.painted .land-plot.t5::before, .region-land.painted .land-plot.t6::before {
+  content: ''; position: absolute; left: 4%; right: 4%; bottom: 2%; height: 26%; background: radial-gradient(closest-side, rgba(0,0,0,.6), transparent); pointer-events: none; }
+.region-land.painted .land-plot[style*="--r:0"] .lp-art { filter: brightness(.86) saturate(.9) drop-shadow(0 3px 3px rgba(0,0,0,.6)); }
+.region-land.painted .land-plot[style*="--r:1"] .lp-art { filter: drop-shadow(0 3px 3px rgba(0,0,0,.65)); }
+.region-land.painted .land-plot.t5 .lp-art, .region-land.painted .land-plot.t6 .lp-art { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--sun) 70%, transparent)) drop-shadow(0 3px 2px rgba(0,0,0,.6)); }
+.land-air { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; box-shadow: inset 0 0 34px rgba(0,0,0,.55); border-radius: inherit; }
+.lm { position: absolute; left: calc(var(--mx) * 1%); top: calc(var(--my) * 1%); width: 3px; height: 3px; border-radius: 50%; opacity: 0; }
+.lm.fly { background: #ffd77a; box-shadow: 0 0 6px 2px rgba(255,200,90,.5); animation: vs-mote var(--md) ease-in-out var(--ml) infinite; }
+.lm.ember { background: #ff8a3d; box-shadow: 0 0 6px 2px rgba(255,110,40,.55); animation: lm-rise var(--md) ease-in var(--ml) infinite; }
+.lm.snow { width: 2px; height: 2px; background: #eef4ff; box-shadow: 0 0 3px rgba(255,255,255,.7); animation: lm-fall var(--md) linear var(--ml) infinite; }
+@keyframes lm-rise { 0% { opacity: 0; transform: translate(0, 10px); } 15% { opacity: .9; } 100% { opacity: 0; transform: translate(12px, -60px); } }
+@keyframes lm-fall { 0% { opacity: 0; transform: translate(0, -30px); } 10% { opacity: .85; } 100% { opacity: 0; transform: translate(-14px, 70px); } }
+@media (prefers-reduced-motion: reduce) { .land-air .vs-fog, .lm { animation: none; } .lm { display: none; } }

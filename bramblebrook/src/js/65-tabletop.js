@@ -171,10 +171,21 @@ const openDelves = () => ((C.delves || {}).list || []).filter(d => d.floor <= st
 const FACES = () => RACES().reduce((a, r) => a.concat(r.looks || []), []).filter(f => I.art['face:' + f] || (I.people && I.people['face:' + f]));
 const BUILD_STEPS = { race: 'Your people', look: 'Your look', cls: 'How you fight', bg: 'Who you were', done: 'Ready?' };
 let cbKeys = null;
+/* Players who made their character before the new people came in see the builder once, on their own look, to pick a
+   people (and its bonus) or keep what they have. Told to the server like a tour, so it shows once on every device. */
+function newFaces() {
+  if (!peopleLive() || !state.bg || (state.toursSeen || {})['new-people']) return;
+  if (sceneOpen || sceneQ.length || tour || bt || advRun || sheetOpen() || $('#scene-root .scene-wrap')) { setTimeout(newFaces, 4000); return; }
+  if (!state.toursSeen) state.toursSeen = {};
+  state.toursSeen['new-people'] = now();
+  recordMove('tours', { ids: ['new-people'] });
+  createCharacter(false, ['race', 'look']);
+  toast('New faces in the valley: choose your people, or keep your look.', 'lvl', 5000);
+}
 function createCharacter(isNew, only) {
   if (!peopleLive()) return only ? undefined : createCharacterOld(isNew);
   const steps = only || ['race', 'look', 'cls', 'bg', 'done'];
-  const pick = { race: raceDef(state.race) ? state.race : 'human', face: state.face || '', cls: (state.combat && state.combat.cls) || '', bg: state.bg || '' };
+  const pick = { race: RACES().some(r => r.id === state.race) ? state.race : (raceOfLook(state.face) || 'human'), face: state.face || '', cls: (state.combat && state.combat.cls) || '', bg: state.bg || '' };
   const looksOf = race => ((raceDef(race) || {}).looks || []).filter(f => FACES().includes(f));
   if (!looksOf(pick.race).includes(pick.face)) { pick.race = raceOfLook(pick.face) || pick.race; if (!looksOf(pick.race).includes(pick.face)) pick.face = looksOf(pick.race)[0] || ''; }
   if (!pick.cls) pick.cls = (C.classes.classes[0] || {}).id || '';

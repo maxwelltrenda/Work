@@ -95,7 +95,7 @@ function start(data) {
   setInterval(tick, 1000);
   if (!state.name) askName();
   else if (!state.bg) createCharacter(false);
-  else storyCheck();
+  else { storyCheck(); setTimeout(newFaces, 1500); }
   initCloud();
   initOnline();
 }

@@ -60,6 +60,14 @@ function landBuySheet() {
     ${short ? `<p class="sub">You have ${fmtN(pw)} Power. Raise and upgrade buildings to grow it.</p>` : poor ? `<p class="sub">You have ${fmtN(state.coins)} coins.</p>` : ''}
     <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Not now</button><button class="gbtn gold" data-act="army-land" ${short || poor ? 'disabled' : ''}>🚩 Buy</button></div>`);
 }
+// the air over a land, like the village's: fog drifting across and something in it that belongs to the region (fireflies in
+// the Marches and the Weald, embers over the Ashen Fells and the Red Moon Reach, snow on the Heights). Only the page draws it.
+const LAND_MOTES = { marches: 'fly', weald: 'fly', fells: 'ember', reach: 'ember', heights: 'snow' };
+function landAir(region) {
+  const kind = LAND_MOTES[region] || 'fly';
+  const motes = Array.from({ length: kind === 'snow' ? 22 : 12 }, (_, i) => `<i class="lm ${kind}" style="--mx:${(i * 41 + 7) % 98};--my:${(i * 29 + 13) % 92};--md:${(kind === 'snow' ? 9 : 6) + (i * 3) % 7}s;--ml:-${(i * 1.3) % 8}s"></i>`).join('');
+  return `<div class="land-air" aria-hidden="true"><div class="vs-fog"></div><div class="vs-fog two"></div>${motes}</div>`;
+}
 // one region: its land with ten squares, then what's next to buy there
 function landRegion(r) {
   const R = AC().regions[r], per = armyPer(), from = r * per, lands = armyLands(), next = armyNextLand();
@@ -76,5 +84,5 @@ function landRegion(r) {
   const owned = Math.max(0, Math.min(per, lands.length - from));
   return `<div class="label">${esc(R.n)} <span class="muted">· ${owned}/${per}</span></div>
     ${owned ? '' : `<p class="sub army-blurb">${esc(R.blurb)}${R.power ? ` Opens at ${fmtShort(might(R.power))} Power.` : ''}</p>`}
-    <div class="region-land land-${R.id}${row != null ? ' painted' : ''}"${row != null ? ` style="--li:${row};--ln:${LAND_ART().n}"` : ''}><div class="land-plots">${plots}</div></div>${buy}`;
+    <div class="region-land land-${R.id}${row != null ? ' painted' : ''}"${row != null ? ` style="--li:${row};--ln:${LAND_ART().n}"` : ''}><div class="land-plots">${plots}</div>${landAir(R.id)}</div>${buy}`;
 }
