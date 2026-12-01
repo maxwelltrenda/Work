@@ -1,7 +1,9 @@
 {
+  "titlePerks": { "Moonbreaker": { "k": "xp", "v": 15, "say": "+15% battle experience" } },
+  "titlePerksNote": "Max: titles should mean something. Each one gives a small bonus while you wear it, matched to what earned it. Keys: upkeep (crew rations, %), hit, ac, dmg (fights), fightCoins (%), armyPow (%), xp (battle experience from fights, %).",
   "note": "The Long Road (src/js/85-road.js): one goal at a time, each with a button that takes you there, in six chapters that each end in a title. Rewards' coins grow with the farm's value (rewardScale). Goals marked online need signing in; players who can't may skip them, for no reward. Kinds: army, built, fed, crew, lands, class, fightwin, kind (b), tier, power, village, boss, gear, hire, warwin, enchant, granaries, combat.",
   "chapters": [
-    { "n": "Past the Hedges", "title": "Hedge-Warden", "blurb": "Past the last farm the land belongs to whoever holds it.",
+    { "n": "Past the Hedges", "title": "Hedge-Warden", "perk": { "k": "upkeep", "v": -15, "say": "Crews eat 15% less" }, "blurb": "Past the last farm the land belongs to whoever holds it.",
       "goals": [
         { "k": "army", "t": "Claim your first land past the hedges", "go": ["town", "army"], "give": { "coins": 100, "items": { "plank": 10 } } },
         { "k": "built", "n": 1, "t": "Raise your first building on it", "go": ["town", "army"], "give": { "coins": 150, "items": { "plank": 10 } } },
@@ -9,7 +11,7 @@
         { "k": "crew", "n": 5, "t": "Train 5 soldiers", "go": ["town", "army"], "give": { "coins": 200 } },
         { "k": "lands", "n": 3, "t": "Hold 3 lands", "go": ["town", "army"], "give": { "coins": 300, "items": { "plank": 20 } } }
       ] },
-    { "n": "A Fighting Farm", "title": "Marcher", "blurb": "Farmers who can fight are the ones who keep their farms.",
+    { "n": "A Fighting Farm", "title": "Marcher", "perk": { "k": "hit", "v": 1, "say": "+1 to hit in fights" }, "blurb": "Farmers who can fight are the ones who keep their farms.",
       "goals": [
         { "k": "kind", "b": "forge", "t": "Build a forge to arm the whole army", "go": ["town", "army"], "give": { "coins": 300, "items": { "block": 10 } } },
         { "k": "tier", "n": 2, "t": "Raise any building to tier 2", "go": ["town", "army"], "give": { "coins": 400, "items": { "block": 15 } } },
@@ -17,7 +19,7 @@
         { "k": "class", "t": "Pick your class for the training yard", "go": ["town", "yard"], "give": { "coins": 250 } },
         { "k": "fightwin", "t": "Win a fight in the training yard", "go": ["town", "yard"], "give": { "coins": 300, "items": { "block": 10 } } }
       ] },
-    { "n": "Neighbours", "title": "Shieldmate", "blurb": "Nobody holds the marches alone.",
+    { "n": "Neighbours", "title": "Shieldmate", "perk": { "k": "ac", "v": 1, "say": "+1 armour in fights" }, "blurb": "Nobody holds the marches alone.",
       "goals": [
         { "k": "village", "online": true, "t": "Join a village, or start one", "go": ["town", "village"], "give": { "coins": 500 } },
         { "k": "boss", "online": true, "t": "Fight a village boss and take your share", "go": ["town", "boss"], "give": { "coins": 600, "items": { "boss_rune": 10 } } },
@@ -25,7 +27,7 @@
         { "k": "hire", "online": true, "t": "Hire a farmhand", "go": ["town", "hands"], "give": { "coins": 700 } },
         { "k": "lands", "n": 6, "t": "Hold 6 lands", "go": ["town", "army"], "give": { "coins": 900, "items": { "nails": 30 } } }
       ] },
-    { "n": "The Blood Moon Rises", "title": "Raider", "blurb": "When the moon goes red, the villages go to war.",
+    { "n": "The Blood Moon Rises", "title": "Raider", "perk": { "k": "fightCoins", "v": 15, "say": "+15% coins from fights and hunts" }, "blurb": "When the moon goes red, the villages go to war.",
       "goals": [
         { "k": "warwin", "online": true, "t": "Win a raid in a village war", "go": ["town", "war"], "give": { "coins": 1000, "items": { "boss_rune": 20 } } },
         { "k": "enchant", "t": "Enchant a piece of gear at the forge", "go": ["bag", "sheet"], "give": { "coins": 1000 } },
@@ -33,7 +35,7 @@
         { "k": "power", "n": 1500, "t": "Reach 3 million Power", "go": ["town", "army"], "give": { "coins": 1500, "items": { "ironbar": 10 } } },
         { "k": "lands", "n": 11, "t": "Push into the Ashen Fells", "go": ["town", "army"], "give": { "coins": 2000, "items": { "ironbar": 15 } } }
       ] },
-    { "n": "Iron and Ash", "title": "Warlord of the Fells", "blurb": "The burnt hills answer to whoever builds on them.",
+    { "n": "Iron and Ash", "title": "Warlord of the Fells", "perk": { "k": "dmg", "v": 1, "say": "+1 damage in fights" }, "blurb": "The burnt hills answer to whoever builds on them.",
       "goals": [
         { "k": "tier", "n": 3, "t": "Raise any building to tier 3", "go": ["town", "army"], "give": { "coins": 2500, "items": { "ironbar": 20 } } },
         { "k": "granaries", "n": 3, "t": "Run three granaries", "go": ["town", "army"], "give": { "coins": 3000 } },
@@ -41,7 +43,7 @@
         { "k": "power", "n": 12000, "t": "Reach 24 million Power", "go": ["town", "army"], "give": { "coins": 4000, "items": { "silverbar": 15 } } },
         { "k": "lands", "n": 21, "t": "Push into the Drowned Weald", "go": ["town", "army"], "give": { "coins": 5000, "items": { "silverbar": 20 } } }
       ] },
-    { "n": "The Red Reach", "title": "Blood Moon Sovereign", "blurb": "Where the moon hangs lowest, a throne waits.",
+    { "n": "The Red Reach", "title": "Blood Moon Sovereign", "perk": { "k": "armyPow", "v": 10, "say": "+10% army power" }, "blurb": "Where the moon hangs lowest, a throne waits.",
       "goals": [
         { "k": "tier", "n": 4, "t": "Raise any building to tier 4", "go": ["town", "army"], "give": { "coins": 6000, "items": { "silverbar": 20 } } },
         { "k": "lands", "n": 31, "t": "Push into the Gravewind Heights", "go": ["town", "army"], "give": { "coins": 8000, "items": { "goldbar": 10 } } },

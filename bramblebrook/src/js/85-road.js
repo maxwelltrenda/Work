@@ -11,6 +11,9 @@ const roadRec = () => { if (!state.road) state.road = { i: 0, titles: [], title:
 const roadAt = () => (state.road ? state.road.i : 0);
 const roadGoal = () => roadGoals()[roadAt()] || null;
 const roadTitle = () => (state.road && state.road.title) || '';
+// a title's bonus, worn (road.json: each chapter's "perk", and "titlePerks" for titles from elsewhere, like Moonbreaker)
+const titlePerk = t => { if (!t || !C.road) return null; const ch = (C.road.chapters || []).find(c => c.title === t); return (ch && ch.perk) || (C.road.titlePerks || {})[t] || null; };
+function titleFx(key) { const p = titlePerk(roadTitle()); return p && p.k === key ? +p.v || 0 : 0; }
 // how far along a goal is: [have, need]
 function roadProgress(g) {
   const need = g.n || 1, lands = armyLands();
@@ -48,7 +51,8 @@ function roadAdvance(g) {
   r.i++;
   if (g.gi === ch.goals.length - 1 && !r.titles.includes(ch.title)) {
     r.titles.push(ch.title); r.title = ch.title;
-    toast(`"${ch.title}": ${ch.n} is behind you. The title is yours to wear on your profile.`, 'lvl', 5500);
+    const pk = titlePerk(ch.title);
+    toast(`"${ch.title}": ${ch.n} is behind you. Wear it for ${pk ? pk.say.charAt(0).toLowerCase() + pk.say.slice(1) : 'all to see'}.`, 'lvl', 5500);
   }
 }
 function roadClaim() {
@@ -104,9 +108,9 @@ function roadCard() {
     const from = roadGoals().findIndex(g => g.ci === ci), n = ch.goals.length, did = Math.max(0, Math.min(n, at - from));
     return `<div class="road-ch${did >= n ? ' done' : did ? ' now' : ''}"><span>${did >= n ? '✓' : `${did}/${n}`}</span><b>${esc(ch.n)}</b><small>${esc(ch.title)}</small></div>`;
   }).join('');
-  const titles = r.titles.length ? `<div class="row">${r.titles.map((t, i) => `<button class="chip${r.title === t ? ' on' : ''}" data-act="road-title" data-i="${i}">${esc(t)}</button>`).join('')}
-    ${r.title ? '<button class="chip" data-act="road-title" data-i="-1">No title</button>' : ''}</div>` : '';
+  const titles = r.titles.length ? `<div class="title-picks">${r.titles.map((t, i) => { const pk = titlePerk(t); return `<button class="title-pick${r.title === t ? ' on' : ''}" data-act="road-title" data-i="${i}"><b>🏅 ${esc(t)}</b>${pk ? `<small>${esc(pk.say)}</small>` : ''}</button>`; }).join('')}
+    ${r.title ? '<button class="title-pick" data-act="road-title" data-i="-1"><b>No title</b><small>No bonus</small></button>' : ''}</div>` : '';
   return `<div class="card"><div class="row between"><h2>The Long Road</h2><span class="chip plain">${Math.min(at, roadGoals().length)}/${roadGoals().length}</span></div>
-    <p class="sub">${at >= roadGoals().length ? 'You walked it to the end.' : '🏅 Every chapter ends in a title.'}${r.title ? ` You're wearing "${esc(r.title)}".` : ''}</p>
+    <p class="sub">${at >= roadGoals().length ? 'You walked it to the end.' : '🏅 Every chapter ends in a title, and each one gives a bonus while you wear it.'}${r.title ? ` You're wearing "${esc(r.title)}"${titlePerk(r.title) ? `: ${esc(titlePerk(r.title).say.charAt(0).toLowerCase() + titlePerk(r.title).say.slice(1))}` : ''}.` : ''}</p>
     <div class="road-chs">${chs}</div>${titles}</div>`;
 }

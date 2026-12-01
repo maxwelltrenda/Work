@@ -45,7 +45,8 @@ function armyCalc(a = state.army) {
   const gb = armyBld('granary') || {};
   const perHour = grains.slice(0, gb.max || 3).reduce((s, x) => s + x, 0);
   const pow = {};
-  for (const k of ARMY_KEYS) pow[k] = Math.round((raw[k] + crew[k]) * (1 + forge / 100));
+  const worn = 1 + titleFx('armyPow') / 100;   // the Blood Moon Sovereign's title, while worn
+  for (const k of ARMY_KEYS) pow[k] = Math.round((raw[k] + crew[k]) * (1 + forge / 100) * worn);
   const sum = o => ARMY_KEYS.reduce((s, k) => s + o[k], 0);
   return { raw, crew, forge, shrine, perHour, grainCap: perHour * (gb.hours || 12), pow, power: sum(pow),
     fromBuildings: Math.round(sum(raw)), fromCrews: Math.round(sum(crew)), men, room };
@@ -168,7 +169,7 @@ const isFood = id => { const it = I.items[id]; return !!it && AC().crew.foodType
 function armyUpkeep(a = state.army) {
   let n = 0;
   for (const sp of (a && a.lands) || []) if (sp && crewCap(sp)) n += Math.min(crewCap(sp), sp.c | 0) * AC().crew.rations[Math.max(1, Math.min(6, sp.t | 0)) - 1];
-  return n * (AC().crew.upkeep || 0);
+  return n * (AC().crew.upkeep || 0) * (1 + titleFx('upkeep') / 100);   // the Hedge-Warden's crews eat less
 }
 /* The crews eat (engineTick, so the phone and the server eat at the same moments). The clock moves only when whole
    rations are eaten, so a quiet farm doesn't change between ticks. When the mess runs dry they go hungry and stop

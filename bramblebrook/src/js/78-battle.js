@@ -391,9 +391,9 @@ function endFight(won) {
   const f = bt.fight, rewards = [];
   if (won) {
     const firstWin = !(state.combat.wins || {})[f.id];
-    const xp = Object.values(bt.units).filter(u => u.side === 'foe').reduce((a, u) => a + u.xp, 0);
+    const xp = Math.round(Object.values(bt.units).filter(u => u.side === 'foe').reduce((a, u) => a + u.xp, 0) * (1 + titleFx('xp') / 100));
     addCombatXP(xp); rewards.push(`+${fmtN(xp)} battle experience`);
-    const coins = Math.round(f.coins * (firstWin ? 1 : 0.5));
+    const coins = Math.round(f.coins * (firstWin ? 1 : 0.5) * (1 + titleFx('fightCoins') / 100));
     state.coins += coins; rewards.push(`+${fmtN(coins)} coins`);
     bt.loot = { xp, coins, items: {} };
     if (firstWin && f.item && addItem(f.item, 1)) { rewards.push(`${itemName(f.item)}`); bt.loot.items[f.item] = 1; }

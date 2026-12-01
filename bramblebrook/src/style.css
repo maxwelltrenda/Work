@@ -1406,3 +1406,10 @@ body.touring .trk-pip, body:has(#scene-root .scene-wrap) .trk-pip { display: non
 @keyframes lm-rise { 0% { opacity: 0; transform: translate(0, 10px); } 15% { opacity: .9; } 100% { opacity: 0; transform: translate(12px, -60px); } }
 @keyframes lm-fall { 0% { opacity: 0; transform: translate(0, -30px); } 10% { opacity: .85; } 100% { opacity: 0; transform: translate(-14px, 70px); } }
 @media (prefers-reduced-motion: reduce) { .land-air .vs-fog, .lm { animation: none; } .lm { display: none; } }
+
+/* the Long Road's titles: each a button with what it gives while worn */
+.title-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+.title-pick { appearance: none; display: grid; gap: 2px; text-align: left; padding: 9px 11px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; cursor: pointer; }
+.title-pick small { color: var(--muted); font-size: 12px; }
+.title-pick.on { border-color: color-mix(in srgb, var(--sun) 70%, transparent); background: color-mix(in srgb, var(--sun) 14%, var(--surface-2)); box-shadow: 0 0 12px color-mix(in srgb, var(--sun) 25%, transparent); }
+.title-pick.on small { color: var(--sun); }

@@ -43,7 +43,7 @@ function statBlock(clsId, lvl, extra = {}) {
 }
 const myClass = () => clsDef(state.combat && state.combat.cls);
 const myClassLevel = () => classLevel((state.combat && state.combat.xp) || 0).lvl;
-function myBlock() { const c = myClass(); return c ? statBlock(c.id, myClassLevel(), { race: peopleLive() ? (myRace() || {}).bonus : null, ac: charmFx('ac') + gearFx('ac'), hit: charmFx('hit') + gearFx('hit'), dmg: gearFx('dmg'), power: gearFx('power') }) : null; }
+function myBlock() { const c = myClass(); return c ? statBlock(c.id, myClassLevel(), { race: peopleLive() ? (myRace() || {}).bonus : null, ac: charmFx('ac') + gearFx('ac') + titleFx('ac'), hit: charmFx('hit') + gearFx('hit') + titleFx('hit'), dmg: gearFx('dmg') + titleFx('dmg'), power: gearFx('power') }) : null; }
 /* Villagers who come along fight with their own class, a level behind you, catching up as you grow closer. */
 function folkBlock(vid) {
   const cid = (C.classes.folk || {})[vid];
