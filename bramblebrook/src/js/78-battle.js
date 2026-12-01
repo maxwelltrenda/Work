@@ -22,7 +22,7 @@ function foePic(id, size) {
   const A = FOE_ART(), c = A && A.map ? A.map[id] : null, f = FOES()[id] || {};
   return c == null ? `<span class="emo" style="--s:${Math.round(size * 0.72)}px">${f.i || '❔'}</span>` : `<span class="foe-pic" style="--fc:${c};--fn:${A.n};--s:${size}px" aria-hidden="true"></span>`;
 }
-const unitPic = u => u.kind === 'monster' ? foePic(u.ref, u.boss ? 96 : 84) : u.kind === 'you' ? heroFig(92) : folkFig(u.ref, 92);
+const unitPic = u => u.kind === 'monster' ? foePic(u.ref, u.boss ? 96 : 84) : u.kind === 'you' ? playerPic(56) : folk(u.ref, 56);
 
 function partyUnit(kind, ref, block, name) {
   return {
