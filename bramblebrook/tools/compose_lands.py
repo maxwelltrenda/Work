@@ -19,9 +19,36 @@ PLOT_COLS = [1 + 4 * c for c in range(5)]
 PLOT_ROWS = [1, 6]
 ROAD_V = 5          # the road runs along this vertex row (between tile rows 4 and 5)
 
+# Two regions reuse another's tiles, recoloured (their own drawn sets didn't separate plot from field): the Ashen Fells are
+# the Weald burnt (moss to grey ash, roots to ember cracks, mud to scorched black) and the Red Moon Reach is the Marches
+# under the red moon (grass to blood red, earth to bone dust, berries to embers)
+import colorsys
+def _hsv(p):
+    r, g, b, a = p
+    h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+    return h * 360, s, v, a
+def _rgb(h, s, v, a):
+    r, g, b = colorsys.hsv_to_rgb((h % 360) / 360, max(0, min(1, s)), max(0, min(1, v)))
+    return (round(r * 255), round(g * 255), round(b * 255), a)
+def burn(p):
+    h, s, v, a = _hsv(p)
+    if a == 0: return p
+    if 70 <= h <= 170 and s > .15: return _rgb(30, .06, .20 + v * .75, a)             # moss: grey ash
+    if (h < 40 or h > 330) and s > .35 and v > .25: return _rgb(22, .9, min(1, v * 1.8), a)   # roots: ember cracks
+    return _rgb(15, .25, v * .45, a)                                                    # mud: scorched black
+def redmoon(p):
+    h, s, v, a = _hsv(p)
+    if a == 0: return p
+    if 70 <= h <= 190 and s > .12: return _rgb(352, .7, .18 + v * 1.1, a)              # grass: blood red
+    if (h < 15 or h > 340) and s > .5: return _rgb(40, .8, min(1, v * 1.3), a)          # berries: embers
+    return _rgb(35, .14, .30 + v * .65, a)                                             # earth: bone dust
+DERIVED = {'fells': ('weald', burn), 'reach': ('marches', redmoon)}
+
 def tiles(region):
-    sheet = Image.open(os.path.join(KIT, f'ts-{region}.png')).convert('RGBA')
-    meta = json.load(open(os.path.join(KIT, f'ts-{region}.json')))
+    src, fx = DERIVED.get(region, (region, None))
+    sheet = Image.open(os.path.join(KIT, f'ts-{src}.png')).convert('RGBA')
+    if fx: sheet.putdata([fx(sheet.getpixel((x, y))) for y in range(sheet.height) for x in range(sheet.width)])
+    meta = json.load(open(os.path.join(KIT, f'ts-{src}.json')))
     by = {}
     for t in meta['tiles']:
         c = t['corners']; b = t['bounding_box']
@@ -59,9 +86,13 @@ def land(region, props, rng):
     free = [(x, y) for x in range(COLS) for y in range(ROWS) if (x, y) not in busy]
     rng.shuffle(free)
     placed = []
-    for (x, y) in free[:26]:
+    for (x, y) in free[:32]:
         p = rng.choice(props)
         ox, oy = rng.randint(-6, 6), rng.randint(-6, 4)
+        if y == 0: oy = rng.randint(8, 12)            # the top row is half cropped: sit low in it
+        if y == ROWS - 1: oy = rng.randint(-12, -8)   # the bottom row too: sit high
+        if x == 0: ox = rng.randint(8, 12)
+        if x == COLS - 1: ox = rng.randint(-12, -8)
         placed.append((y * T + oy, x * T + ox, p))
     for py, px, p in sorted(placed, key=lambda t: t[0]):       # back to front
         im.alpha_composite(p, (max(0, px), max(0, py)))
