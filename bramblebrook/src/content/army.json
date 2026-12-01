@@ -74,7 +74,7 @@
     { "id": "shrine", "i": "🥁", "kind": "shrine", "blurb": "Drums and banners that keep spirits high. Each tier adds 1 to your most courage and most raids. Only your best one counts.",
       "n": ["Signal Fire", "War Drums", "Horn Tower", "Banner Hall", "Hall of Heroes", "The Undying Banner"] }
   ],
-  "art": {"note": "Cells in buildings.png, 64px each (drawn with PixelLab in the Blood Moon palette). A building drawn in stages maps the tier each drawing starts at to its cell.", "n": 16, "map": {"barracks": {"1": 0, "4": 11}, "palisade": {"1": 1, "4": 12}, "rookery": 2, "lantern": 3, "magetower": {"1": 4, "4": 14}, "kennels": 5, "hollow": 6, "stone": 7, "forge": {"1": 8, "4": 13}, "granary": {"1": 9, "4": 15}, "shrine": 10}},
+  "art": {"note": "Cells in buildings.png, 64px each (drawn with PixelLab in the Blood Moon palette). A building drawn in stages maps the tier each drawing starts at to its cell.", "n": 32, "map": {"barracks": {"1": 0, "4": 11, "6": 16}, "palisade": {"1": 1, "4": 12, "6": 17}, "rookery": {"1": 2, "4": 27, "6": 18}, "lantern": {"1": 3, "4": 28, "6": 19}, "magetower": {"1": 4, "4": 14, "6": 20}, "kennels": {"1": 5, "4": 29, "6": 21}, "hollow": {"1": 6, "6": 22}, "stone": {"1": 7, "4": 30, "6": 23}, "forge": {"1": 8, "4": 13, "6": 24}, "granary": {"1": 9, "4": 15, "6": 25}, "shrine": {"1": 10, "4": 31, "6": 26}}},
   "combat": {
     "dmgScale": 250,
     "dmgLog": 4,
