@@ -6,7 +6,8 @@ Usage:  python3 tools/build_atlas.py /path/to/hearthhold/art/packs
 Every picture becomes a 32x32 cell (crop growth stages are 32x64, two cells tall).
 16px art is doubled and the 160px "high-res" crop files are brought down to 16px first,
 all with nearest-neighbour scaling so the pixels stay crisp. Items not listed here
-keep their emoji in the game. Run it again after adding art; commit both outputs.
+keep their emoji in the game, unless assets/itemkit/ has a drawing of them (PixelLab, 32px).
+Run it again after adding art; commit both outputs.
 """
 import json
 import os
@@ -121,6 +122,13 @@ for gid, name in CROPS.items():
         cells.append((f'stage:{gid}:{s}', to32(load(rel)), 2, 'hue-rotate(200deg) saturate(1.5)' if gid == 'moonbloom' else None))
 for iid, (rel, flt) in ITEMS.items():
     cells.append((f'item:{iid}', to32(load(rel)), 1, flt))
+# items with no art in the packs, drawn with PixelLab to match them (assets/itemkit/<item id>.png, 32px)
+KIT = os.path.join(ROOT, 'assets', 'itemkit')
+have = {c[0] for c in cells}
+for f in sorted(os.listdir(KIT)) if os.path.isdir(KIT) else []:
+    if f.endswith('.png') and f'item:{f[:-4]}' not in have:
+        im = Image.open(os.path.join(KIT, f)).convert('RGBA')
+        cells.append((f'item:{f[:-4]}', im if im.size == (32, 32) else im.resize((32, 32), Image.NEAREST), 1, None))
 cells.append(('ui:cask', to32(load(HOUSE.format(91))), 1, None))
 cells.append(('ui:bench', to32(load(ORE.format(3))), 1, None))
 for vid, (folder, stem) in FOLKS.items():
