@@ -104,7 +104,7 @@ function indexContent(data) {
     animals: k.animals, animal: byId(k.animals), areas: k.areas, area: byId(k.areas),
     spots: k.spots, spot: byId(k.spots), recipes: k.recipes, recipe: byId(k.recipes),
     meals: k.meals, meal: byId(k.meals), buffs: k.buffs, ach: k.achievements,
-    vils: data.people.villagers, vil: byId(data.people.villagers), merchant: data.people.merchant || {},
+    vils: data.people.villagers, vil: byId(data.people.villagers), people: (data.people.art || {}).map || {}, merchant: data.people.merchant || {},
     chapters: data.story.chapters, chapter: byId(data.story.chapters), pages: data.story.pages || [], letters: data.story.letters || [],
     advs: data.adventures.adventures || [], adv: byId(data.adventures.adventures), encs: data.adventures.encounters || [],
     art: (data.art && data.art.map) || {},
@@ -136,7 +136,15 @@ const vilName = id => (id === 'you' ? ((state && state.name) || 'You') : I.vil[i
 const vilShort = id => (I.vil[id] ? I.vil[id].short || I.vil[id].n : id);
 
 /* Pixel art from the atlas, or the item's emoji when there is no art yet. */
+// the people (PixelLab, 64px): people.png and, for walk frames, walks.png (people.json "art"). Inside a portrait tile they
+// show head and shoulders (CSS: .mono .pp)
+function peopleCell(key, size, extra = '') {
+  const a = I.people && I.people[key];
+  return a ? `<i class="pp${a[0] ? ' pw' : ''} ${extra}" aria-hidden="true" style="--s:${size}px;--c:${a[1]};--r:${a[2]}"></i>` : '';
+}
 function artCell(key, size, extra = '') {
+  const pp = peopleCell(key, size, extra);
+  if (pp) return pp;
   const a = I.art[key];
   if (!a) return '';
   const [c, r, h, f] = a;
@@ -163,4 +171,6 @@ function folk(id, size = 48) {
   if (!v) return '';
   return `<span class="mono" style="--h:${v.h}">${artCell('folk:' + id, size) || esc(v.mono || v.n[0])}</span>`;
 }
+// a villager standing in a fight beside you, side on
+const folkFig = (id, S) => { const a = peopleCell('side:folk:' + id, S); return a ? `<span class="hero-fig" style="--hs:${S}px" aria-hidden="true"><i class="hf hf-body">${a}</i></span>` : folk(id, Math.round(S * 0.9)); };
 const chip = (id, n, cls = '') => `<span class="chip ${cls}">${pic(id, 20)} ${n != null ? `${n} ` : ''}${esc(itemName(id))}</span>`;

@@ -1279,6 +1279,57 @@ body.touring .trk-pip, body:has(#scene-root .scene-wrap) .trk-pip { display: non
 .pen .big .crit-pic { margin: 0 auto; }
 .pet-dot .crit-pic { filter: none; }
 
+/* the character builder: you large in the middle, arrows either side */
+.cb { display: grid; gap: 12px; }
+.cb-dots { display: flex; justify-content: center; gap: 6px; }
+.cb-dots i { width: 22px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .15); }
+.cb-dots i.done { background: color-mix(in srgb, var(--sun) 55%, transparent); }
+.cb-dots i.on { background: var(--sun); }
+.cb-stage { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; justify-items: center; min-height: 210px;
+  background: radial-gradient(55% 60% at 50% 62%, rgba(255, 190, 110, .18), transparent 70%), radial-gradient(40% 8% at 50% 92%, rgba(0, 0, 0, .55), transparent 70%); border-radius: 18px; }
+.cb-fig { display: grid; place-items: center; width: 192px; height: 192px; }
+.cb-fig .px, .cb-fig .pp { filter: drop-shadow(0 6px 4px rgba(0, 0, 0, .55)); }
+.cb-arrow { width: 52px; height: 52px; border-radius: 50%; border: 2px solid #8a5a2b; background: linear-gradient(180deg, #3a1c27, #1f0f16); color: var(--sun); font-size: 30px; line-height: 1; cursor: pointer;
+  box-shadow: 0 3px 0 #070205, inset 0 1px 0 rgba(255, 255, 255, .1); display: grid; place-items: center; padding: 0 0 4px; }
+.cb-arrow:active { transform: translateY(2px); box-shadow: 0 1px 0 #070205; }
+.cb-info { text-align: center; display: grid; gap: 6px; justify-items: center; min-height: 118px; }
+.cb-info h3 { font-family: var(--display); font-size: 26px; margin: 0; }
+.cb-info .sub { max-width: 34ch; margin: 0; }
+.cb-count { color: var(--muted); font-weight: 800; margin: 0; }
+.cb-kit { font-size: 13px; color: var(--muted); margin: 0; }
+.cb-btns { display: flex; justify-content: space-between; gap: 10px; }
+.cb-btns .gbtn { min-width: 120px; min-height: 50px; font-size: 17px; }
+
+/* the people (PixelLab, 64px cells, 16 a row): people.png, walks.png for walk frames. --z zooms in, centred, from the top */
+.pp { --z: 1; display: inline-block; flex: none; width: var(--s, 64px); height: var(--s, 64px); background: url(people.png) no-repeat; image-rendering: pixelated; vertical-align: middle;
+  background-size: calc(var(--s, 64px) * var(--z) * 16) auto;
+  background-position: calc((var(--c) * var(--z) + (var(--z) - 1) / 2) * var(--s, 64px) * -1) calc((var(--r) * var(--z) + var(--zt, 0)) * var(--s, 64px) * -1); }
+.pp.pw { background-image: url(walks.png); }
+.mono .pp { --z: 1.8; --zt: .03; }
+.actor .pp { display: block; }
+.actor.walking:not(.from-left) .pp { transform: scaleX(-1); }
+.actor.talk .pp { animation: stHop .32s cubic-bezier(.3, .8, .4, 1); }
+/* you standing in your gear (heroFig): fractions of the 64px figure */
+.hero-fig { position: relative; display: block; flex: none; width: var(--hs); height: var(--hs); }
+.hero-fig .hf { position: absolute; display: block; line-height: 0; }
+.hero-fig .hf > .px, .hero-fig .hf > .emo, .hero-fig .hf > .pp { display: block; }
+.hf-body { inset: 0; z-index: 2; }
+.hf-wpn, .hf-off { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6)); }
+.v-e .hf-wpn { z-index: 3; left: 30%; top: 26%; }
+.v-e .hf-off { z-index: 1; left: 44%; top: 34%; }
+.v-s .hf-wpn { z-index: 3; left: 62%; top: 26%; }
+.v-s .hf-off { z-index: 3; left: -6%; top: 40%; }
+.hf-wpn.book, .hf-wpn.orb { transform: scale(.75); }
+.scene.battle .bunit.party .bpic { width: auto; height: auto; }
+.scene.battle .bunit.party .hero-fig { filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .6)); margin-bottom: -4px; }
+/* the gear screen: you in the middle, armour slots left, what you hold right */
+.gear-doll { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; margin-top: 8px; }
+.doll-side { display: grid; gap: 8px; min-width: 0; }
+.doll-hero { display: grid; place-items: center; padding: 6px 0 2px; border-radius: 16px; background: radial-gradient(60% 55% at 50% 55%, rgba(255, 200, 120, .16), transparent 70%); }
+.gear-doll .gear-slot { flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 8px 6px; }
+.gear-doll .gear-slot > span:not(.emo) { justify-items: center; width: 100%; }
+.gear-doll .gear-slot b { display: block; width: 100%; font-size: 12px; }
+
 /* the mess: what the crews eat, how long it lasts, and when they go hungry */
 .mess-hungry { padding: 10px 12px; border-radius: 12px; background: rgba(210, 59, 72, .18); border: 1.5px solid rgba(255, 107, 122, .6); font-weight: 800; color: #ffd0d5; }
 .army-mess.hungry { border-color: rgba(255, 107, 122, .55); }

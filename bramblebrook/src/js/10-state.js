@@ -30,7 +30,7 @@ function freshState() {
     bench: Array.from({ length: k.workbench.slots }, () => null), nets: {}, casks: Array.from({ length: k.cellar.slots }, () => null),
     pets: {}, perks: {}, tokens: 0, festival: null, login: null, exchange: null,
     toursSeen: {}, revealed: {}, visited: {}, opts: { tipsOff: false, relaxedFish: false }, overflow: {}, pity: {},
-    bg: '', face: '', insp: 1, charms: [], bestiary: {}, delvesDone: {}, combat: { cls: '', xp: 0 },
+    bg: '', face: '', race: 'human', insp: 1, charms: [], bestiary: {}, delvesDone: {}, combat: { cls: '', xp: 0 },
     stats: { harvested: 0, fish: 0, explores: 0, crafted: 0, cooked: 0, digs: 0, collected: 0, delivered: 0, earned: 0, gifts: 0, bottled: 0, benched: 0, netted: 0, petfinds: 0, tokens: 0, streak: 0 },
     seed: 'wheat', spot: 'pond', bait: 'worm', area: 'meadow',
     tab: 'home', nav: 'home', sub: {},

@@ -281,6 +281,7 @@ function handle(act, el, e) {
     case 'go': goPlace(el.dataset.tab, el.dataset.sub || ''); return false;
     case 'track': track(id, el.dataset.n, el.dataset.l); closeSheet(); renderTrackPip(); return false;
     case 'track-open': trackSheet(); return false;
+    case 'look-edit': createCharacter(false, ['race', 'look']); return false;
     case 'track-stop': state.track = null; saveLocal(); closeSheet(); renderTrackPip(); return false;
     case 'track-done': closeSheet(); trackDone(); renderTrackPip(); return false;
     case 'track-go': closeSheet(); goPlace(el.dataset.tab, el.dataset.sub || ''); if (el.dataset.area) handle('area', fakeEl({ id: el.dataset.area })); return false;
