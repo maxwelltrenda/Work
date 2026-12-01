@@ -44,6 +44,16 @@ function startChecking(early) {
   storeCheck();
   recordMove('boot');                     // a fresh page: no fight, cast or scene carries over (the server forgets them too)
   doMove('tz', tzNow());
+  sendSeenTours();
+}
+// tours this device showed before they were kept on the farm: told to the server once, so other devices skip them too
+function sendSeenTours() {
+  const key = 'bramblebrook-tours-sent-' + mv.user;
+  let sent = [];
+  try { sent = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { sent = []; }
+  const ids = Object.keys(state.toursSeen || {}).filter(id => !sent.includes(id));
+  for (let k = 0; k < ids.length; k += 40) recordMove('tours', { ids: ids.slice(k, k + 40) });
+  try { localStorage.setItem(key, JSON.stringify(sent.concat(ids))); } catch (e) { /* private mode */ }
 }
 function stopChecking() { mv.on = false; mv.log = []; mv.user = ''; clearTimeout(chk.timer); }
 /* The farm on this device was replaced on purpose ("start over"): the server starts again from it. */
@@ -96,8 +106,11 @@ function takeServerFarm(s, hash, trimmed) {
   const ui = {};
   for (const k of UI_FIELDS) if (state && state[k] !== undefined) ui[k] = state[k];
   const hadName = state && state.name;
+  // what the player has seen (tours, new places, revealed features) is theirs on every device: the server's and this one's
+  const merged = {};
+  for (const k of ['toursSeen', 'visited', 'revealed']) merged[k] = Object.assign({}, (s && s[k]) || {}, ui[k] || {});
   state = migrate(s);
-  Object.assign(state, ui);
+  Object.assign(state, ui, merged);
   chk.base = hash; storeCheck();
   saveLocal();
   if (!sceneOpen && !advRun && !bt) $('#scene-root').innerHTML = '';

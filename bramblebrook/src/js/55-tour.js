@@ -26,8 +26,7 @@ function maybeSheetTour(id) {
 function startTour(id) {
   const t = tourDefs()[id];
   if (!t || !t.steps || !t.steps.length) return;
-  if (!state.toursSeen) state.toursSeen = {};
-  state.toursSeen[id] = now();
+  doMove('tours', { ids: [id] });   // remembered on the player's farm, so no other device shows it again
   saveLocal();
   tour = { id, steps: t.steps, i: 0 };
   holdToasts();

@@ -7,7 +7,7 @@
 
 // handle() actions that change the farm. Everything else in handle() only opens screens or talks to the
 // online services, and is neither recorded nor replayed.
-const FARM_ACTS = new Set(['seed', 'plot', 'harvest-all', 'sow-all', 'tonic', 'install', 'plant-tree', 'tree', 'harvest-trees',
+const FARM_ACTS = new Set(['replay-tours', 'seed', 'plot', 'harvest-all', 'sow-all', 'tonic', 'install', 'plant-tree', 'tree', 'harvest-trees',
   'collect', 'collect-all', 'buy-animal', 'pet', 'pet-pen', 'pet-one', 'area', 'explore', 'dig', 'perk-learn', 'descend', 'lift',
   'adventure', 'quest', 'quest-go', 'charm-on', 'charm-off', 'spot', 'bait', 'craft', 'cook', 'eat', 'sell', 'sell-type', 'lock',
   'buy', 'buy-plot', 'buy-barn', 'orchard-buy', 'bunk-buy', 'bed-buy', 'use-net', 'gear-on', 'gear-off', 'gear-enchant', 'stair-light', 'saffi-buy', 'saffi-sell', 'chore', 'chore-bonus', 'deliver', 'chat', 'gift-pick', 'heart',
@@ -69,7 +69,10 @@ const MOVES = {
   'dice-reroll': () => diceReroll(),
   'scene-done': () => sceneDone(),
   bt: a => battleAct(a.k, a.id),
-  tick: () => syncStamina(),   // the tidying every move gets (engineTick before, engineSettle after), plus stamina
+  tick: () => syncStamina(),
+  // tours seen belong to the player, not the device: each one is a move, so the server's farm (and every device that
+  // loads it) knows it was shown
+  tours: a => { if (!state.toursSeen) state.toursSeen = {}; for (const id of (Array.isArray(a.ids) ? a.ids : []).slice(0, 60)) if (typeof id === 'string' && id.length <= 40 && !state.toursSeen[id]) state.toursSeen[id] = now(); },   // the tidying every move gets (engineTick before, engineSettle after), plus stamina
   // Things the online server decides. On the server (srv set by replay) they come from its own records: the
   // village's real buildings, the rewards it handed out, whether you are in a village to give to at all. The
   // phone runs the same moves with the numbers the server already told it, so both come out the same.
