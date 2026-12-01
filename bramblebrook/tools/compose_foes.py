@@ -10,7 +10,7 @@ import json, os
 from PIL import Image
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 CELL = 85
-FACES_RIGHT = {'bramble_wolf', 'moss_toad', 'goblin_hexer', 'barrow_wight', 'grave_crows', 'red_stag', 'pale_rider', 'mire_ogre'}
+FACES_RIGHT = {'bramble_wolf', 'moss_toad', 'goblin_hexer', 'barrow_wight', 'grave_crows', 'red_stag', 'pale_rider', 'red_moon_herald', 'mire_ogre'}
 src = os.path.join(ROOT, 'src', 'content', 'foes.json')
 data = json.load(open(src))
 ids = [f for f in data['foes'] if os.path.exists(os.path.join(ROOT, 'assets', 'foekit', f + '.png'))]
