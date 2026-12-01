@@ -192,7 +192,7 @@ function itemSheet(id) {
   const n = have(id), key = it.t === 'key', t = masteryTier(id);
   const meal = I.meal[id], netRec = I.recipes.find(x => x.id === id && x.catch);
   openSheet(`
-    <div class="sheet-head">${pic(id, 56)}<div><h2>${esc(it.n)}</h2><p class="muted">${rarity(id) ? `<span class="rar${rarClass(id)}">${esc(rarity(id))}</span> · ` : ''}${esc(C.core.types[it.t])} · you have ${n}${key ? '' : `/${fmtN(cap())}`}</p></div></div>
+    <div class="sheet-head">${pic(id, 56)}<div><h2>${esc(it.n)}</h2>${favStar(id)}<p class="muted">${rarity(id) ? `<span class="rar${rarClass(id)}">${esc(rarity(id))}</span> · ` : ''}${esc(C.core.types[it.t])} · you have ${n}${key ? '' : `/${fmtN(cap())}`}</p></div></div>
     ${it.t === 'charm' ? `<p>${esc(it.desc)}</p>` : ''}
     <dl>${key ? '' : `<dt>Sells for</dt><dd class="num">${priceOf(id)} coins${t ? ` (${'★'.repeat(t)} mastery)` : ''}</dd>`}
       ${meal && edible(id) ? `<dt>${isDrink(id) ? 'Drink it' : 'Eat it'}</dt><dd>${esc(meal.use || [meal.stamina ? `+${meal.stamina} stamina` : '', meal.buff ? `${I.buffs[meal.buff].n}: ${I.buffs[meal.buff].desc} (${meal.mins} min)` : ''].filter(Boolean).join(' · '))}</dd>` : ''}
@@ -397,6 +397,7 @@ function handle(act, el, e) {
       break;
     }
     case 'lock': if (state.locked[id]) delete state.locked[id]; else state.locked[id] = true; commit(); itemSheet(id); return false;
+    case 'fav': { if (!favToggle(id)) return false; commit(); if (el.closest && el.closest('#sheet-root')) itemSheet(id); else renderView(); return false; }
     case 'buy': if (!buyStore(id)) return false; break;
     case 'buy-plot': { const c = plotCost(); if (state.coins < c || state.plots.length >= C.core.plots.max) return false; state.coins -= c; state.plots.push({ crop: null, at: 0, ready: 0 }); toast('New plot tilled'); break; }
     case 'buy-barn': { const nb = C.core.barn[state.barn + 1]; if (!nb || state.coins < nb.cost) return false; state.coins -= nb.cost; state.barn++; toast(`Your ${nb.n} holds ${fmtN(nb.cap)} of each item`); break; }

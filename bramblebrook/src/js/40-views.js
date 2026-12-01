@@ -2,7 +2,7 @@
 const SUBS = {
   farm: [['fields', 'Fields'], ['orchard', 'Orchard'], ['animals', 'Animals'], ['pets', 'Pets']],
   wilds: [['explore', 'Explore'], ['mine', 'Mine'], ['stair', 'Lantern Stair']],
-  make: [['workshop', 'Workshop'], ['kitchen', 'Kitchen'], ['bench', 'Bench'], ['cellar', 'Cellar']],
+  make: [['workshop', 'Workshop'], ['favs', 'Favourites'], ['kitchen', 'Kitchen'], ['bench', 'Bench'], ['cellar', 'Cellar']],
   town: [['village', 'Your village'], ['people', 'People'], ['hands', 'Farmhands'], ['army', 'Army'], ['war', 'War'], ['warshop', 'War shop'], ['yard', 'Training yard'], ['boss', 'Village boss'], ['inn', 'Inn'], ['shops', 'Shops'], ['board', 'Board'], ['mail', 'Mail']],
   bag: [['sheet', 'Character'], ['items', 'Bag'], ['perks', 'Perks'], ['feats', 'Feats'], ['almanac', 'Almanac'], ['bestiary', 'Bestiary'], ['settings', 'Settings']],
   market: [['sell', 'Sell'], ['shops', 'Shops']],
@@ -330,23 +330,24 @@ function syncFishDom() {
 /* ---- Make ---- */
 function viewMake() {
   const s = sub('make');
-  const titles = { workshop: ['Workshop', 'Turn raw goods into things worth more'], kitchen: ["Gran's kitchen", 'Meals restore stamina or give a boost'], bench: ['Workbench', 'Crafts while you are away'], cellar: ['Cellar', 'Patience pays: age goods into vintages'] };
+  const titles = { favs: ['Favourites', 'The things you come back to'], workshop: ['Workshop', 'Turn raw goods into things worth more'], kitchen: ["Gran's kitchen", 'Meals restore stamina or give a boost'], bench: ['Workbench', 'Crafts while you are away'], cellar: ['Cellar', 'Patience pays: age goods into vintages'] };
   const head = `<div class="view-head"><h1>${titles[s][0]}</h1></div>${subtabs('make', { bench: benchReady() > 0, cellar: casksReady() > 0 })}`;
+  if (s === 'favs') return head + viewFavs();
   if (s === 'bench') return head + viewBench();
   if (s === 'cellar') return head + viewCellar();
   if (s === 'kitchen') return head + (unlocked('kitchen') ? recipeList(I.meals, mealOpen, 'cook', 'cooking') : lockedCard("Gran's kitchen", 'kitchen'));
   return head + recipeList(I.recipes, recipeOpen, 'craft', 'crafting');
 }
-function recipeList(list, isOpen, act, skill) {
+function recipeList(list, isOpen, act, skill, all) {
   const open = list.filter(isOpen);
-  const next = list.filter(r => !isOpen(r)).slice(0, 2);
+  const next = list.filter(r => !isOpen(r)).slice(0, all ? 99 : 2);
   const card = (r, locked) => {
     const it = I.items[r.id], m = locked ? 0 : maxMake(r), batch = Math.min(m, perkCount('batchmake'));
     const needs = Object.entries(r.need).map(([id, q]) => chip(id, `${have(id)}/${q}`, have(id) >= q ? '' : 'short')).join('');
     const ml = I.meal[r.id];
     const effect = ml && ml.use ? ml.use : r.use ? r.use : ml ? [ml.stamina ? `+${ml.stamina} stamina` : '', ml.buff ? `${I.buffs[ml.buff].n} ${ml.mins}m` : ''].filter(Boolean).join(' · ') : r.upgrade ? 'Farm improvement' : '';
     const lockWhy = !unlocked(r.unlock) ? unlockHint(r.unlock) : `${skillName(skill)} Lv ${r.lvl}`;
-    return `<div class="card recipe${locked ? ' locked' : ''}"><span class="big-ico">${pic(r.id, 40)}</span>
+    return `<div class="card recipe${locked ? ' locked' : ''}">${favStar(r.id)}<span class="big-ico">${pic(r.id, 40)}</span>
       <div class="recipe-name"><b>${(r.out || 1) > 1 ? r.out + '× ' : ''}${esc(it.n)}</b><span class="muted num" style="font-size:13px">${locked ? esc(lockWhy) : `sells ${priceOf(r.id)}c${effect ? ' · ' + esc(effect) : ''}`}</span></div>
       <div class="needs">${needs}</div>
       ${locked ? '' : `<div class="row"><button class="btn small" data-act="${act}" data-id="${r.id}" data-n="1" ${m ? '' : 'disabled'}>${act === 'cook' ? 'Cook' : 'Craft'}</button>
@@ -356,6 +357,28 @@ function recipeList(list, isOpen, act, skill) {
         <span class="muted num" style="font-size:13px">You have ${have(r.id)}</span></div>`}</div>`;
   };
   return `<div class="recipes">${open.map(r => card(r, false)).join('')}${next.map(r => card(r, true)).join('')}</div>`;
+}
+
+/* Favourites (the Keepsake Shelf perk): recipes you starred, ready to make, then anything else you starred, a tap from its card */
+const favList = () => (state.favs || []).filter(id => I.items[id] && (state.seen[id] || I.recipe[id] || I.meal[id]));
+const isFav = id => (state.favs || []).includes(id);
+const favStar = id => (perkRank('favs') ? `<button class="fav-star${isFav(id) ? ' on' : ''}" data-act="fav" data-id="${id}" aria-pressed="${isFav(id)}" aria-label="${isFav(id) ? 'Take it off your favourites' : 'Add it to your favourites'}">${isFav(id) ? '★' : '☆'}</button>` : '');
+function favToggle(id) {
+  if (!perkRank('favs') || !I.items[id]) return false;
+  const f = state.favs || (state.favs = []);
+  const i = f.indexOf(id);
+  if (i >= 0) f.splice(i, 1); else if (f.length < 60) f.push(id); else { toast('Your shelf is full. Take something off first.'); return false; }
+  return true;
+}
+function viewFavs() {
+  const ids = favList();
+  if (!ids.length) return '<div class="card fav-empty"><span class="emo" style="--s:40px">☆</span><p class="sub">Tap ☆ on a recipe or an item to keep it here.</p></div>';
+  const set = new Set(ids);
+  const crafts = I.recipes.filter(r => set.has(r.id)), meals = unlocked('kitchen') ? I.meals.filter(r => set.has(r.id)) : [];
+  const made = new Set(crafts.concat(meals).map(r => r.id)), rest = ids.filter(id => !made.has(id));
+  return (crafts.length ? recipeList(crafts, recipeOpen, 'craft', 'crafting', true) : '')
+    + (meals.length ? recipeList(meals, mealOpen, 'cook', 'cooking', true) : '')
+    + (rest.length ? `<div class="inv fav-inv">${rest.map(id => `<button class="slot" data-act="item" data-id="${id}">${pic(id, 32)}<span class="nm">${esc(itemName(id))}</span><span class="q">${fmtN(have(id))}</span></button>`).join('')}</div>` : '');
 }
 
 /* ---- Town ---- */

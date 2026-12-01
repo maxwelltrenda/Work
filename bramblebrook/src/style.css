@@ -72,6 +72,12 @@ p { margin: 0; }
 .stam-top { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .stam-top b { color: var(--ink); }
 .stam-bank { color: var(--accent); font-weight: 600; }
+.recipe { position: relative; }
+.fav-star { position: absolute; bottom: 8px; right: 10px; appearance: none; border: 0; background: none; padding: 4px; font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer; }
+.fav-star.on { color: var(--sun); text-shadow: 0 0 8px color-mix(in srgb, var(--sun) 50%, transparent); }
+.sheet-head .fav-star { position: static; margin-left: 4px; vertical-align: middle; }
+.fav-empty { text-align: center; display: grid; justify-items: center; gap: 6px; }
+.fav-inv { margin-top: 8px; }
 .cour { appearance: none; border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
 .cour .bar i { background: var(--sun); }
 .cour .stam-top { width: 100%; }

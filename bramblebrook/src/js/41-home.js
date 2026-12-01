@@ -124,6 +124,7 @@ function viewHome() {
       tile('farm', 'pets', emo('🐕'), 'Pets', petsReady() ? `${petsReady()} brought something home` : '', petsReady(), 'farm:pets'),
     ]],
     ['Make', [
+      tile('make', 'favs', emo('⭐'), 'Favourites', favList().length ? `${favList().length} starred` : '', 0, 'make:favs'),
       tile('make', 'workshop', emo('🔨'), 'Workshop', '', 0, 'tab:make'),
       tile('make', 'kitchen', emo('🍲'), 'Kitchen', '', 0, 'make:kitchen'),
       tile('make', 'bench', emo('🪚'), 'Workbench', benchReady() ? `${benchReady()} ready` : '', benchReady(), 'make:bench'),
