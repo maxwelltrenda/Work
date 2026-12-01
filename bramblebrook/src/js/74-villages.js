@@ -78,6 +78,9 @@ async function loadVillage() {
 }
 const villageOpenNow = () => state && state.tab === 'town' && sub('town') === 'village' && !sheetOpen();
 async function refreshVillage(full) {
+  // one load at a time: drawing the village while one is on its way must not start another (that looped forever,
+  // and froze the page, right after raising a building)
+  if (vil.loading) return;
   await loadVillage();
   if (!villageOpenNow()) return;
   const typing = document.activeElement && document.activeElement.id === 'vil-say';
@@ -105,7 +108,7 @@ function boardHTML() {
 function viewVillage() {
   if (inClaude() && !socialOn()) return `<div class="card"><h2>Villages</h2><p class="sub">Team up with other players: pool coins, raise buildings together, and every neighbour gets the perks.</p><p class="sub">${onl.link === '' || onl.link === undefined ? 'Connecting to your account…' : 'Villages are online. Link this game to your account first: Bag › Settings › Online.'}</p></div>`;
   if (!online) return signInCard('🏰', 'Join a village', ['🪙 Pool coins', '🏗️ Build together', '✨ Shared perks', '🐉 Fight bosses']);
-  if (!vil.at && !vil.err) { refreshVillage(true); return '<div class="card"><p class="sub">Walking to the village…</p></div>'; }
+  if (!vil.at && !vil.err) { if (!vil.loading) setTimeout(() => refreshVillage(true), 0); return '<div class="card"><p class="sub">Walking to the village…</p></div>'; }
   if (Date.now() - vil.at > 4000 && !vil.loading) setTimeout(() => refreshVillage(false), 0);   // coming back to the screen: catch up at once
   if (vil.err && !vil.data && !vil.list) return `<div class="card"><p class="sub" style="color:var(--berry)">${esc(vil.err)}</p><div class="row"><button class="btn small ghost" data-act="vil-refresh">Try again</button></div></div>`;
   return vil.data ? villageHome() : villageFinder();
@@ -277,7 +280,7 @@ async function vilRaise(id) {
   renderView(); if (sheetOpen()) vilBldSheet(id);
   clearTimeout(onl.timer);
   await pushCloud();
-  vil.at = 0; await refreshVillage(true); if (sheetOpen()) vilBldSheet(id);
+  await refreshVillage(true); if (sheetOpen()) vilBldSheet(id);
 }
 
 async function villageAct(act, el) {
