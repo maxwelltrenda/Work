@@ -15,14 +15,8 @@ function classLevel(xp) {
   return { lvl: L.cap, into: 0, need: 0 };
 }
 const profBonus = lvl => 2 + Math.floor((lvl - 1) / 4);
-/* Races, as in D&D: each adds to a couple of ability scores (humans a little to all six). */
-const RACES = () => (C.classes && C.classes.races) || [];
-const raceDef = id => RACES().find(r => r.id === id) || RACES()[0] || null;
-const myRace = () => raceDef(state.race || 'human');
-const raceOfLook = face => (RACES().find(r => (r.looks || []).includes(face)) || {}).id || 'human';
-function scoresAt(c, lvl, bonus) {
+function scoresAt(c, lvl) {
   const s = Object.assign({}, c.scores);
-  for (const [k, v] of Object.entries(bonus || {})) if (s[k] != null) s[k] = Math.min(20, s[k] + v);
   for (const at of C.classes.levels.scoreUpAt || []) if (lvl >= at) s[c.primary] = Math.min(20, s[c.primary] + 2);
   return s;
 }
@@ -32,7 +26,7 @@ function maxHpOf(c, lvl, s) { const con = abilityMod(s.con); return Math.max(1, 
 function statBlock(clsId, lvl, extra = {}) {
   const c = clsDef(clsId);
   if (!c) return null;
-  const s = scoresAt(c, lvl, extra.race), prof = profBonus(lvl), w = c.weapon;
+  const s = scoresAt(c, lvl), prof = profBonus(lvl), w = c.weapon;
   return {
     cls: c.id, lvl, scores: s, hp: maxHpOf(c, lvl, s), ac: c.armor + (extra.ac || 0), prof,
     init: abilityMod(s.dex), attack: abilityMod(s[w.stat]) + prof + (extra.hit || 0), damage: w.dice, damageMod: abilityMod(s[w.stat]) + (extra.dmg || 0),
@@ -41,7 +35,7 @@ function statBlock(clsId, lvl, extra = {}) {
 }
 const myClass = () => clsDef(state.combat && state.combat.cls);
 const myClassLevel = () => classLevel((state.combat && state.combat.xp) || 0).lvl;
-function myBlock() { const c = myClass(); return c ? statBlock(c.id, myClassLevel(), { race: (myRace() || {}).bonus, ac: charmFx('ac') + gearFx('ac'), hit: charmFx('hit') + gearFx('hit'), dmg: gearFx('dmg'), power: gearFx('power') }) : null; }
+function myBlock() { const c = myClass(); return c ? statBlock(c.id, myClassLevel(), { ac: charmFx('ac') + gearFx('ac'), hit: charmFx('hit') + gearFx('hit'), dmg: gearFx('dmg'), power: gearFx('power') }) : null; }
 /* Villagers who come along fight with their own class, a level behind you, catching up as you grow closer. */
 function folkBlock(vid) {
   const cid = (C.classes.folk || {})[vid];

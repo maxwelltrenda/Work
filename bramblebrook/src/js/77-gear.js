@@ -92,15 +92,11 @@ function gearNudge() {
 /* Bag > Sheet: the six slots, the set bonus and what it all adds up to */
 function gearCard() {
   const owned = Object.keys(I.items).filter(id => isGear(id) && have(id) > 0);
-  const slotBtn = ([slot, label]) => {
+  const slots = GEARC().slots.map(([slot, label]) => {
     const id = gearOf(slot);
     return id ? `<button class="gear-slot${rarClass(id)}" data-act="item" data-id="${id}">${pic(id, 32)}<span><small>${esc(label)}</small><b>${esc(itemName(id))}</b>${gearLv(id) ? `<i class="gear-lv">+${gearLv(id)}</i>` : ''}</span></button>`
       : `<button class="gear-slot empty" data-act="gear-pick" data-slot="${slot}"><span class="emo" style="--s:28px">＋</span><span><small>${esc(label)}</small><b>${owned.some(x => I.items[x].slot === slot) ? 'Choose' : 'Empty'}</b></span></button>`;
-  };
-  // you in the middle wearing it all, the armour on the left and what you hold on the right
-  const S = Object.fromEntries(GEARC().slots.map(s => [s[0], s]));
-  const side = ids => `<div class="doll-side">${ids.filter(k => S[k]).map(k => slotBtn(S[k])).join('')}</div>`;
-  const slots = `${side(['head', 'body', 'feet'])}<div class="doll-hero">${heroFig(128, 's')}</div>${side(['weapon', 'offhand', 'cloak'])}`;
+  }).join('');
   const sets = gearSets(), worn = gearWorn();
   const tiers = {};
   for (const id of worn) tiers[I.items[id].tier] = (tiers[I.items[id].tier] || 0) + 1;
@@ -109,29 +105,8 @@ function gearCard() {
   return `<div class="card"><div class="row between"><h2>Battle gear</h2><span class="chip plain">${worn.length}/6 worn</span></div>
     ${worn.length || setLine ? `<p class="sub">` : ''}${worn.length ? `On village bosses: ⚔️ Strike +${m}% · ✨ Cast +${g}%${sets.length ? ` (with a +${GEARC().setBonus * sets.length}% set bonus)` : ''}.` : ''}${setLine ? ` Sets: ${setLine}.` : ''}</p>
     ${worn.length ? '' : '<div class="perk-tags start"><span>🐉 Boss drops</span><span>🍎 War shop</span><span>✨ 3 of a set: bonus</span></div>'}
-    <div class="gear-doll">${slots}</div>
+    <div class="gear-grid">${slots}</div>
     ${have('boss_rune') || owned.length ? `<p class="sub">🔷 ${fmtN(have('boss_rune'))} Battle Runes for enchanting (tap a piece). Enchanting goes up to level ${enchantCap()} at your Crafting level.</p>` : ''}</div>`;
-}
-/* You, standing and wearing your gear (Max chose whole outfits over piece-by-piece): the gear tier you wear most picks
-   one of three outfits drawn for your race (1 leather, 2 mail, 3 plate; compose_people.py puts your own head on it),
-   and your weapon and shield are held, drawn at the figure's own pixel size (32px gear art on a 64px figure).
-   view: 'e' side on, facing right (fights), 's' facing you (the gear screen). */
-function heroFit() {
-  const worn = gearWorn();
-  if (!worn.length) return 0;
-  const n = {};
-  for (const id of worn) { const t = I.items[id].tier || 1; n[t] = (n[t] || 0) + 1; }
-  const tier = +Object.keys(n).sort((a, b) => n[b] - n[a] || b - a)[0];
-  return tier <= 3 ? 1 : tier <= 7 ? 2 : 3;
-}
-const wpnHold = id => /book|tome|grimoire/.test(id) ? 'book' : /orb/.test(id) ? 'orb' : 'blade';
-function heroFig(S, view = 'e') {
-  const f = state.face, lvl = heroFit(), P = I.people || {};
-  const key = lvl && P[`fit:${f}:${lvl}:${view}`] ? `fit:${f}:${lvl}:${view}` : `${view === 'e' ? 'side' : 'face'}:${f}`;
-  const body = peopleCell(key, S);
-  if (!body) return playerPic(Math.round(S * 0.6));
-  const w = gearOf('weapon'), o = gearOf('offhand'), g = Math.round(S / 2);
-  return `<span class="hero-fig v-${view} r-${state.race || 'human'}" style="--hs:${S}px" aria-hidden="true">${o ? `<i class="hf hf-off">${pic(o, g)}</i>` : ''}<i class="hf hf-body">${body}</i>${w ? `<i class="hf hf-wpn ${wpnHold(w)}">${pic(w, g)}</i>` : ''}</span>`;
 }
 function gearSheet(slot) {
   const owned = Object.keys(I.items).filter(id => isGear(id) && have(id) > 0 && I.items[id].slot === slot);

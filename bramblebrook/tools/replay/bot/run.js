@@ -93,12 +93,9 @@ const fmtEl = ms => { const m = Math.round(ms / 60000), d = Math.floor(m / 1440)
   // character creation, as a player taps it
   await page.evaluate(bg => {
     __bot.T(20);
-    // the builder: Next through people, look and class; on the background step flip to this bot's background; then Begin
-    const next = () => { document.querySelector('#scene-root [data-cb-next]').click(); __bot.T(5); };
-    next(); next(); next();
-    const want = (__bb.ev('C.core.backgrounds').find(b => b.id === bg) || {}).n;
-    for (let i = 0; i < 12 && want && document.querySelector('#scene-root .cb-info h3').textContent !== want; i++) { document.querySelector('#scene-root [data-cb="1"]').click(); __bot.T(2); }
-    next(); next();
+    document.querySelector(`#scene-root [data-bg="${bg}"]`).click(); __bot.T(15);
+    document.querySelector('#scene-root [data-face]').click(); __bot.T(10);
+    const cls = document.querySelector('#scene-root [data-cls]'); if (cls) { cls.click(); __bot.T(10); }
     __bb.state.opts.tipsOff = true; __bb.state.opts.soundOff = true;
     __bot.drain();
   }, BG);

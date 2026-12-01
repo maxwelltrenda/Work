@@ -84,14 +84,5 @@
     "inspire": { "n": "Inspire", "kind": "advantage", "target": "ally", "desc": "A rousing tune: a friend's next roll uses two dice and keeps the better." },
     "soothing_song": { "n": "Soothing Song", "kind": "heal", "target": "party", "dice": "1d4", "addStat": "cha", "uses": 1, "desc": "Heals the whole party a little. Once per battle." }
   },
-  "races": [
-    { "id": "human", "n": "Human", "icon": "🧑", "blurb": "Found in every corner of the valley. A little better at everything.", "bonus": { "str": 1, "dex": 1, "con": 1, "int": 1, "wis": 1, "cha": 1 },
-      "looks": ["h_farmer", "femAdultHuman4", "femAdultHuman6", "mascAdultHuman1", "mascAdultHuman3", "mascAdultHuman4", "mascAdultHuman5", "mascAdultHuman6", "femElderHuman2", "mascElderHuman3", "femHeroHuman2", "femHeroHuman3", "femHeroHuman4", "mascHeroHuman1", "mascHeroHuman2", "mascHeroHuman3", "mascHeroHuman4"] },
-    { "id": "elf", "n": "Elf", "icon": "🧝", "blurb": "Quick, keen-eyed and long-lived. They remember when the old forest was young.", "bonus": { "dex": 2, "int": 1 }, "looks": ["elf_1", "elf_2", "elf_3", "elf_4"] },
-    { "id": "dwarf", "n": "Dwarf", "icon": "⛏️", "blurb": "Stout and stubborn as the mountain, and very hard to knock down.", "bonus": { "con": 2, "wis": 1 }, "looks": ["dwarf_1", "dwarf_2", "dwarf_3", "dwarf_4"] },
-    { "id": "halfling", "n": "Halfling", "icon": "🍀", "blurb": "Small, cheerful and lucky. Easy to overlook, which is the point.", "bonus": { "dex": 2, "cha": 1 }, "looks": ["halfling_1", "halfling_2", "halfling_3", "halfling_4"] },
-    { "id": "orc", "n": "Orc", "icon": "🪓", "blurb": "Strong, fierce and fiercely loyal to the people they choose.", "bonus": { "str": 2, "con": 1 }, "looks": ["orc_1", "orc_2", "orc_3", "orc_4"] },
-    { "id": "tiefling", "n": "Tiefling", "icon": "😈", "blurb": "Touched by an old bargain under the red moon. Clever and hard to look away from.", "bonus": { "cha": 2, "int": 1 }, "looks": ["tiefling_1", "tiefling_2", "tiefling_3", "tiefling_4"] }
-  ],
   "folk": { "mira": "fighter", "ingrid": "fighter", "tess": "fighter", "pip": "rogue", "saffi": "rogue", "wren": "wizard", "clem": "cleric", "tobin": "ranger", "rook": "ranger", "hazel": "bard", "oakley": "bard" }
 }
