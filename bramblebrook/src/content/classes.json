@@ -84,7 +84,7 @@
     "inspire": { "n": "Inspire", "kind": "advantage", "target": "ally", "desc": "A rousing tune: a friend's next roll uses two dice and keeps the better." },
     "soothing_song": { "n": "Soothing Song", "kind": "heal", "target": "party", "dice": "1d4", "addStat": "cha", "uses": 1, "desc": "Heals the whole party a little. Once per battle." }
   },
-  "peopleLive": false,
+  "peopleLive": true,
   "peopleLiveNote": "Switches on the new people (PixelLab art), the races and the character builder together, once all their art is drawn. Off: the old villagers and the old pickers, and no race bonuses.",
   "races": [
     { "id": "human", "n": "Human", "icon": "🧑", "blurb": "Found in every corner of the valley. A little better at everything.", "bonus": { "str": 1, "dex": 1, "con": 1, "int": 1, "wis": 1, "cha": 1 },
