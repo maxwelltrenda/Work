@@ -16,7 +16,7 @@ function engineDrain(notes) {
   q.length = 0;
 }
 // what the page does every 30 seconds, and after every action (commit), minus the drawing
-function engineTick() { checkMail(); ensureChores(); checkLogin(); armyRecalc(); eventTick(); }
+function engineTick() { checkMail(); ensureChores(); checkLogin(); armyEat(); armyRecalc(); eventTick(); }
 function engineSettle() { storyCheck(); checkMail(); checkAchievements(); checkReveals(ENGINE || mv.replaying > 0); eventSettle(); }
 
 // opt: { from: time of the last move already applied, notAfter: latest allowed move time, at: the moment to settle at,

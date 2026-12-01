@@ -77,15 +77,16 @@ function viewFields() {
       <small>${cur ? esc(u.desc.replace('{pct}', cur.pct)) : 'None yet'}${next ? ` · next: ${esc(itemName(next.item))}` : ''}</small></div>
       ${next ? `<button class="btn small" data-act="install" data-id="${k}" ${have(next.item) ? '' : 'disabled'}>Install</button>` : '<span class="chip plain">Best</span>'}</div>`;
   }).join('');
+  // the one-tap buttons first (Max: at the top, not under the plots)
   return `
-    <div><div class="label">Seed packets</div><div class="packets">${packets}</div></div>
-    <div class="plots">${state.plots.map(plotHTML).join('')}</div>
     <div class="farm-actions">
       ${perkRank('harvestall') ? `<button class="btn" data-act="harvest-all" ${ready ? '' : 'disabled'}>${hN === Infinity ? 'Harvest all' : `Harvest ${hN}`}${ready ? ` (${Math.min(ready, hN)})` : ''}</button>` : ''}
       ${perkRank('sowall') ? `<button class="btn ghost" data-act="sow-all" ${empty ? '' : 'disabled'}>Sow ${Math.min(empty, sN) || ''} ${esc(itemName(seed.id))}${empty ? ` · ${Math.min(empty, sN) * seedCost(seed)}c` : ''}</button>` : ''}
     </div>
     ${have('tonic') ? `<button class="btn sun" data-act="tonic">${pic('tonic', 24)} Use Grow Tonic (${have('tonic')}) · halves growing time</button>` : ''}
     ${fieldDrinkBar()}
+    <div><div class="label">Seed packets</div><div class="packets">${packets}</div></div>
+    <div class="plots">${state.plots.map(plotHTML).join('')}</div>
     ${featureOn('upgrades') ? `<div class="card"><h2>Farm improvements</h2><div class="upgrades">${ups}</div>
       <div class="row between"><span class="chip plain">🟫 ${state.plots.length}/${C.core.plots.max} plots</span>${state.plots.length < C.core.plots.max ? '<button class="btn small ghost" data-act="go" data-tab="market" data-sub="shops">Buy plots ›</button>' : ''}</div></div>` : ''}`;
 }

@@ -34,7 +34,7 @@ function armyCalc(a = state.army) {
     if (!b) continue;
     const t = Math.max(1, Math.min(6, sp.t | 0));
     if (b.kind === 'war') {
-      const p = T.power[t - 1], cap = cr.perTier * t, f = Math.min(1, (sp.c | 0) / cap);
+      const p = T.power[t - 1], cap = cr.perTier * t, f = a && a.hungry ? 0 : Math.min(1, (sp.c | 0) / cap);
       men += Math.min(cap, sp.c | 0); room += cap;
       for (const [k, v] of Object.entries(b.split)) { raw[k] += p * v; crew[k] += p * v * cr.share * f; }
     } else if (b.kind === 'forge') forge = Math.max(forge, b.pct * t);
@@ -164,6 +164,31 @@ function armyDoesText(b, t) {
 /* ---- crews and rations ---- */
 const crewCost = (t, n) => ({ coins: AC().crew.coins[t - 1] * n, rations: AC().crew.rations[t - 1] * n });
 const isFood = id => { const it = I.items[id]; return !!it && AC().crew.foodTypes.includes(it.t) && !AC().crew.notFood.includes(id); };
+// what the crews eat in a day: each soldier a share of the rations it cost to train (army.json crew.upkeep)
+function armyUpkeep(a = state.army) {
+  let n = 0;
+  for (const sp of (a && a.lands) || []) if (sp && crewCap(sp)) n += Math.min(crewCap(sp), sp.c | 0) * AC().crew.rations[Math.max(1, Math.min(6, sp.t | 0)) - 1];
+  return n * (AC().crew.upkeep || 0);
+}
+/* The crews eat (engineTick, so the phone and the server eat at the same moments). The clock moves only when whole
+   rations are eaten, so a quiet farm doesn't change between ticks. When the mess runs dry they go hungry and stop
+   fighting; sending food or training starts the clock again. */
+function armyEat() {
+  const a = state.army; if (!a) return;
+  const t = now();
+  if (a.ateAt == null) { a.ateAt = t; return; }
+  if (a.hungry) return;
+  const per = armyUpkeep(a);
+  if (!per) return;
+  const whole = Math.floor(per * (t - a.ateAt) / 86400000);
+  if (whole < 1) return;
+  if ((a.rations || 0) >= whole) { a.rations -= whole; a.ateAt += whole * 86400000 / per; return; }
+  a.rations = 0; a.hungry = true; a.ateAt = t;
+  toast('Your crews have eaten the mess bare. They won\'t fight until you send food.', 'lvl', 6000);
+}
+// fed again: the clock starts from now
+function armyEatRestart() { const a = state.army; if (!a) return; if (a.hungry && a.rations > 0) { a.hungry = false; a.ateAt = now(); armyRecalc(); } }
+const rationsLast = (a = state.army) => { const per = armyUpkeep(a); return per ? ((a && a.rations) || 0) / per * 86400000 : Infinity; };   // ms the mess lasts
 const rationsOf = id => Math.round(Math.max(1, Math.round((I.items[id].s || 1) / AC().crew.ration)) * (1 + eventFx('rations') / 100));
 function armyFeed(id, n) {
   if (!isFood(id)) return false;
@@ -173,6 +198,7 @@ function armyFeed(id, n) {
   takeItem(id, q);
   armyRec().rations += q * rationsOf(id);
   state.army.fed = (state.army.fed || 0) + q * rationsOf(id);
+  armyEatRestart();
   toast(`Sent ${q}× ${itemName(id)} to the mess: +${fmtN(q * rationsOf(id))} rations`);
   return true;
 }
@@ -187,6 +213,7 @@ function armyFeedCrops() {
   if (!got) { toast('No crops to send (locked ones stay put).'); return false; }
   armyRec().rations += got;
   state.army.fed = (state.army.fed || 0) + got;
+  armyEatRestart();
   toast(`Sent ${plural(kinds, 'kind')} of crops to the mess: +${fmtN(got)} rations`);
   return true;
 }
@@ -213,6 +240,8 @@ function armyTrain(only) {
     toast(free ? `Not enough coins or rations. Send food to the mess for rations.` : 'Every crew is full. Upgrade a building to make room.');
     return false;
   }
+  armyEat();
+  if (!armyUpkeep(a)) a.ateAt = now();   // the first mouths to feed: eating starts now, not when the army was raised
   for (const p of P.plan) a.lands[p.i].c = (a.lands[p.i].c | 0) + p.n;
   a.trained = (a.trained || 0) + P.n;
   state.coins -= P.coins; a.rations -= P.rations;
@@ -264,7 +293,9 @@ function viewArmy() {
     ${socialOn() ? `<div class="row">${rankingsButton('army')}</div>` : ''}</div>`;
   const P = trainPlan();
   const a = state.army;
-  const mess = `<div class="card army-mess"><div class="row between"><h2>The mess</h2><span class="chip plain">🍞 ${fmtN(a.rations || 0)} rations</span></div>
+  const eats = armyUpkeep(), lasts = rationsLast();
+  const mess = `<div class="card army-mess${a.hungry ? ' hungry' : ''}"><div class="row between"><h2>The mess</h2><span class="chip plain">🍞 ${fmtN(a.rations || 0)} rations</span></div>
+    ${a.hungry ? '<div class="mess-hungry">🍽️ Hungry! Your crews won\'t fight until you send food.</div>' : eats ? `<div class="perk-tags start"><span>🍖 ${fmtN(Math.ceil(eats))} a day</span><span class="${lasts < 12 * 3600e3 ? 'low' : ''}">⏳ ${lasts === Infinity ? 'plenty' : fmtT(lasts / 1000)} left</span></div>` : ''}
     ${c.room ? `<div class="row between"><span class="sub">🪖 Crews</span><span class="num">${fmtN(c.men)} / ${fmtN(c.room)}</span></div>${progressBar(c.men, c.room)}` : '<div class="perk-tags start"><span>🏰 Build to hold crews</span><span>🪖 Full crew: +${Math.round(AC().crew.share * 100)}%</span></div>'}
     <div class="row"><button class="btn small ghost" data-act="army-mess">Send food</button>
     ${c.room > c.men ? `<button class="btn small${P.n ? ' sun' : ''}" data-act="army-train" ${P.n ? '' : 'disabled'}>${P.n ? `Train ${fmtN(P.n)} (${fmtN(P.coins)} coins, ${fmtN(P.rations)} rations)` : 'Train crews: need coins and rations'}</button>` : ''}</div></div>`;
@@ -326,9 +357,10 @@ function armyMessSheet() {
 function armyTileLine() {
   if (!state.army) return 'Claim your first land past the hedges';
   const c = armyCalc(), g = c.perHour ? armyGrainNow() : 0;
+  if (state.army.hungry) return '🍽️ Crews hungry: send food';
   return `Power ${fmtShort(might(c.power))}${g ? ` · 🌾 ${fmtN(g)} waiting` : ''}`;
 }
-const armyTileDot = () => { if (!state.army) return false; const c = armyCalc(); return !!(c.perHour && armyGrainNow() >= c.grainCap); };
+const armyTileDot = () => { if (!state.army) return false; if (state.army.hungry) return true; const c = armyCalc(); return !!(c.perHour && armyGrainNow() >= c.grainCap); };
 
 /* ---------- farm raids: attack, steal and scout other farms outside wars (supabase/farm_raids.sql) ----------
    Only farms with an army raid or get raided. The server keeps every rule (odds, the strongbox, protections, the

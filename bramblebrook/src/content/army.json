@@ -48,6 +48,8 @@
     "foodTypes": ["crop", "fruit", "meal", "fish", "animal"],
     "notFood": ["boot", "compass", "wool"],
     "ration": 5,
+    "upkeep": 0.25,
+    "upkeepNote": "Max: crews eat, so it pays to come back. Each soldier eats this share of the rations it cost to train, every day. When the mess runs out the crews go hungry: they stop fighting (their share of the army's power is gone) until food is sent. Nobody deserts.",
     "note": "A building holds perTier x tier crew. A full crew adds share x the building's stats. Crew cost depends on the building's tier. Food sent to the mess turns into rations: one per 'ration' coins of the food's worth, at least one."
   },
   "buildings": [
