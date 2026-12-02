@@ -2176,8 +2176,8 @@
    "id": "tonic",
    "out": 1,
    "need": {
-    "sap": 2,
-    "clover": 2
+    "sap": 4,
+    "clover": 4
    },
    "lvl": 4,
    "xp": 10
@@ -2771,7 +2771,7 @@
    "id": "tonic1",
    "item": "tonic",
    "qty": 1,
-   "price": 80,
+   "price": 300,
    "unlock": "forge"
   }
  ],
@@ -2790,7 +2790,7 @@
    {
     "item": "tonic",
     "qty": 3,
-    "price": 150
+    "price": 750
    },
    {
     "item": "goldacorn",

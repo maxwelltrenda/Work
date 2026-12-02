@@ -48,10 +48,13 @@ function plotState(p) {
   const g = Math.min(1, 1 - left / total);
   return { g, left, ready: left <= 0, stage: left <= 0 ? 4 : g < 0.2 ? 1 : g < 0.55 ? 2 : g < 0.85 ? 3 : 4 };
 }
+/* A Grow Tonic halves what's left to grow on every plot, once per crop (Max spammed them and blasted through
+   Farming 8 to 10: four in a row made a four-hour crop take fifteen minutes). A crop that has had one is marked
+   (p.tonic) until it's harvested; sowing again starts fresh. */
 function useTonic() {
-  const t = now(); let n = 0;
-  state.plots.forEach(p => { if (p.crop && p.ready > t) { p.ready = t + (p.ready - t) / 2; n++; } });
-  if (!n) { toast('Nothing is growing right now. Sow something first.'); return false; }
+  const t = now(); let n = 0, had = 0;
+  state.plots.forEach(p => { if (p.crop && p.ready > t) { if (p.tonic) { had++; return; } p.ready = t + (p.ready - t) / 2; p.tonic = 1; n++; } });
+  if (!n) { toast(had ? 'Every crop growing has had its tonic. Sow again for the next one.' : 'Nothing is growing right now. Sow something first.'); return false; }
   takeItem('tonic', 1);
   toast(`Grow Tonic sped up ${plural(n, 'plot')}`);
   return true;
