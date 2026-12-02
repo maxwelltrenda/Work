@@ -211,7 +211,7 @@ function itemSheet(id) {
       ${netRec && n ? `<button class="btn small sun" data-act="use-net" data-id="${id}">Cast where you fish</button>` : ''}
       ${it.t === 'gear' && n ? (gearOf(it.slot) === id ? `<button class="btn small ghost" data-act="gear-off" data-slot="${it.slot}">Take it off</button>` : `<button class="btn small sun" data-act="gear-on" data-id="${id}">Wear it</button>`) : ''}
       ${it.t === 'gear' && n && gearLv(id) < enchantCap() ? `<button class="btn small" data-act="gear-enchant" data-id="${id}" ${have('boss_rune') >= enchantCost(id) ? '' : 'disabled'}>Enchant · ${enchantCost(id)} 🔷</button>` : ''}
-      ${id === 'tonic' && n ? '<button class="btn small sun" data-act="tonic">Use on the farm</button>' : ''}
+      ${id === 'tonic' && n ? `<button class="btn small sun" data-act="tonic" ${tonicTargets() ? '' : 'disabled'}>${tonicTargets() ? 'Use on the farm' : 'Nothing to speed up'}</button>` : ''}
       ${it.t === 'charm' && n ? (state.charms.includes(id) ? `<button class="btn small ghost" data-act="charm-off" data-id="${id}">Take it off</button>` : `<button class="btn small sun" data-act="charm-on" data-id="${id}">Wear it</button>`) : ''}
       ${key || !n ? '' : `<button class="btn small" data-act="sell" data-id="${id}" data-n="1">Sell 1 · ${priceOf(id)}c</button>
       <button class="btn small" data-act="sell" data-id="${id}" data-n="all" ${n > 1 && !state.locked[id] ? '' : 'disabled'}>Sell all ${n} · ${fmtN(priceOf(id) * n)}c</button>

@@ -55,7 +55,7 @@ function plotHTML(p, i) {
   if (!p.crop) return `<button class="plot empty" data-act="plot" data-i="${i}" aria-label="Empty plot ${i + 1}. Sow ${esc(itemName(state.seed))}"><span class="plot-empty">Sow</span></button>`;
   const q = plotState(p);
   return `<button class="plot${q.ready ? ' ready' : ''}" data-act="plot" data-i="${i}" data-plot="${i}" style="--g:${q.g.toFixed(3)}" data-stage="${q.stage}" aria-label="${esc(itemName(p.crop))}: ${q.ready ? 'ready' : fmtT(q.left / 1000) + ' left'}">
-    ${stagePic(p.crop, q.stage, 40)}<span class="plot-label">${q.ready ? 'Ready' : fmtT(q.left / 1000)}</span><span class="plot-bar"><i></i></span></button>`;
+    ${stagePic(p.crop, q.stage, 40)}${p.tonic && !q.ready ? '<span class="plot-tonic" aria-hidden="true">🧪</span>' : ''}<span class="plot-label">${q.ready ? 'Ready' : fmtT(q.left / 1000)}</span><span class="plot-bar"><i></i></span></button>`;
 }
 function viewFields() {
   const fl = lvl('farming');
@@ -83,7 +83,8 @@ function viewFields() {
       ${perkRank('harvestall') ? `<button class="btn" data-act="harvest-all" ${ready ? '' : 'disabled'}>${hN === Infinity ? 'Harvest all' : `Harvest ${hN}`}${ready ? ` (${Math.min(ready, hN)})` : ''}</button>` : ''}
       ${perkRank('sowall') ? `<button class="btn ghost" data-act="sow-all" ${empty ? '' : 'disabled'}>Sow ${Math.min(empty, sN) || ''} ${esc(itemName(seed.id))}${empty ? ` · ${Math.min(empty, sN) * seedCost(seed)}c` : ''}</button>` : ''}
     </div>
-    ${have('tonic') ? `<button class="btn sun" data-act="tonic">${pic('tonic', 24)} Use Grow Tonic (${have('tonic')}) · halves growing time, once a crop</button>` : ''}
+    ${have('tonic') ? (() => { const tn = tonicTargets(), growing = state.plots.some(p => p.crop && p.ready > now());
+      return `<button class="btn sun" data-act="tonic" ${tn ? '' : 'disabled'}>${pic('tonic', 24)} ${tn ? `Use Grow Tonic (${have('tonic')}) · halves ${plural(tn, 'crop')}` : growing ? `Grow Tonic (${have('tonic')}) · already working: sow again for another` : `Grow Tonic (${have('tonic')}) · sow first`}</button>`; })() : ''}
     ${fieldDrinkBar()}
     <div><div class="label">Seed packets</div><div class="packets">${packets}</div></div>
     <div class="plots">${state.plots.map(plotHTML).join('')}</div>

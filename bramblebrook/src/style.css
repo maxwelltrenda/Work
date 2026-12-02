@@ -1452,3 +1452,6 @@ span.vw { pointer-events: none; }
 .fish-perks .fp-row .what { flex: 1; min-width: 0; }
 .fish-perks .fp-row small { display: block; color: var(--muted); }
 .fp-dots { color: var(--sun); font-size: 11px; letter-spacing: 1px; }
+
+/* a crop that has had its Grow Tonic */
+.plot-tonic { position: absolute; top: 3px; right: 4px; font-size: 13px; line-height: 1; filter: drop-shadow(0 1px 2px rgba(0,0,0,.7)); pointer-events: none; }
