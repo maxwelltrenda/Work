@@ -42,7 +42,8 @@ function updateBadges() {
     + state.mail.filter(m => !m.read).length + (featureOn('daily') && loginReady() ? 1 : 0) + (featureOn('festival') ? festivalOpenCount() : 0));
   set('wilds', netsReady() + (featureOn('town:inn') ? innNew() : 0));
   set('battle', (featureOn('town:war') && warReady() ? 1 : 0) + (featureOn('hunts') ? huntsReady() : 0) + (featureOn('town:army') && armyTileDot() ? 1 : 0)
-    + (featureOn('road') && roadGoal() && roadDone(roadGoal()) ? 1 : 0) + (featureOn('events') ? eventReady() : 0));
+    + (featureOn('road') && roadGoal() && roadDone(roadGoal()) ? 1 : 0) + (featureOn('events') ? eventReady() : 0)
+    + (featureOn('town:boss') && socialOn() && bossReady() ? 1 : 0));
   set('profile', (overflowCount() ? 1 : 0) + (featureOn('bag:perks') ? perkPointsFree() : 0) + gearEmptyFillable());
   setTimeout(gearNudge, 0);
   set('village', I.vils.filter(v => vilAvailable(v) && (canDeliver(v.id) || heartSceneReady(v.id))).length);

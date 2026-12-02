@@ -24,6 +24,14 @@ function courageNow() {
   if (!R) return 0;
   return Math.min(R.courage_max, R.courage + (Date.now() - raidUI.at) / 1000 / R.courage_secs);
 }
+// something to do at the village boss: a share to collect, or a boss up and at least one courage to hit it with.
+// The boss tile's dot and the Battle tab's badge both ask this (Max: no notification even with courage).
+function bossReady() {
+  const R = typeof vil !== 'undefined' ? vil.raid : null, raid = R && R.raid;
+  if (!R || !R.in_village) return false;
+  if (R.reward) return true;
+  return !!(raid && raid.status === 'active' && raidDef(raid.boss) && courageNow() >= 1);
+}
 const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function hms(ms) {
   const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);

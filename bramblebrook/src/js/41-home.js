@@ -90,7 +90,7 @@ function viewHome() {
   const bossLine = !socialOn() ? '🔒 Sign in' : !R || !R.in_village ? '🔒 Join a village'
     : R.reward ? 'Your share is waiting'
     : fighting ? `${esc(raidDef(raid.boss).n)} · ${pctText(raidNumbers(raid, raidDef(raid.boss)).total)} beaten${c >= 1 ? ` · ${Math.floor(c)} courage` : ` · courage back in ${mmss((1 - (c % 1)) * R.courage_secs * 1000)}`}` : 'No boss now';
-  const bossDot = !!(R && (R.reward || (fighting && c >= 1)));
+  const bossDot = bossReady();
   const W = wv.data, Wr = W && W.war;
   const warLine = !socialOn() ? '🔒 Sign in' : !W ? '' : !W.in_village ? '🔒 Join a village'
     : Wr ? `vs ${esc(Wr.enemy.name)} · ${Wr.score.my_head > Wr.score.their_head ? 'you lead' : Wr.score.my_head < Wr.score.their_head ? 'they lead' : 'all square'} · ${Math.floor(warEnergy('raids'))} raids`
