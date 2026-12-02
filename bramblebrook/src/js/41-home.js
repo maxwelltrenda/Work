@@ -88,7 +88,7 @@ function viewHome() {
   // the dot means there is something to do: a share to claim, or a boss up and courage to hit it with
   const fighting = !!(raid && raid.status === 'active' && raidDef(raid.boss)), c = fighting ? courageNow() : 0;
   const bossLine = !socialOn() ? '🔒 Sign in' : !R || !R.in_village ? '🔒 Join a village'
-    : R.reward ? 'Your share is waiting'
+    : R.reward ? '📬 Your share is on its way to your mailbox'
     : fighting ? `${esc(raidDef(raid.boss).n)} · ${pctText(raidNumbers(raid, raidDef(raid.boss)).total)} beaten${c >= 1 ? ` · ${Math.floor(c)} courage` : ` · courage back in ${mmss((1 - (c % 1)) * R.courage_secs * 1000)}`}` : 'No boss now';
   const bossDot = bossReady();
   const W = wv.data, Wr = W && W.war;

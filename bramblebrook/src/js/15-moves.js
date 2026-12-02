@@ -7,6 +7,15 @@
 
 // handle() actions that change the farm. Everything else in handle() only opens screens or talks to the
 // online services, and is neither recorded nor replayed.
+/* A village boss share, filed as a letter (Max: no Collect button; it goes to the mailbox by itself). What's in it
+   is the server's own record of the share (g), so the letter reads the same on every device. The newest 20 are kept. */
+function raidLetter(a, g) {
+  const items = g.items && typeof g.items === 'object' ? g.items : null;
+  state.mail.unshift({ id: 'raid:' + String(a.g || '').slice(0, 24), at: now(), read: false, claimed: true,
+    raid: { boss: String(a.boss).slice(0, 60), won: a.won !== false, c: Math.max(0, Math.floor(+g.c || 0)), xp: Math.max(0, Math.floor(+g.xp || 0)), items } });
+  let n = 0;
+  state.mail = state.mail.filter(m => !m.raid || ++n <= 20);
+}
 const FARM_ACTS = new Set(['replay-tours', 'seed', 'plot', 'harvest-all', 'sow-all', 'tonic', 'install', 'plant-tree', 'tree', 'harvest-trees',
   'collect', 'collect-all', 'buy-animal', 'pet', 'pet-pen', 'pet-one', 'area', 'explore', 'dig', 'perk-learn', 'descend', 'lift',
   'adventure', 'quest', 'quest-go', 'charm-on', 'charm-off', 'spot', 'bait', 'craft', 'cook', 'eat', 'sell', 'sell-type', 'lock',
@@ -140,6 +149,7 @@ const MOVES = {
     if (a.why === 'war' && g.c > 0) state.stats.warwins = (state.stats.warwins || 0) + 1;   // a won raid (the Long Road counts them)
     if (a.why === 'farmraid' && g.c > 0) state.stats.farmraids = (state.stats.farmraids || 0) + 1;   // a won raid on another farm (a feat)
     if (a.why === 'worldboss') state.stats.heraldstrikes = (state.stats.heraldstrikes || 0) + 1;   // a strike on the Herald (a feat)
+    if (a.why === 'raid' && a.boss) raidLetter(a, g);   // a village boss share goes to the mailbox (79-raids.js)
   },
 };
 // a reward the server issued: coins, battle experience, and items (Battle Runes, a piece of gear)

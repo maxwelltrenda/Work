@@ -16,7 +16,14 @@ function takeRaid(r) {
   vil.raid = status;
   raidUI.at = Date.now();
   raidUI.skew = status.now ? Date.parse(status.now) - Date.now() : 0;
+  if (status.reward && !ENGINE) autoClaim();
   return hit;
+}
+// a share waiting: collect it by itself, a moment later (and not again for a minute if it didn't go through)
+function autoClaim() {
+  if (raidUI.autoAt && Date.now() - raidUI.autoAt < 60000) return;
+  raidUI.autoAt = Date.now();
+  setTimeout(() => raidClaim(true), 400);
 }
 const serverNow = () => Date.now() + (raidUI.skew || 0);
 function courageNow() {
@@ -67,10 +74,7 @@ function myHits() {
 function bossCardHTML() {
   const R = vil.raid;
   if (!R || !R.in_village) return '';
-  const rw = R.reward;
-  const reward = rw ? `<div class="card boss-reward"><b>${rw.status === 'won' ? `🏆 ${esc(rw.boss_name)} is beaten!` : `${esc(rw.boss_name)} got away this time.`}</b>
-      <p class="sub">Your share for ${plural(rw.actions, 'attack')}: ${fmtN(rw.coins)} coins${myClass() ? ` and ${fmtN(rw.xp)} battle experience` : ''}, Battle Runes${rw.status === 'won' && rw.actions >= 3 ? ', and a chance at battle gear' : ''}.</p>
-      <div class="row"><button class="btn small sun" data-act="raid-claim">Collect</button></div></div>` : '';
+  const reward = '';   // a share goes to the mailbox by itself (autoClaim)
   const r = R.raid, d = r && raidDef(r.boss);
   if (r && d && r.status === 'active') {
     const n = raidNumbers(r, d);
@@ -168,8 +172,8 @@ function drawRaid() {
       ${raidUI.offer && c < 1 ? raidOfferHTML(c, R) : ''}
       <p class="sub raid-hint">${cls ? `You're a ${esc(cls.n)}: you hit ${MIGHT_CLASSES.includes(cls.id) ? 'Might' : 'Magic'} hardest.` : 'Pick a class on your character sheet to hit one bar harder.'} Courage refills fully every hour.
         ${gearWorn().length ? `Your gear adds ⚔️ +${gearRaid('might')}% · ✨ +${gearRaid('magic')}%. ` : ''}${state.army && armyCalc().pow.atk ? `Your army adds ×${armyBossMult(armyCalc().pow.atk).toFixed(2)}. ` : ''}Each attack pays ${fmtShort(d.coin_per_action * rewardScale())} coins, and +${fmtShort(d.victory_bonus * rewardScale())} each if the village wins.${R.mine && R.mine.actions ? ` You've attacked ${plural(R.mine.actions, 'time')}.` : ''}</p>`
-    : r.status === 'won' ? `<p class="raid-text">The village did it. ${esc(d.n)} is beaten, and everyone who fought gets a share.</p>${R.reward ? '<button class="btn sun big" data-raid="claim">Collect your share</button>' : ''}`
-    : `<p class="raid-text">Time ran out and ${esc(d.n)} slipped away. Everyone who fought still gets half a share.</p>${R.reward ? '<button class="btn sun big" data-raid="claim">Collect your share</button>' : ''}`;
+    : r.status === 'won' ? `<p class="raid-text">The village did it. ${esc(d.n)} is beaten, and everyone who fought gets a share. 📬 Yours goes to your mailbox.</p>`
+    : `<p class="raid-text">Time ran out and ${esc(d.n)} slipped away. Everyone who fought still gets half a share. 📬 Yours goes to your mailbox.</p>`;
   const html = `<div class="raid-top"><button class="raid-back" data-raid="close" aria-label="Back to the village">‹</button>
       <div class="raid-title"><small>Tier ${tierOf(d)} · ${esc(tierInfo(tierOf(d)).n)}</small><b>${esc(d.n)}</b></div><div class="raid-ends">${ends}</div></div>
     <div class="raid-phases">${d.phases.map((p, i) => `<i class="${r.status === 'won' || i < r.phase ? 'done' : i === r.phase ? 'now' : ''}"></i>`).join('')}</div>
@@ -202,12 +206,12 @@ function closeRaid() {
   flushToasts();
   if (villageOpenNow()) renderView();
 }
-async function raidCall(fn, args) {
+async function raidCall(fn, args, quiet) {
   if (raidUI.busy) return null;
   raidUI.busy = true;
   if (raidUI.open) drawRaid();
   try { return await rpc(fn, args); }
-  catch (e) { toast(String(e.message || e)); return null; }
+  catch (e) { if (!quiet) toast(String(e.message || e)); return null; }
   finally { raidUI.busy = false; }
 }
 async function raidHit(kind) {
@@ -217,7 +221,7 @@ async function raidHit(kind) {
     if (hit) {
       raidUI.float = { dmg: hit.dmg, strong: hit.matched, bonus: +hit.bonus || 0, at: Date.now() };
       play(hit.matched ? 'crit' : 'thud');
-      if (hit.won) { play('feat', 0.3); toast('The boss is beaten! Collect your share.', 'lvl', 5000); }
+      if (hit.won) { play('feat', 0.3); toast('The boss is beaten! Your share is on its way to your mailbox.', 'lvl', 5000); }
       else if (hit.phase_done) { play('level', 0.2); toast('Phase cleared! On to the next one.', 'lvl', 3500); }
     }
   }
@@ -232,13 +236,15 @@ async function raidStart(id) {
   renderView();
   openRaid();
 }
-async function raidClaim() {
-  const rw = await raidCall('claim_raid_reward');
+async function raidClaim(auto) {
+  if (!vil.raid || !vil.raid.reward || !socialOn()) return;
+  const rw = await raidCall('claim_raid_reward', undefined, auto);
   if (!rw) return;
-  doMove('grant', { g: String(rw.grant || ''), c: rw.coins || 0, xp: rw.xp || 0, items: rw.items || null, why: 'raid' });   // the server pays it from its own record
+  // the server pays it from its own record; the move files it in the mailbox
+  doMove('grant', { g: String(rw.grant || ''), c: rw.coins || 0, xp: rw.xp || 0, items: rw.items || null, why: 'raid', boss: String(rw.boss_name || 'The boss'), won: rw.status === 'won' });
   play('coins');
-  const runes = (rw.items || {}).boss_rune || 0, gear = Object.keys(rw.items || {}).find(isGear);
-  toast(`+${fmtN(rw.coins)} coins from ${rw.boss_name}${myClass() && rw.xp ? ` · +${fmtN(rw.xp)} battle experience` : ''}${runes ? ` · +${runes} 🔷` : ''}${rw.apples ? ` · +${rw.apples} 🍎 Blood Apple` : ''}`, 'lvl', 4500);
+  const gear = Object.keys(rw.items || {}).find(isGear);
+  toast(`📬 Your share of ${rw.boss_name} is in your mailbox: +${fmtN(rw.coins)} coins${rw.apples ? ` · +${rw.apples} 🍎` : ''}`, 'lvl', 4500);
   if (rw.apples) loadWar();
   if (gear) setTimeout(() => { play('feat'); toast(`Battle gear! ${itemName(gear)} (tier ${I.items[gear].tier}). Wear it from your Bag.`, 'lvl', 6000); }, 600);
   commit();

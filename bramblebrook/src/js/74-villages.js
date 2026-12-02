@@ -110,12 +110,19 @@ function vilFill(d, levels, prog, n, priority) {   // giving n coins: the level 
   }
   return { lv, pr, left, up };
 }
+// a battle gear drop on the board ('found', gear:<item>|<boss>, supabase/boss_share_mail.sql): "got the X from the boss"
+function gearNote(e) {
+  const m = e && e.kind === 'found' && /^gear:([a-z0-9_]+)\|(.*)$/i.exec(e.body || '');
+  if (!m) return '';
+  return `got the <b>${esc(I.items[m[1]] ? itemName(m[1]) : 'battle gear')}</b> from ${esc(m[2])}`;
+}
 function boardHTML() {
   if (!vil.board.length) return '<p class="sub">Nothing on the board yet. Say hello.</p>';
   return vil.board.filter(e => !(e.kind === 'chat' && isBlocked(e.user_id))).map(e => {
     const who = e.user_id ? `<button class="linkish who" data-act="online-profile" data-id="${esc(e.user_id)}">${esc(whoName(e.user_id))}</button>` : `<b>${esc(whoName(e.user_id))}</b>`;
     const what = e.kind === 'chat' ? `${who}: ${esc(e.body)}` : e.kind === 'donate' ? `${who} gave ${fmtN(e.amount)} coins to ${!e.body || e.body === 'gave coins' ? 'the village' : /^the /.test(e.body) ? esc(e.body) : `the ${esc(e.body)}`}`
-      : e.kind === 'build' ? `${who} raised the ${esc(e.body)}${e.amount ? ` (${fmtN(e.amount)} coins)` : ''}` : `${who} ${esc(e.body)}`;
+      : e.kind === 'build' ? `${who} raised the ${esc(e.body)}${e.amount ? ` (${fmtN(e.amount)} coins)` : ''}`
+      : gearNote(e) ? `🎁 ${who} ${gearNote(e)}` : `${who} ${esc(e.body)}`;
     return `<div class="vil-post${e.kind === 'chat' ? '' : ' note'}"><span>${what}</span><small>${agoText(new Date(e.created_at).getTime())}</small>${e.kind === 'chat' ? msgMenuHTML('village', e.id, e.user_id, whoName(e.user_id)) : ''}</div>`;
   }).join('');
 }

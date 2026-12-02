@@ -496,9 +496,15 @@ function viewBoard() {
     <div class="card"><h2>Valley almanac</h2><p>Day ${dayNumber()} · ${esc(season())}</p><p class="sub">Weather: ${esc(w.n)}. ${esc(w.desc)}</p>
       <p class="sub">Seasons turn every seven days. Weather changes at midnight.</p></div>`;
 }
+// what a boss share letter holds, in one line
+function shareLine(s) {
+  const it = s.items || {}, gear = Object.keys(it).filter(id => I.items[id] && isGear(id));
+  return [`${fmtShort(s.c)} coins`, s.xp && myClass() ? `${fmtShort(s.xp)} battle XP` : '', it.boss_rune ? `${it.boss_rune} 🔷` : '', ...gear.map(itemName)].filter(Boolean).join(' · ');
+}
 function viewMail() {
   if (!state.mail.length) return '<div class="card"><p class="muted">No letters yet. Folks write as they get to know you.</p></div>';
   return state.mail.map(m => {
+    if (m.raid) return `<button class="letter${m.read ? '' : ' unread'}" data-act="letter" data-id="${esc(m.id)}"><span class="emo" style="--s:40px" aria-hidden="true">${m.raid.won ? '🏆' : '🐉'}</span><span class="what"><b>Your share: ${esc(m.raid.boss)}</b><small>From your village · ${esc(shareLine(m.raid))}</small></span></button>`;
     const l = I.letters.find(x => x.id === m.id);
     if (!l) return '';
     return `<button class="letter${m.read ? '' : ' unread'}" data-act="letter" data-id="${m.id}">${folk(l.from, 40)}<span class="what"><b>${esc(fill(l.subject))}</b><small>From ${esc(vilName(l.from))}${l.give && !m.claimed ? ' · gift inside' : ''}</small></span></button>`;

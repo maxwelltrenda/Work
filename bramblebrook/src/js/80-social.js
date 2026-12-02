@@ -134,7 +134,8 @@ function worldChatHTML() {
 function villageChatHTML() {
   if (!vil.at) { loadVillage().then(() => { if (chatOpenNow()) drawChat(); renderChatbar(); }); return '<div class="card"><p class="sub">Walking to the village…</p></div>'; }
   if (!vil.data) return `<div class="card"><p class="sub">Join a village to chat with your neighbours.</p><div class="row"><button class="btn small" data-act="note-go" data-to="village">Find a village</button></div></div>`;
-  const lines = vil.board.filter(e => e.kind === 'chat' && !isBlocked(e.user_id)).slice().reverse().map(e => {
+  const lines = vil.board.filter(e => (e.kind === 'chat' || gearNote(e)) && !isBlocked(e.user_id)).slice().reverse().map(e => {
+    if (e.kind !== 'chat') return `<div class="chat-sys">🎁 <b>${esc(whoName(e.user_id))}</b> ${gearNote(e)}</div>`;
     const p = vil.profiles[e.user_id] || {};
     return lineHTML({ id: e.id, user_id: e.user_id, name: whoName(e.user_id), face: p.public && p.public.face, body: e.body, created_at: e.created_at }, e.user_id === myId(), 'village');
   }).join('');
@@ -225,11 +226,11 @@ function chatbarHTML() {
   const who = (id, name) => id === myId() ? 'You' : name || 'Someone';
   const line = (name, body) => `<b>${esc(name)}:</b> ${esc(body)}`;
   const w = soc.world.filter(m => !isBlocked(m.user_id)).slice(-1)[0];
-  const v = vil.data ? (vil.board || []).find(e => e.kind === 'chat' && !isBlocked(e.user_id)) : null;
+  const v = vil.data ? (vil.board || []).find(e => (e.kind === 'chat' || gearNote(e)) && !isBlocked(e.user_id)) : null;
   const t = (soc.threads || []).find(x => x.last_body);
   const cell = (id, k, preview, dot) => `<button class="cb" data-act="chat-open" data-id="${id}" aria-label="Open ${k} chat"><span class="cb-k">${k}${dot ? `<i class="cb-dot">${dot === true ? '' : dot}</i>` : ''}</span><span class="cb-p">${preview}</span></button>`;
   return cell('world', 'World', w ? line(who(w.user_id, w.name), w.body) : soc.worldLoaded ? 'Say hello to the valley' : '…', false)
-    + cell('village', 'Village', !vil.at ? '…' : !vil.data ? 'Join a village' : v ? line(who(v.user_id, whoName(v.user_id)), v.body) : 'Say hello to your neighbours', soc.villageLast > soc.villageSeen)
+    + cell('village', 'Village', !vil.at ? '…' : !vil.data ? 'Join a village' : v ? (v.kind === 'chat' ? line(who(v.user_id, whoName(v.user_id)), v.body) : `🎁 <b>${esc(who(v.user_id, whoName(v.user_id)))}</b> ${gearNote(v)}`) : 'Say hello to your neighbours', soc.villageLast > soc.villageSeen)
     + cell('dm', 'Messages', soc.dms ? `<b>${plural(soc.dms, 'new message')}</b>` : t ? line(t.last_mine ? 'You' : t.name || 'Player', t.last_body) : 'Message your friends', soc.dms || false);
 }
 let chatbarLast = null;

@@ -228,6 +228,8 @@ function giftSheet(vid) {
     <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Close</button></div>`);
 }
 function letterSheet(mid) {
+  const sm = state.mail.find(x => x.id === mid);
+  if (sm && sm.raid) { shareSheet(sm); return; }
   const m = state.mail.find(x => x.id === mid), l = I.letters.find(x => x.id === mid);
   if (!m || !l) return;
   m.read = true;
@@ -235,6 +237,18 @@ function letterSheet(mid) {
     <div class="page-text">${esc(fill(l.body))}</div>
     <div class="sheet-btns">${l.give && !m.claimed ? `<button class="btn small sun" data-act="letter-gift" data-id="${mid}">Take the gift: ${esc(giveSummary(l.give))}</button>` : ''}
     <button class="btn small ghost" data-act="sheet-close">Close</button></div>`);
+  commit();
+}
+// a village boss share, opened from the mailbox: everything in it was already added to your farm
+function shareSheet(m) {
+  m.read = true;
+  const s = m.raid, it = s.items || {}, gear = Object.keys(it).filter(id => I.items[id] && isGear(id));
+  const row = (icon, what) => `<div class="share-row">${icon}<span>${what}</span></div>`;
+  openSheet(`<div class="sheet-head"><span class="emo" style="--s:44px" aria-hidden="true">${s.won ? '🏆' : '🐉'}</span><div><h2>${esc(s.boss)}</h2><p class="muted">${s.won ? 'Beaten by your village' : 'It got away: half a share'}</p></div></div>
+    <div class="share-list">${row('<span class="coin"></span>', `<b>${fmtN(s.c)}</b> coins`)}${s.xp && myClass() ? row('⚔️', `<b>${fmtN(s.xp)}</b> battle experience`) : ''}${it.boss_rune ? row(pic('boss_rune', 22), `<b>${it.boss_rune}</b> Battle Runes`) : ''}
+      ${gear.map(id => row(pic(id, 28), `<b>${esc(itemName(id))}</b> · battle gear, tier ${I.items[id].tier}`)).join('')}</div>
+    <p class="sub">${gear.length ? 'It\'s all in your bag already. Wear the gear from your Profile.' : 'It\'s all in your farm already.'}</p>
+    <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Close</button></div>`);
   commit();
 }
 function journalHTML() {
