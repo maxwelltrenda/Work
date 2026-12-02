@@ -1445,3 +1445,10 @@ span.vw { pointer-events: none; }
 .vw::after { content: ''; position: absolute; left: 22%; right: 22%; bottom: 8%; height: 10%; border-radius: 50%; background: rgba(0,0,0,.45); z-index: -1; }
 .vw .pp { display: block; filter: brightness(.92) drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
 .tm.insp { appearance: none; border: 1px solid color-mix(in srgb, var(--sun) 60%, transparent); background: color-mix(in srgb, var(--sun) 16%, transparent); color: var(--sun); font: inherit; font-weight: 800; cursor: pointer; animation: vb-bob 2.4s ease-in-out infinite; }
+
+/* the fishing perks at the water */
+.fish-perks .fp-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.fish-perks .fp-row:first-of-type { border-top: 0; }
+.fish-perks .fp-row .what { flex: 1; min-width: 0; }
+.fish-perks .fp-row small { display: block; color: var(--muted); }
+.fp-dots { color: var(--sun); font-size: 11px; letter-spacing: 1px; }

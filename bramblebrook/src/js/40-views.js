@@ -309,9 +309,22 @@ function viewWater(sp) {
     ${scene}
     <div class="bait-row">${bait('worm', 'Worms', 'basic')}${bait('lure', 'Lures', 'bigger zone')}${bait('glowbait', 'Glow grubs', 'legends')}</div>
     ${art ? '' : '<button class="btn big" id="cast-btn" data-act="fish-btn">Cast line</button>'}
+    ${fishPerks()}
     <div class="card"><div class="label">Caught here</div><div class="log">${logHTML}</div></div>
     ${castNetBar()}${netsOpen() ? `<div class="card"><h2>Your net here</h2>${netRow(sp)}</div>` : ''}
     ${placeFinds(sp.id, fish, 'In these waters')}${placeRankCard(sp.id)}`;
+}
+/* The fishing perks, at the water (Max: "not seeing the new fish perks"): what each does next, its rank, and Learn
+   right here when you have a point to spend. */
+function fishPerks() {
+  const free = perkPointsFree();
+  const rows = ['creel', 'steady', 'luckyhook'].map(id => {
+    const p = (C.core.perks || []).find(x => x.id === id); if (!p) return '';
+    const r = perkRank(id), maxed = r >= p.max;
+    return `<div class="fp-row"><div class="what"><b>${esc(p.n)} <span class="fp-dots">${'●'.repeat(r)}${'○'.repeat(p.max - r)}</span></b><small>${esc(perkText(p, maxed ? r : r + 1))}</small></div>
+      ${maxed ? '<span class="chip plain">Max</span>' : free ? `<button class="btn small" data-act="perk" data-id="${id}">Learn</button>` : ''}</div>`;
+  }).join('');
+  return `<div class="card fish-perks"><div class="row between"><div class="label">Fishing perks</div>${free ? `<span class="chip plain gold">${free} point${free === 1 ? '' : 's'} to spend</span>` : `<button class="linkish" data-act="go" data-tab="bag" data-sub="perks">Next point ›</button>`}</div>${rows}</div>`;
 }
 function updateBaitCounts() {
   const notes = { worm: 'basic', lure: 'bigger zone', glowbait: 'legends' };
