@@ -1,8 +1,10 @@
-# Bramblebrook Farm
+# Jarldoms
+
+*Once called Bramblebrook Farm. The game is Jarldoms; Bramblebrook is the valley your farm is in, on the edge of the jarls' lands.*
 
 A cozy, menu-based farming RPG for phone and browser. You inherit your great-aunt Wren's overgrown farm, restore the valley's landmarks chapter by chapter, and ring the silent Bramble Bell again.
 
-**Play:** https://bramblebrook-farm.vercel.app
+**Play:** https://jarldoms.com (also https://bramblebrook-farm.vercel.app)
 
 ## What's in the game
 - **Main story**: nine chapters (prologue to epilogue) with scenes, eight of Wren's journal pages and letters in the mailbox.

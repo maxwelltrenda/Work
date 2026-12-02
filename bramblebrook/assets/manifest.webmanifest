@@ -1,7 +1,7 @@
 {
-  "name": "Bramblebrook Farm",
-  "short_name": "Bramblebrook",
-  "description": "A cozy, menu-based farming game.",
+  "name": "Jarldoms",
+  "short_name": "Jarldoms",
+  "description": "Farm a valley, raise an army, fight beside your village.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#09060A",

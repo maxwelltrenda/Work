@@ -27,7 +27,7 @@ const REPORT_REASONS = [['bully', 'Bullying or harassment'], ['hate', 'Hate or s
 function reportSheet(d) {
   safe.report = { kind: d.kind, ref: d.id ? +d.id : null, user: d.user, name: d.name };
   openSheet(`<h2>Report ${d.kind === 'profile' ? esc(d.name || 'this player') : 'this message'}</h2>
-    <p class="sub">It goes straight to the person who runs Bramblebrook. They will look at it and can remove messages, mute or ban players.</p>
+    <p class="sub">It goes straight to the person who runs Jarldoms. They will look at it and can remove messages, mute or ban players.</p>
     <div class="report-reasons">${REPORT_REASONS.map(([k, n]) => `<button class="choice${safe.reason === k ? ' on' : ''}" data-act="report-reason" data-id="${k}">${n}</button>`).join('')}</div>
     <textarea id="report-note" class="fb-text" maxlength="400" placeholder="Anything else we should know? (optional)"></textarea>
     <div class="sheet-btns"><button class="btn" data-act="report-send"${safe.busy ? ' disabled' : ''}>Send report</button><button class="btn ghost" data-act="sheet-close">Cancel</button></div>`);

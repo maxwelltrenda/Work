@@ -128,7 +128,7 @@ const chatForm = (kind, ph, max, off) => `<form class="chat-form" id="chat-form"
 function worldChatHTML() {
   if (!soc.worldLoaded) { refreshChat(true); return '<div class="card"><p class="sub">Opening the world chat…</p></div>'; }
   const list = soc.world.length ? soc.world.filter(m => !isBlocked(m.user_id)).map(m => lineHTML(m, m.user_id === myId(), 'world')).join('') : '<p class="sub">Nobody has said anything yet. Say hello to the valley!</p>';
-  return `<div class="card chat-card"><p class="sub chat-note">Everyone playing Bramblebrook. Tap a name to see their profile and follow them.</p>
+  return `<div class="card chat-card"><p class="sub chat-note">Everyone playing Jarldoms. Tap a name to see their profile and follow them.</p>
     <div class="chat-list" id="chat-list">${list}</div>${chatForm('world', 'Say something to everyone', 280)}</div>`;
 }
 function villageChatHTML() {

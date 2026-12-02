@@ -590,6 +590,6 @@ function viewSettings() {
     <div class="card"><h2>Save</h2><p class="sub">${where}</p>
       <div class="row"><button class="btn small ghost" data-act="export">Show save code</button><button class="btn small ghost" data-act="import-open">Load a save code</button><button class="btn small danger" data-act="start-over">Start over</button></div>
       <div id="save-box"></div></div>
-    <div class="card"><h2>About</h2><p class="sub">Bramblebrook Farm. Pixel art from the CraftPix and Nine Realms packs. Everything else made for this game.</p>
+    <div class="card"><h2>About</h2><p class="sub">Jarldoms. Pixel art from the CraftPix and Nine Realms packs. Everything else made for this game.</p>
       <p class="sub">${legalLink('privacy', 'Privacy policy')} · ${legalLink('terms', 'Terms')} · ${legalLink('support', 'Help')}${typeof BUILD === 'string' && !BUILD.startsWith('/*') ? ` · Version ${esc(BUILD)}` : ''}</p></div>`;
 }

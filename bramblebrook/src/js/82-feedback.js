@@ -45,7 +45,7 @@ function feedbackSheet() {
   const kinds = [['bug', '🐞 A bug'], ['idea', '💡 An idea'], ['other', '💬 Other']];
   const ph = fb.kind === 'bug' ? 'What happened? What did you expect to happen?' : fb.kind === 'idea' ? 'What would make the game better?' : 'Tell us anything';
   openSheet(`<h2>Send feedback</h2>
-    <p class="sub">It goes straight to the person making Bramblebrook, who sees it right away.</p>
+    <p class="sub">It goes straight to the person making Jarldoms, who sees it right away.</p>
     <div class="seg fb-kinds" role="radiogroup" aria-label="What kind of feedback">${kinds.map(([k, n]) => `<button class="seg-b${fb.kind === k ? ' on' : ''}" role="radio" aria-checked="${fb.kind === k}" data-act="fb-kind" data-id="${k}">${n}</button>`).join('')}</div>
     <textarea id="fb-in" class="fb-text" maxlength="2000" placeholder="${esc(ph)}" aria-label="Your feedback">${esc(fb.draft)}</textarea>
     <p class="sub fb-small">To help find the problem, this also sends the screen you were on, your day, levels and device, and your last few taps. Never your chat or messages.</p>

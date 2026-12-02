@@ -257,7 +257,7 @@ async function makeLink() {
       <div class="row"><button class="btn small" data-act="online-link-copy">Copy address</button></div>
       <ol class="sub link-steps"><li>In Claude, open Settings › Connectors › <b>Add custom connector</b>.</li>
       <li>Name it <b>${esc(LINK_SERVER)}</b> and paste the address.</li>
-      <li>Open the Bramblebrook Artifact and allow syncing when it asks.</li></ol>
+      <li>Open Jarldoms in Claude and allow syncing when it asks.</li></ol>
       <div class="sheet-btns"><button class="btn small danger" data-act="online-link-off">Turn the link off</button><button class="btn small ghost" data-act="sheet-close">Done</button></div>`);
   } catch (e) {
     openSheet(`<h2>Link Claude</h2><p class="sub" style="color:var(--berry)">${esc(String(e.message || e))}</p><div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Close</button></div>`);

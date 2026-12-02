@@ -308,7 +308,7 @@ function finishAdventure() {
 function askName() {
   if (onlineAvailable() && !online && !askName.skip) {   // on the website: make an account before anything else
     $('#scene-root').innerHTML = sceneShell({ title: 'Bramblebrook' }, `
-      <div class="say">A letter came for you, sealed with a pressed clover. Your great-aunt Wren's farm in Bramblebrook is yours now, if you want it.</div>
+      <div class="say">A letter came for you, sealed with a pressed clover. Your great-aunt Wren's farm in Bramblebrook, a quiet valley on the edge of the Jarldoms, is yours now, if you want it.</div>
       <p class="sub">First, make a free account. Your farm saves online, follows you to any device, and lets you team up with other players.</p>
       <div class="choices" id="welcome">
         <button class="btn big" data-act="online-open" data-id="signup">Create an account</button>
@@ -318,7 +318,7 @@ function askName() {
     return;
   }
   $('#scene-root').innerHTML = sceneShell({ title: 'Bramblebrook' }, `
-    <div class="say">A letter came for you, sealed with a pressed clover. Your great-aunt Wren's farm in Bramblebrook is yours now, if you want it.</div>
+    <div class="say">A letter came for you, sealed with a pressed clover. Your great-aunt Wren's farm in Bramblebrook, a quiet valley on the edge of the Jarldoms, is yours now, if you want it.</div>
     <form id="name-form" class="choices">
       <label class="label" for="name-in">What should folks call you?</label>
       <input type="text" id="name-in" maxlength="20" autocomplete="nickname" placeholder="Your name">
