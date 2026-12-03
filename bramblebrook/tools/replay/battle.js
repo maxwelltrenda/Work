@@ -53,6 +53,7 @@ const SEED = +(process.argv[2] || 3);
     if (!state.combat.cls) state.combat.cls = 'fighter';
     state.combat.xp = 999999; state.tz = 0; state.rng = { s: 4242, n: 0 };
     closeSheet(); $('#scene-root').innerHTML = ''; sceneOpen = false; sceneQ.length = 0; state.story.queue = [];
+    state.insp = 8;   // Inspiration to spend: before a throw (advantage) and after a miss (roll again)
     mv.on = true; mv.log.length = 0; window.__s0 = JSON.parse(JSON.stringify(state));
     const el = d => ({ dataset: d, closest: () => null, classList: { add() {}, remove() {}, toggle() {}, contains: () => false } });
     const out = [];
@@ -70,7 +71,10 @@ const SEED = +(process.argv[2] || 3);
           const ids = u.moves.filter(id => usesLeft(u, id) > 0 && (moveTargets(u, id) === null || moveTargets(u, id).length));
           battleChoose(ids[Math.floor(Math.random() * ids.length)]);
         } else if (bt.phase === 'roll') {
+          if (state.insp > 0 && Math.random() < 0.15) battleAct('insp');
           battleAct('roll');
+        } else if (bt.phase === 'reroll') {
+          battleAct(state.insp % 2 ? 'reroll' : 'goon');   // both answers, in turn
         } else if (bt.phase === 'target') {
           const ts = moveTargets(bt.units.you, bt.pick) || [];
           if (ts.length) battleTarget(ts[Math.floor(Math.random() * ts.length)].id); else battleBack();

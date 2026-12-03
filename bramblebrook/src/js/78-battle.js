@@ -235,6 +235,7 @@ function weaponHit(a, t, opt = {}) {
   // a guard steps in front
   if (t.fx.guardBy && bt.units[t.fx.guardBy] && !bt.units[t.fx.guardBy].down) { const g = bt.units[t.fx.guardBy]; say(`${g.name} steps in front of ${t.name}!`, pop('🛡️', `${nm(g)} blocks for ${nm(t)}`)); t.fx.guardBy = null; t = g; }
   const r = attackRoll(a, t, opt);
+  if (a.id === 'you') bt.lastAtk = { t: t.id, opt };   // for a reroll with Inspiration (battleReroll)
   if (t.fx.guardAc) t.fx.guardAc = 0;
   if (!r.hit) { say(`${a.name} ${opt.verb || 'attacks'} ${t.name}: ${rollText(r)}. ${r.nat === 1 ? 'A 1: a clumsy miss.' : 'Miss.'}`, pop(r.nat === 1 ? '🙃' : '💨', `${nm(a)} misses ${nm(t)}`)); play('miss'); return false; }
   let dmg = rollDice(opt.dice || a.dice, r.crit) + (opt.noMod ? 0 : a.dmg) + (opt.extra ? rollDice(opt.extra, r.crit) : 0);
@@ -374,11 +375,37 @@ function battleRoll() {
   recordMove('bt', { k: 'roll' });
   if (!bt || bt.phase !== 'roll' || !bt.pend) return;
   const { id, t } = bt.pend, target = bt.units[t];
-  bt.pend = null; bt.phase = 'busy'; bt.yourRoll = null;
+  bt.pend = null; bt.phase = 'busy'; bt.yourRoll = null; bt.lastAtk = null;
   useMove(bt.units.you, id, target);
-  const r = bt.yourRoll, show = !ENGINE && !mv.replaying && r && !reducedMotion();
-  if (!show) { drawBattle(); setTimeout(nextTurn, 800); return; }
-  throwDie(r, () => { drawBattle(); setTimeout(nextTurn, 900); });
+  afterThrow();
+}
+// a miss with Inspiration in hand waits: roll again, or go on (Max: use Inspiration if you miss)
+function afterThrow() {
+  const r = bt.yourRoll, retry = r && !r.hit && bt.lastAtk && (state.insp || 0) > 0 && !bt.units.you.down && bt.units[bt.lastAtk.t] && !bt.units[bt.lastAtk.t].down;
+  if (retry) bt.phase = 'reroll';
+  const next = () => { drawBattle(); if (!retry) setTimeout(nextTurn, 900); };
+  const show = !ENGINE && !mv.replaying && r && !reducedMotion();
+  if (!show) { drawBattle(); if (!retry) setTimeout(nextTurn, 800); return; }
+  throwDie(r, next);
+}
+// spend an Inspiration: the same attack again at the same foe, a fresh die. It's a move, so the server rolls it too.
+function battleReroll() {
+  recordMove('bt', { k: 'reroll' });
+  if (!bt || bt.phase !== 'reroll' || !bt.lastAtk || !((state.insp || 0) > 0)) return;
+  const a = bt.lastAtk, t = bt.units[a.t];
+  if (!t || t.down) return;
+  state.insp--;
+  bt.phase = 'busy'; bt.yourRoll = null; bt.lastAtk = null;
+  play('sparkle');
+  say(`${bt.units.you.name} calls on their Inspiration and tries again.`, pop('✦', `${nm(bt.units.you)} tries again`, 'good'));
+  weaponHit(bt.units.you, t, a.opt);
+  afterThrow();
+}
+function battleGoOn() {
+  recordMove('bt', { k: 'goon' });
+  if (!bt || bt.phase !== 'reroll') return;
+  bt.phase = 'busy'; bt.lastAtk = null;
+  drawBattle(); setTimeout(nextTurn, 500);
 }
 
 /* ---- the end ---- */
@@ -466,7 +493,7 @@ function battleHud(cur) {
       ${L.tag && won ? `<div class="res-tag">${esc(L.tag)}</div>` : ''}<div class="loot">${tiles}</div>
       <button class="gbtn big${won ? ' gold' : ''}" data-bt="leave">${won ? 'Collect' : 'Head home'}</button></div>`;
   }
-  const u = cur && bt.units[cur], mine = bt.phase === 'choose' || bt.phase === 'target' || bt.phase === 'roll';
+  const u = cur && bt.units[cur], mine = bt.phase === 'choose' || bt.phase === 'target' || bt.phase === 'roll' || bt.phase === 'reroll';
   const badge = mine ? '<span class="hud-badge you">Your turn</span>' : u ? `<span class="hud-badge ${u.side}">${miniPic(u, 20)} ${esc(nm(u))}<span class="dots"><i></i><i></i><i></i></span></span>` : '<span class="hud-badge">Rolling for turns<span class="dots"><i></i><i></i><i></i></span></span>';
   const me = `<div class="hud-me"><span class="hud-pic">${playerPic(44)}</span><div class="hud-meta"><b class="hud-name">${esc(nm(you))}</b>${hpBar(you, 'big')}</div>${badge}</div>`;
   let main;
@@ -479,6 +506,11 @@ function battleHud(cur) {
         <div class="tray"><div class="d20 bone throw-die" id="throw-die" role="button" tabindex="0" data-bt="roll" aria-label="Throw the die: you need ${need} or more">${D20_SVG}<span class="d20-n">20</span></div></div>
         <div class="tray-mods">${mods}</div></div>
       <div class="hud-hint">Flick the die</div>`;
+  } else if (bt.phase === 'reroll' && bt.lastAtk) {
+    const t = bt.units[bt.lastAtk.t], r = bt.yourRoll;
+    main = `<div class="hud-head"><span>💨 ${r ? `${r.nat === 1 ? 'A 1' : `${r.total} vs ${r.ac}`}: missed` : 'Missed'} ${miniPic(t, 22)} ${esc(nm(t))}</span></div>
+      <div class="reroll-row"><div class="d20 bone throw-die reroll-die" id="throw-die" aria-hidden="true">${D20_SVG}<span class="d20-n">${r ? r.nat : ''}</span></div><button class="gbtn gold big" data-bt="reroll" aria-label="Spend an Inspiration to roll again (${state.insp} left)">✦ Roll again · ${state.insp}</button>
+        <button class="gbtn" data-bt="goon">Go on</button></div>`;
   } else if (bt.phase === 'target') {
     main = `<div class="hud-head"><span>${MOVE_IC[bt.pick] || '⚔️'} ${esc(moveDef(bt.pick).n)}: pick a target</span><button class="hud-x" data-bt="back" aria-label="Back">✕</button></div>
       <div class="tgt-grid">${moveTargets(you, bt.pick).map(t => `<button class="tgt ${t.side}" data-bt="target" data-id="${t.id}"><span class="tgt-pic">${miniPic(t, 40)}</span><b>${esc(nm(t))}</b>${hpBar(t)}</button>`).join('')}</div>`;
@@ -525,6 +557,8 @@ document.addEventListener('click', e => {
     else if (k === 'leave') leaveBattle();
     else if (k === 'roll' && !throwDrag.used) { throwDrag.v = null; battleRoll(); }
     else if (k === 'insp') battleInsp();
+    else if (k === 'reroll') battleReroll();
+    else if (k === 'goon') battleGoOn();
   } else if (unit && bt.phase === 'target') battleTarget(unit.dataset.unit);
 });
 
@@ -603,7 +637,7 @@ function throwDie(r, done) {
 }
 
 function battleBack() { recordMove('bt', { k: 'back' }); if (!bt) return; bt.phase = 'choose'; bt.pick = null; bt.pend = null; drawBattle(); }
-function battleAct(k, id) { if (k === 'move') battleChoose(id); else if (k === 'target') battleTarget(id); else if (k === 'roll') battleRoll(); else if (k === 'insp') battleInsp(); else if (k === 'back') battleBack(); else if (k === 'leave') leaveBattle(); }
+function battleAct(k, id) { if (k === 'move') battleChoose(id); else if (k === 'target') battleTarget(id); else if (k === 'roll') battleRoll(); else if (k === 'insp') battleInsp(); else if (k === 'reroll') battleReroll(); else if (k === 'goon') battleGoOn(); else if (k === 'back') battleBack(); else if (k === 'leave') leaveBattle(); }
 // an Inspiration spent on a throw (Max: use it in fights too): two dice, keep the better. It's a move, so the server agrees.
 function battleInsp() {
   recordMove('bt', { k: 'insp' });
