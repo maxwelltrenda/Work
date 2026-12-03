@@ -54,6 +54,7 @@ const SEED = +(process.argv[2] || 3);
     if (typeof tour !== 'undefined') tour = null;
     if (!state.combat.cls) state.combat.cls = 'fighter';
     state.combat.xp = 40000; state.tz = 0; state.story.done.prologue = 1; state.rng = { s: 4242, n: 0 };
+    state.combat.hurt = 0; state.insp = 4;   // fit to fight, with Inspiration to spend
     closeSheet(); $('#scene-root').innerHTML = ''; sceneOpen = false; sceneQ.length = 0; state.story.queue = [];
     mv.on = true; mv.log.length = 0; window.__s0 = JSON.parse(JSON.stringify(state));
     const el = d => ({ dataset: d, closest: () => null, classList: { add() {}, remove() {}, toggle() {}, contains: () => false } });
@@ -75,12 +76,14 @@ const SEED = +(process.argv[2] || 3);
           battleChoose(ids[Math.floor(Math.random() * ids.length)]);
         } else if (bt.phase === 'roll') {
           battleAct('roll');
+        } else if (bt.phase === 'reroll') {
+          battleAct(state.insp % 2 ? 'reroll' : 'goon');
         } else if (bt.phase === 'target') {
           const ts = moveTargets(bt.units.you, bt.pick) || [];
           if (ts.length) battleTarget(ts[Math.floor(Math.random() * ts.length)].id); else battleBack();
         }
       }
-      out.push(f.id + ':' + (state.combat.wins[f.id] || 0));
+      out.push(f.id + ':' + ((state.combat.wins || {})[f.id] || 0));
       __step(60000);
     }
     for (let i = 0; i < 3; i++) handle('event-claim', el({ i: String(i) }));
