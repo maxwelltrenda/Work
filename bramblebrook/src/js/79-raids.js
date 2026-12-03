@@ -152,6 +152,16 @@ function raidOfferHTML(c, R) {
   return box(`<p>You have no Blood Apples. You get them for beating bosses and winning village wars, or for <b>20 War Spoils</b> each in the war shop${spoils ? ` (you have ${fmtN(spoils)})` : ''}.</p>`,
     `${spoils >= 20 ? '<button class="btn big sun" data-raid="shop">🍎 Go to the war shop</button>' : ''}<button class="btn big ghost" data-raid="no-apple">OK</button>`);
 }
+/* When the boss falls (or gets away), a big card like the apple one says so, with the way back to the Battle page
+   (Max). It shows once per boss; Close leaves you on the boss screen. */
+function raidDoneHTML(r, d) {
+  const won = r.status === 'won', mine = ((vil.raid.top || []).find(t => t.user_id === (online && online.user)) || {}).actions || 0;
+  return `<div class="raid-modal" role="dialog" aria-modal="true" aria-labelledby="raid-modal-h"><div class="raid-modal-card raid-done${won ? ' won' : ''}">
+    <span class="emo raid-modal-ic">${won ? '🏆' : '🐉'}</span><h2 id="raid-modal-h">${won ? 'Defeated!' : 'It got away'}</h2>
+    <p>${won ? `Your village beat <b>${esc(d.n)}</b>.` : `<b>${esc(d.n)}</b> slipped away this time.`}${mine ? ` You landed ${plural(mine, 'attack')}.` : ''}</p>
+    <p class="raid-modal-next">📬 ${won ? 'Your share' : 'Half a share'} is on its way to your mailbox.</p>
+    <div class="raid-modal-btns"><button class="btn big sun" data-raid="battle">⚔️ Back to Battle</button><button class="btn big ghost" data-raid="done-ok">Close</button></div></div></div>`;
+}
 /* The boss screen: art, phase, the two bars, courage and the attack buttons. */
 function drawRaid() {
   if (!raidUI.open) return;
@@ -172,8 +182,9 @@ function drawRaid() {
       ${raidUI.offer && c < 1 ? raidOfferHTML(c, R) : ''}
       <p class="sub raid-hint">${cls ? `You're a ${esc(cls.n)}: you hit ${MIGHT_CLASSES.includes(cls.id) ? 'Might' : 'Magic'} hardest.` : 'Pick a class on your character sheet to hit one bar harder.'} Courage refills fully every hour.
         ${gearWorn().length ? `Your gear adds ⚔️ +${gearRaid('might')}% · ✨ +${gearRaid('magic')}%. ` : ''}${state.army && armyCalc().pow.atk ? `Your army adds ×${armyBossMult(armyCalc().pow.atk).toFixed(2)}. ` : ''}Each attack pays ${fmtShort(d.coin_per_action * rewardScale())} coins, and +${fmtShort(d.victory_bonus * rewardScale())} each if the village wins.${R.mine && R.mine.actions ? ` You've attacked ${plural(R.mine.actions, 'time')}.` : ''}</p>`
-    : r.status === 'won' ? `<p class="raid-text">The village did it. ${esc(d.n)} is beaten, and everyone who fought gets a share. 📬 Yours goes to your mailbox.</p>`
-    : `<p class="raid-text">Time ran out and ${esc(d.n)} slipped away. Everyone who fought still gets half a share. 📬 Yours goes to your mailbox.</p>`;
+    : (r.status === 'won' ? `<p class="raid-text">The village did it. ${esc(d.n)} is beaten, and everyone who fought gets a share. 📬 Yours goes to your mailbox.</p>`
+      : `<p class="raid-text">Time ran out and ${esc(d.n)} slipped away. Everyone who fought still gets half a share. 📬 Yours goes to your mailbox.</p>`)
+      + (raidUI.doneSeen !== r.id ? raidDoneHTML(r, d) : '');
   const html = `<div class="raid-top"><button class="raid-back" data-raid="close" aria-label="Back to the village">‹</button>
       <div class="raid-title"><small>Tier ${tierOf(d)} · ${esc(tierInfo(tierOf(d)).n)}</small><b>${esc(d.n)}</b></div><div class="raid-ends">${ends}</div></div>
     <div class="raid-phases">${d.phases.map((p, i) => `<i class="${r.status === 'won' || i < r.phase ? 'done' : i === r.phase ? 'now' : ''}"></i>`).join('')}</div>
@@ -261,6 +272,8 @@ document.addEventListener('click', e => {
   else if (k === 'apple') { raidUI.offer = false; warApple('courage').then(() => loadVillage()).then(() => { if (raidUI.open) drawRaid(); }); }
   else if (k === 'no-apple') { raidUI.offer = false; drawRaid(); }
   else if (k === 'shop') { raidUI.offer = false; closeRaid(); goTown('war'); }
+  else if (k === 'battle') { raidUI.doneSeen = vil.raid && vil.raid.raid && vil.raid.raid.id; closeRaid(); goNav('battle'); }
+  else if (k === 'done-ok') { raidUI.doneSeen = vil.raid && vil.raid.raid && vil.raid.raid.id; drawRaid(); }
   else if (k === 'might' || k === 'magic') {
     // out of courage: offer a Blood Apple only now, when you actually tried to attack
     if (courageNow() < 1) {

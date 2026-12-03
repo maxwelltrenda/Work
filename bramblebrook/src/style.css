@@ -1465,3 +1465,7 @@ span.vw { pointer-events: none; }
 .reroll-row { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 6px 2px 2px; }
 .reroll-die { width: 46px; height: 46px; opacity: .75; filter: grayscale(.4); }
 .reroll-row .gbtn small { font-weight: 600; opacity: .8; }
+
+/* the boss is down (or got away) */
+.raid-done.won { border-color: var(--sun); box-shadow: 0 0 30px color-mix(in srgb, var(--sun) 45%, transparent), 0 10px 30px rgba(0,0,0,.6); }
+.raid-done.won .raid-modal-ic { animation: vb-bob 1.6s ease-in-out infinite; }
