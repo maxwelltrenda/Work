@@ -69,6 +69,7 @@ export function boardPages(ctx) {
   const app = document.getElementById('app');
   let tick = null;
   let ckNotes = {};   // notes on this week's tasks, by task id
+  let ckOpenDays = null;   // days the person opened on the Custodial list (null: just today)
   const startTick = () => {
     clearInterval(tick);
     tick = setInterval(() => {
@@ -500,7 +501,8 @@ export function boardPages(ctx) {
         if (!items.length) return '';
         const left = items.filter((t) => !['Done', 'Skipped'].includes(t.status)).length;
         const isToday = d === todayName;
-        return `<details class="b-group b-day${isToday ? ' today' : ''}"${isToday ? ' open' : ''}><summary><span class="b-gname">${isToday ? `Today · ${d}` : d}</span><span class="muted">${left ? `${left} to do` : 'all done ✓'}</span></summary>
+        const isOpen = ckOpenDays ? ckOpenDays.has(d) : isToday;
+        return `<details class="b-group b-day${isToday ? ' today' : ''}" data-ckgroup="${d}"${isOpen ? ' open' : ''}><summary><span class="b-gname">${isToday ? `Today · ${d}` : d}</span><span class="muted">${left ? `${left} to do` : 'all done ✓'}</span></summary>
           <div class="b-tasks">${items.map((t) => checkTask(t, byTask[t.id] || [])).join('')}</div></details>`;
       }).join('') + (comingUp.length ? `<details class="b-group"><summary><span class="b-gname">Coming up</span><span class="muted">one-time tasks for later weeks</span></summary>
           <div class="b-tplist">${comingUp.map((t) => `<div class="b-tprow"><span class="b-tpmain"><b>${esc(t.name)}</b><small class="muted">${[`${dayNameOf(t.once_on)}, ${dshort(t.once_on)}`, slotOf(t), t.who ? esc(t.who) : ''].filter(Boolean).join(' · ')}</small></span>
@@ -510,6 +512,10 @@ export function boardPages(ctx) {
       if (await addTask(week, todayName, tasks, view === 'template' ? 'weekly' : 'once')) renderChecklist(view);
     });
     const body = app.querySelector('#pm-view');
+    // Remember which days are open, so saving a change doesn't fold them back to today.
+    body.querySelectorAll('details[data-ckgroup]').forEach((el) => el.addEventListener('toggle', () => {
+      ckOpenDays = new Set([...body.querySelectorAll('details[data-ckgroup][open]')].map((x) => x.dataset.ckgroup));
+    }));
     if (view === 'log') return renderTimeLog(week, body);
     if (view === 'template') return renderTemplate(body);
     const rerender = () => renderChecklist('week');

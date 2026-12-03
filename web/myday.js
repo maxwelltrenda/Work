@@ -170,7 +170,7 @@ export function myDayPages(ctx) {
       ${sect('Clocked in now', '', nowRows, "You're not clocked in on anything. Tap ▶ Start on a task below.", nowRows.length ? 'md-now' : '')}
       ${sect('Today', 'yours to do today', readyRows, 'Nothing assigned to you for today.')}
       ${laterRows.length ? sect('This week', `by Monday`, laterRows, '') : ''}
-      ${afterRows.length ? `<details class="md-later"><summary>${sect('Later', `${afterRows.length} after this week · tap to see`, [], '')}</summary><div class="md-list card">${afterRows.join('')}</div></details>` : ''}
+      ${afterRows.length ? `<details class="md-later" data-keep="later"><summary>${sect('Later', `${afterRows.length} after this week · tap to see`, [], '')}</summary><div class="md-list card">${afterRows.join('')}</div></details>` : ''}
       ${grabRows.length ? sect('Up for grabs', 'nobody on these yet · starting one puts you on it', grabRows, '') : ''}
       ${teamCk.length ? sect("Rest of today's Custodial list", 'others are on these · tap ▶ Start to join', teamCk.map((t) => ckRow(t, false)), '') : ''}
       ${todos.length || isAdmin?.() ? sect(`When you're free${isAdmin?.() ? ' <button type="button" class="btn small md-free-add" data-md-free>+ Add for someone</button>' : ''}`, 'optional · no due date', todos.map((t) => { const run = freeRun(t.id); const secs = freeSecs(t.id);

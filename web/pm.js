@@ -384,8 +384,8 @@ export function schedulePages(ctx) {
       + group('Today', `${now.length} to do`, now)
       + group('This week', `by Monday ${dshort(wkEnd)} · ${week.length} to do`, week)
       + (now.length + week.length + late.length ? '' : '<div class="card pm-empty"><b>Nothing due this week.</b></div>')
-      + (later.length || waiting.length ? `<details class="pm-later"><summary><h2 class="pm-sect">Later <span class="muted">${later.length + waiting.length} after this week</span></h2></summary>${later.length ? `<div class="pm-list">${later.map(card).join('')}</div>` : ''}${comingUp(waiting, today).replace(/<h2 class="pm-sect">[\s\S]*?<\/h2>/, '')}</details>` : '')
-      + (done.length ? `<details class="pm-later"><summary><h2 class="pm-sect">Done <span class="muted">${done.length} this period</span></h2></summary><div class="pm-list">${done.map(card).join('')}</div></details>` : '');
+      + (later.length || waiting.length ? `<details class="pm-later" data-keep="later"><summary><h2 class="pm-sect">Later <span class="muted">${later.length + waiting.length} after this week</span></h2></summary>${later.length ? `<div class="pm-list">${later.map(card).join('')}</div>` : ''}${comingUp(waiting, today).replace(/<h2 class="pm-sect">[\s\S]*?<\/h2>/, '')}</details>` : '')
+      + (done.length ? `<details class="pm-later" data-keep="done"><summary><h2 class="pm-sect">Done <span class="muted">${done.length} this period</span></h2></summary><div class="pm-list">${done.map(card).join('')}</div></details>` : '');
   }
 
   function dueText(r, today, t = null) {

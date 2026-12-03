@@ -1018,6 +1018,19 @@ const TEAM = teamPages({ sb, q, rpc, esc, toast, askConfirm, errMsg, pageHead, m
 
 window.addEventListener('hashchange', () => state.me && route());
 
+// Sections a person opened (details[data-keep]) stay open when the page redraws after a change.
+const keptOpen = new Set();
+const keepKey = (el) => `${location.hash.split('/').slice(0, 2).join('/')}|${el.dataset.keep}`;
+document.addEventListener('toggle', (e) => {
+  const el = e.target;
+  if (!(el instanceof HTMLDetailsElement) || !el.dataset.keep) return;
+  if (el.open) keptOpen.add(keepKey(el)); else keptOpen.delete(keepKey(el));
+}, true);
+new MutationObserver(() => {
+  if (!keptOpen.size) return;
+  app.querySelectorAll('details[data-keep]:not([open])').forEach((el) => { if (keptOpen.has(keepKey(el))) el.open = true; });
+}).observe(app, { childList: true, subtree: true });
+
 async function route() {
   const [name, ...args] = location.hash.slice(2).split('/');
   const pages = sitePages();
