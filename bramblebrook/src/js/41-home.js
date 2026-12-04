@@ -33,6 +33,7 @@ function goNav(id) {
   const d = NAV_DEFS.find(x => x.id === id) || (id === 'profile' ? { id, tab: 'bag' } : null);
   if (!d) return;
   leaveFishing(d.tab);
+  if (typeof raidUI !== 'undefined') { raidUI.open = false; raidUI.offer = false; }   // leaving the boss page closes it
   state.nav = id; state.tab = d.tab;
   if (id === 'village' && !VILLAGE_SUBS.includes(state.sub.town)) state.sub.town = VILLAGE_SUBS.find(s => subOn('town', s)) || 'people';
   renderTabs(); renderView(); updateBadges(); window.scrollTo(0, 0);
@@ -40,6 +41,7 @@ function goNav(id) {
 // a place, from a tile (or anywhere): its page lights up in the bar
 function goPlace(tab, s) {
   leaveFishing(tab);
+  if (typeof raidUI !== 'undefined' && !(tab === 'town' && s === 'boss')) { raidUI.open = false; raidUI.offer = false; }
   state.tab = tab;
   if (s) state.sub[tab] = s;
   state.nav = navOf(tab, s || state.sub[tab]);

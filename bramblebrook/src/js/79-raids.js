@@ -162,11 +162,19 @@ function raidDoneHTML(r, d) {
     <p class="raid-modal-next">📬 ${won ? 'Your share' : 'Half a share'} is on its way to your mailbox.</p>
     <div class="raid-modal-btns"><button class="btn big sun" data-raid="battle">⚔️ Back to Battle</button><button class="btn big ghost" data-raid="done-ok">Close</button></div></div></div>`;
 }
-/* The boss screen: art, phase, the two bars, courage and the attack buttons. */
+/* The boss screen: art, phase, the two bars, courage and the attack buttons. It's a page on the Battle tab (Max: "just
+   like a page where the bottom nav still shows"), drawn into #raid-page; leaving the page closes it. */
 function drawRaid() {
   if (!raidUI.open) return;
+  const box = $('#raid-page');
+  if (!box) { raidUI.open = false; raidUI.offer = false; return; }   // you went to another page
+  const html = raidPageHTML();
+  if (!html) { closeRaid(); return; }
+  box.innerHTML = html;
+}
+function raidPageHTML() {
   const R = vil.raid, r = R && R.raid, d = r && raidDef(r.boss);
-  if (!d) { closeRaid(); return; }
+  if (!d) return '';
   const n = raidNumbers(r, d), c = courageNow(), cls = myClass();
   const fl = raidUI.float && Date.now() - raidUI.float.at < 1200 ? raidUI.float : null;
   raidUI.float = null;
@@ -185,7 +193,7 @@ function drawRaid() {
     : (r.status === 'won' ? `<p class="raid-text">The village did it. ${esc(d.n)} is beaten, and everyone who fought gets a share. 📬 Yours goes to your mailbox.</p>`
       : `<p class="raid-text">Time ran out and ${esc(d.n)} slipped away. Everyone who fought still gets half a share. 📬 Yours goes to your mailbox.</p>`)
       + (raidUI.doneSeen !== r.id ? raidDoneHTML(r, d) : '');
-  const html = `<div class="raid-top"><button class="raid-back" data-raid="close" aria-label="Back to the village">‹</button>
+  return `<div class="raid-top"><button class="raid-back" data-raid="close" aria-label="Back">‹</button>
       <div class="raid-title"><small>Tier ${tierOf(d)} · ${esc(tierInfo(tierOf(d)).n)}</small><b>${esc(d.n)}</b></div><div class="raid-ends">${ends}</div></div>
     <div class="raid-phases">${d.phases.map((p, i) => `<i class="${r.status === 'won' || i < r.phase ? 'done' : i === r.phase ? 'now' : ''}"></i>`).join('')}</div>
     <div class="raid-stage${fl ? ' hit' : ''}">${bossArtHTML(d, 'big')}<span class="raid-banner">${esc(banner)}</span>
@@ -198,24 +206,20 @@ function drawRaid() {
       ${tail}
       ${top ? `<div class="label">Fighting today</div><ol class="raid-top-list">${top}</ol>` : ''}
     </div>`;
-  const box = $('#scene-root .scene.raid');
-  if (box) box.innerHTML = html;
-  else $('#scene-root').innerHTML = `<div class="scene-wrap"><div class="scene raid" role="dialog" aria-modal="true" aria-label="${esc(d.n)}">${html}</div></div>`;
 }
 function openRaid() {
   if (!vil.raid || !vil.raid.raid) return;
+  if (!raidUI.open) raidUI.from = curNav();   // where Back goes
   raidUI.open = true;
   if (!wv.data) loadWar().then(() => { if (raidUI.open) drawRaid(); });
-  holdToasts();
-  drawRaid();
+  goPlace('town', 'boss');
   setTimeout(() => maybeTourNow('raid'), 400);
 }
 function closeRaid() {
+  const was = raidUI.open;
   raidUI.open = false;
   raidUI.offer = false;
-  $('#scene-root').innerHTML = '';
-  flushToasts();
-  if (villageOpenNow()) renderView();
+  if (was && sub('town') === 'boss' && state.tab === 'town') goNav(['farm', 'wilds', 'battle', 'village', 'market'].includes(raidUI.from) ? raidUI.from : 'battle');
 }
 async function raidCall(fn, args, quiet) {
   if (raidUI.busy) return null;

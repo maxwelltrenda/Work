@@ -1469,3 +1469,8 @@ span.vw { pointer-events: none; }
 /* the boss is down (or got away) */
 .raid-done.won { border-color: var(--sun); box-shadow: 0 0 30px color-mix(in srgb, var(--sun) 45%, transparent), 0 10px 30px rgba(0,0,0,.6); }
 .raid-done.won .raid-modal-ic { animation: vb-bob 1.6s ease-in-out infinite; }
+
+/* the village boss as a page (the header and bottom bar stay) */
+.scene.raid.raid-page { max-height: none; overflow: visible; border-radius: 18px; animation: none; padding-bottom: 16px; margin-bottom: 8px; }
+.raid-page .raid-back { display: none; }   /* the page's own ‹ Battle does it */
+.raid-page .raid-top { grid-template-columns: 1fr auto; }
