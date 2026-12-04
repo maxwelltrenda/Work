@@ -411,7 +411,14 @@ function viewTown() {
   if (s === 'war') return head + viewWar();
   if (s === 'warshop') return head + (!socialOn() ? signInCard('🍎', 'War shop', ['🏆 Spend War Spoils', '🍎 Blood Apples', '🛡️ Battle gear']) : wv.data ? warShopHTML() : (loadWar(), '<div class="card"><p class="sub">Opening the war shop…</p></div>'));
   if (s === 'yard') return head + viewYard();
-  if (s === 'boss' && raidUI.open) { const h = raidPageHTML(); if (h) return `<div class="scene raid raid-page" id="raid-page" aria-label="Village boss">${h}</div>`; raidUI.open = false; }
+  if (s === 'boss') {   // a boss up (or just beaten, until you've seen the card): straight to the fight, no page in between (Max)
+    const r = vil.raid && vil.raid.raid;
+    if (raidUI.open || (r && (r.status === 'active' || raidUI.doneSeen !== r.id))) {
+      const h = raidPageHTML();
+      if (h) { if (!raidUI.open) { raidUI.open = true; raidUI.from = 'battle'; } return `<div class="scene raid raid-page" id="raid-page" aria-label="Village boss">${h}</div>`; }
+    }
+    raidUI.open = false;
+  }
   if (s === 'boss') return head + viewBossPage();
   if (s === 'hands') return head + viewHands();
   if (s === 'inn') return head + viewInn();
