@@ -15,7 +15,7 @@
       "goals": [
         { "k": "kind", "b": "forge", "t": "Build a forge to arm the whole army", "go": ["town", "army"], "give": { "coins": 300, "items": { "block": 10 } } },
         { "k": "tier", "n": 2, "t": "Raise any building to tier 2", "go": ["town", "army"], "give": { "coins": 400, "items": { "block": 15 } } },
-        { "k": "power", "n": 400, "t": "Reach 800,000 Power", "go": ["town", "army"], "give": { "coins": 500, "items": { "plank": 30 } } },
+        { "k": "power", "n": 600, "t": "Reach 1.2 million Power", "go": ["town", "army"], "give": { "coins": 500, "items": { "plank": 30 } } },
         { "k": "class", "t": "Pick your class for the training yard", "go": ["town", "yard"], "give": { "coins": 250 } },
         { "k": "fightwin", "t": "Win a fight in the training yard", "go": ["town", "yard"], "give": { "coins": 300, "items": { "block": 10 } } }
       ] },
@@ -32,7 +32,7 @@
         { "k": "warwin", "online": true, "t": "Win a raid in a village war", "go": ["town", "war"], "give": { "coins": 1000, "items": { "boss_rune": 20 } } },
         { "k": "enchant", "t": "Enchant a piece of gear at the forge", "go": ["bag", "sheet"], "give": { "coins": 1000 } },
         { "k": "crew", "n": 50, "t": "Fill 50 crew posts", "go": ["town", "army"], "give": { "coins": 1200, "items": { "nails": 40 } } },
-        { "k": "power", "n": 1500, "t": "Reach 3 million Power", "go": ["town", "army"], "give": { "coins": 1500, "items": { "ironbar": 10 } } },
+        { "k": "power", "n": 2200, "t": "Reach 4.4 million Power", "go": ["town", "army"], "give": { "coins": 1500, "items": { "ironbar": 10 } } },
         { "k": "lands", "n": 11, "t": "Push into the Ashen Fells", "go": ["town", "army"], "give": { "coins": 2000, "items": { "ironbar": 15 } } }
       ] },
     { "n": "Iron and Ash", "title": "Warlord of the Fells", "perk": { "k": "dmg", "v": 1, "say": "+1 damage in fights" }, "blurb": "The burnt hills answer to whoever builds on them.",
@@ -40,14 +40,14 @@
         { "k": "tier", "n": 3, "t": "Raise any building to tier 3", "go": ["town", "army"], "give": { "coins": 2500, "items": { "ironbar": 20 } } },
         { "k": "granaries", "n": 3, "t": "Run three granaries", "go": ["town", "army"], "give": { "coins": 3000 } },
         { "k": "combat", "n": 8, "t": "Reach battle level 8", "go": ["town", "yard"], "give": { "coins": 3500, "items": { "silverbar": 10 } } },
-        { "k": "power", "n": 12000, "t": "Reach 24 million Power", "go": ["town", "army"], "give": { "coins": 4000, "items": { "silverbar": 15 } } },
+        { "k": "power", "n": 27000, "t": "Reach 54 million Power", "go": ["town", "army"], "give": { "coins": 4000, "items": { "silverbar": 15 } } },
         { "k": "lands", "n": 21, "t": "Push into the Drowned Weald", "go": ["town", "army"], "give": { "coins": 5000, "items": { "silverbar": 20 } } }
       ] },
     { "n": "The Red Reach", "title": "Blood Moon Sovereign", "perk": { "k": "armyPow", "v": 10, "say": "+10% army power" }, "blurb": "Where the moon hangs lowest, a throne waits.",
       "goals": [
         { "k": "tier", "n": 4, "t": "Raise any building to tier 4", "go": ["town", "army"], "give": { "coins": 6000, "items": { "silverbar": 20 } } },
         { "k": "lands", "n": 31, "t": "Push into the Gravewind Heights", "go": ["town", "army"], "give": { "coins": 8000, "items": { "goldbar": 10 } } },
-        { "k": "power", "n": 60000, "t": "Reach 120 million Power", "go": ["town", "army"], "give": { "coins": 10000, "items": { "goldbar": 15 } } },
+        { "k": "power", "n": 225000, "t": "Reach 450 million Power", "go": ["town", "army"], "give": { "coins": 10000, "items": { "goldbar": 15 } } },
         { "k": "lands", "n": 41, "t": "Push into the Red Moon Reach", "go": ["town", "army"], "give": { "coins": 15000, "items": { "goldbar": 20 } } },
         { "k": "lands", "n": 50, "t": "Take the Moon's Throne", "go": ["town", "army"], "give": { "coins": 25000, "items": { "goldbar": 30 } } }
       ] }

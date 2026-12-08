@@ -8,10 +8,10 @@
   ],
   "regions": [
     { "id": "marches", "n": "The Bramble Marches", "blurb": "Hedge-country past the last farm. Thieves' roads and old barrows.", "power": 0 },
-    { "id": "fells", "n": "The Ashen Fells", "blurb": "Burnt hills where nothing grows back right.", "power": 1500 },
-    { "id": "weald", "n": "The Drowned Weald", "blurb": "A forest that sank into the marsh, bells and all.", "power": 12000 },
-    { "id": "heights", "n": "The Gravewind Heights", "blurb": "Crags where the wind carries voices that aren't there.", "power": 60000 },
-    { "id": "reach", "n": "The Red Moon Reach", "blurb": "Where the Blood Moon hangs lowest. Nobody holds it for long.", "power": 250000 }
+    { "id": "fells", "n": "The Ashen Fells", "blurb": "Burnt hills where nothing grows back right.", "power": 2200 },
+    { "id": "weald", "n": "The Drowned Weald", "blurb": "A forest that sank into the marsh, bells and all.", "power": 27000 },
+    { "id": "heights", "n": "The Gravewind Heights", "blurb": "Crags where the wind carries voices that aren't there.", "power": 225000 },
+    { "id": "reach", "n": "The Red Moon Reach", "blurb": "Where the Blood Moon hangs lowest. Nobody holds it for long.", "power": 1600000 }
   ],
   "lands": [
     { "n": "Hob's Croft", "c": 0 }, { "n": "Thistle Knoll", "c": 250 }, { "n": "Mill Hollow", "c": 600 }, { "n": "Crowfoot Rise", "c": 1500 }, { "n": "Old Toll Bridge", "c": 4000 },
@@ -26,6 +26,7 @@
     { "n": "Hunter's Rest", "c": 700000000 }, { "n": "Cradle of Night", "c": 790000000 }, { "n": "The Thornthrone", "c": 890000000 }, { "n": "Vigil of the Red Moon", "c": 1000000000 }, { "n": "The Moon's Throne", "c": 1200000000 }
   ],
   "might": 2000, "mightNote": "Army power is shown multiplied by might (Max, after Kingdoms at War: a maxed first land is about 5 million, a full army billions). The stored numbers, and every rule on the phone and the server, use them unmultiplied.", "perRegion": 10,
+  "grow": { "pct": 8, "goods": 4, "flat": ["forge", "shrine"], "note": "Max: a land further out holds stronger buildings, and they cost more. Each land's buildings are pct% stronger and pct% dearer in coins than the land before it (goods go up goods% a land), so the first land of the second region is about twice the first land, the last land about 43 times. Region gates are set for that. A forge and a war drum count only your best one, so they are the same, at the same price, on every land." },
   "tiers": {
     "power": [50, 150, 450, 1400, 4500, 15000],
     "cost": [200, 2000, 25000, 300000, 4000000, 50000000],

@@ -18,6 +18,26 @@ const armyRegions = () => Math.ceil(armyLands().length / armyPer());
 const armyTierCap = () => Math.min(6, armyRegions() + 1);
 const tierName = (b, t) => (b.n[t - 1] || b.n[b.n.length - 1]);
 const crewCap = (sp) => { const b = sp && armyBld(sp.b); return b && b.kind === 'war' ? AC().crew.perTier * sp.t : 0; };
+/* A land further out holds stronger buildings, and they cost more (Max): each land is grow.pct% up on the one before
+   (army.json). In thousandths of the first land, built in whole-number steps so the phone and the server agree. */
+const GROW_T = {};
+function landGrow(i, key = 'pct') {
+  const T = GROW_T[key] || (GROW_T[key] = (() => {
+    const g = ((AC().grow || {})[key]) || 0, out = [1000];
+    for (let k = 1; k < AC().lands.length; k++) out.push(Math.round(out[k - 1] * (100 + g) / 100));
+    return out;
+  })());
+  return T[Math.max(0, Math.min(T.length - 1, i | 0))];
+}
+// a forge and a war drum count only your best one, so they're the same on every land
+const bldGrows = b => !!b && !(((AC().grow || {}).flat) || []).includes(b.id);
+const landMul = (i, b, key) => (b && !bldGrows(b) ? 1000 : landGrow(i, key));
+// a war building's stat points, and a granary's coins an hour, at a tier on land i
+const bldPow = (t, i) => Math.round(AC().tiers.power[t - 1] * landGrow(i) / 1000);
+const grainPerHour = (b, t, i) => Math.round(b.perHour[t - 1] * landGrow(i) / 1000);
+const landMulText = i => { const m = landGrow(i) / 1000; return m < 10 ? m.toFixed(1).replace(/\.0$/, '') : String(Math.round(m)); };
+// coins rounded to two figures, the way prices read
+const niceCoins = x => { if (x < 100) return Math.round(x); let p = 1; while (x >= p * 100) p *= 10; return Math.round(x / p) * p; };
 
 function armyRec() {
   if (!state.army) state.army = { lands: [], rations: 0, grainAt: 0, grainBank: 0, pow: { atk: 0, def: 0, spy: 0, watch: 0 }, shrine: 0 };
@@ -25,21 +45,22 @@ function armyRec() {
 }
 // everything the army adds up to, from the buildings as they stand
 function armyCalc(a = state.army) {
-  const T = AC().tiers, cr = AC().crew;
+  const cr = AC().crew;
   const raw = { atk: 0, def: 0, spy: 0, watch: 0 }, crew = { atk: 0, def: 0, spy: 0, watch: 0 };
   let forge = 0, shrine = 0, men = 0, room = 0;
   const grains = [];
-  for (const sp of (a && a.lands) || []) {
-    const b = sp && armyBld(sp.b);
+  const L = (a && a.lands) || [];
+  for (let i = 0; i < L.length; i++) {
+    const sp = L[i], b = sp && armyBld(sp.b);
     if (!b) continue;
     const t = Math.max(1, Math.min(6, sp.t | 0));
     if (b.kind === 'war') {
-      const p = T.power[t - 1], cap = cr.perTier * t, f = a && a.hungry ? 0 : Math.min(1, (sp.c | 0) / cap);
+      const p = bldPow(t, i), cap = cr.perTier * t, f = a && a.hungry ? 0 : Math.min(1, (sp.c | 0) / cap);
       men += Math.min(cap, sp.c | 0); room += cap;
       for (const [k, v] of Object.entries(b.split)) { raw[k] += p * v; crew[k] += p * v * cr.share * f; }
     } else if (b.kind === 'forge') forge = Math.max(forge, b.pct * t);
     else if (b.kind === 'shrine') shrine = Math.max(shrine, t);
-    else if (b.kind === 'granary') grains.push(b.perHour[t - 1]);
+    else if (b.kind === 'granary') grains.push(grainPerHour(b, t, i));
   }
   grains.sort((x, y) => y - x);
   const gb = armyBld('granary') || {};
@@ -99,19 +120,26 @@ function armyBuyLand() {
 }
 
 /* ---- buildings ---- */
-const buildCost = t => ({ coins: AC().tiers.cost[t - 1], items: AC().tiers.items[t - 1] });
-// coins put into a building at this tier (what tearing it down refunds a share of)
+// what building b (or most buildings, with no b) costs at tier t on land i: further out costs more
+function buildCost(t, i = 0, b = null) {
+  const T = AC().tiers, m = landMul(i, b), g = landMul(i, b, 'goods'), items = {};
+  for (const [id, n] of Object.entries(T.items[t - 1] || {})) items[id] = Math.ceil(n * g / 1000);
+  return { coins: niceCoins(T.cost[t - 1] * m / 1000), items };
+}
+// coins put into a building at this tier on the first land
 const spentOn = t => AC().tiers.cost.slice(0, t).reduce((s, x) => s + x, 0);
+// coins put into this building (what tearing it down refunds a share of). Buildings raised before lands grew kept no count.
+const spentIn = sp => (sp.s != null ? sp.s : spentOn(Math.max(1, Math.min(6, sp.t | 0))));
 function armyBuild(i, id) {
   const lands = armyLands(), b = armyBld(id);
   if (!b || !(i >= 0 && i < lands.length) || lands[i]) return false;
-  const c = buildCost(1), miss = costProblems(c);
+  const c = buildCost(1, i, b), miss = costProblems(c);
   if (miss.length) { toast(`A ${tierName(b, 1)} needs ${miss.join(', ')}.`); return false; }
   payCost(c);
-  lands[i] = { b: id, t: 1, c: 0 };
+  lands[i] = { b: id, t: 1, c: 0, s: c.coins };
   state.army.raised = (state.army.raised || 0) + 1;
   armyRecalc();
-  toast(`${b.i} ${tierName(b, 1)} built on ${AC().lands[i].n}${armyGainText(b, 1, 0)}`, 'lvl');
+  toast(`${b.i} ${tierName(b, 1)} built on ${AC().lands[i].n}${armyGainText(b, 1, 0, i)}`, 'lvl');
   return true;
 }
 function armyUpgrade(i) {
@@ -120,20 +148,21 @@ function armyUpgrade(i) {
   if (sp.t >= 6) { toast(`${tierName(b, 6)} is as great as it gets.`); return false; }
   if (sp.t >= armyTierCap()) { toast(`To build past tier ${sp.t}, hold land in ${(AC().regions[armyRegions()] || {}).n || 'the next region'}.`); return false; }
   if (b.kind === 'granary') armyGrainSettle();
-  const c = buildCost(sp.t + 1), miss = costProblems(c);
+  const c = buildCost(sp.t + 1, i, b), miss = costProblems(c);
   if (miss.length) { toast(`${tierName(b, sp.t + 1)} needs ${miss.join(', ')}.`); return false; }
   payCost(c);
+  sp.s = spentIn(sp) + c.coins;
   sp.t++;
   state.army.raised = (state.army.raised || 0) + 1;
   armyRecalc();
-  toast(`${b.i} ${tierName(b, sp.t - 1)} → ${tierName(b, sp.t)}${armyGainText(b, sp.t, sp.t - 1)}`, 'lvl');
+  toast(`${b.i} ${tierName(b, sp.t - 1)} → ${tierName(b, sp.t)}${armyGainText(b, sp.t, sp.t - 1, i)}`, 'lvl');
   return true;
 }
 function armyDemolish(i) {
   const lands = armyLands(), sp = lands[i], b = sp && armyBld(sp.b);
   if (!b) return false;
   if (b.kind === 'granary') armyGrainSettle();
-  const back = Math.floor(spentOn(sp.t) * AC().tiers.refund);
+  const back = Math.floor(spentIn(sp) * AC().tiers.refund);
   state.coins += back;
   lands[i] = null;
   armyRecalc();
@@ -141,23 +170,22 @@ function armyDemolish(i) {
   return true;
 }
 // "+120 ⚔️ Attack" for going from tier `from` to tier `to` (stats before crew)
-function armyGainText(b, to, from) {
-  const P = AC().tiers.power;
+function armyGainText(b, to, from, i = 0) {
   if (b.kind === 'war') {
-    const d = P[to - 1] - (from ? P[from - 1] : 0);
+    const d = bldPow(to, i) - (from ? bldPow(from, i) : 0);
     return ': ' + Object.entries(b.split).map(([k, v]) => `+${fmtN(Math.round(d * v))} ${armyStat(k).i} ${armyStat(k).n}`).join(', ');
   }
   if (b.kind === 'forge') return `: every stat +${b.pct * to}% (if it's your best forge)`;
-  if (b.kind === 'granary') return `: ${fmtN(b.perHour[to - 1])} coins an hour`;
+  if (b.kind === 'granary') return `: ${fmtN(grainPerHour(b, to, i))} coins an hour`;
   if (b.kind === 'shrine') return `: +${to} courage and raids (if it's your best one)`;
   return '';
 }
 // what a building gives at a tier, in a line
-function armyDoesText(b, t) {
-  const P = AC().tiers.power[t - 1];
+function armyDoesText(b, t, i = 0) {
+  const P = bldPow(t, i);
   if (b.kind === 'war') return Object.entries(b.split).map(([k, v]) => `${fmtShort(might(P * v))} ${armyStat(k).i}`).join(' · ') + ` · crew ${AC().crew.perTier * t}`;
   if (b.kind === 'forge') return `Every stat +${b.pct * t}%`;
-  if (b.kind === 'granary') return `${fmtN(b.perHour[t - 1])} coins an hour`;
+  if (b.kind === 'granary') return `${fmtN(grainPerHour(b, t, i))} coins an hour`;
   if (b.kind === 'shrine') return `+${t} most courage, +${t} most raids`;
   return '';
 }
@@ -273,7 +301,7 @@ function armyCollect() {
 function armyValue(s) {
   const a = s.army; if (!a || !Array.isArray(a.lands)) return 0;
   let v = 0;
-  a.lands.forEach((sp, i) => { v += (AC().lands[i] || { c: 0 }).c; if (sp && armyBld(sp.b)) v += spentOn(Math.max(1, Math.min(6, sp.t | 0))); });
+  a.lands.forEach((sp, i) => { v += (AC().lands[i] || { c: 0 }).c; if (sp && armyBld(sp.b)) v += spentIn(sp); });
   return v;
 }
 
@@ -317,10 +345,12 @@ function armySpotSheet(i) {
   const sp = armyLands()[i], L = AC().lands[i];
   if (!L || i >= armyLands().length) return;
   if (!sp) {
-    const c = buildCost(1), miss = costProblems(c);
-    const rows = AC().buildings.map(b => `<div class="store-item">${bldPic(b, 44, 1, regionOfLand(i))}<div class="what"><b>${esc(tierName(b, 1))}</b><small>${esc(armyDoesText(b, 1))}</small><small class="muted">${esc(b.blurb)}</small></div>
-      <button class="btn small" data-act="army-build" data-l="${i}" data-b="${b.id}" ${miss.length ? 'disabled' : ''}>Build</button></div>`).join('');
-    openSheet(`<h2>Build on ${esc(L.n)}</h2><p class="sub">Any building costs ${esc(costText(c))} to raise.</p>${needChips(c, i)}${rows}
+    const c = buildCost(1, i), miss = costProblems(c);
+    const rows = AC().buildings.map(b => { const cb = buildCost(1, i, b), flat = i > 0 && !bldGrows(b);
+      return `<div class="store-item">${bldPic(b, 44, 1, regionOfLand(i))}<div class="what"><b>${esc(tierName(b, 1))}</b><small>${esc(armyDoesText(b, 1, i))}</small><small class="muted">${esc(b.blurb)}${flat ? ` Same on every land: ${esc(costText(cb))}.` : ''}</small></div>
+      <button class="btn small" data-act="army-build" data-l="${i}" data-b="${b.id}" ${costProblems(cb).length ? 'disabled' : ''}>Build</button></div>`; }).join('');
+    const grow = i > 0 ? `<div class="perk-tags start land-grow"><span>💪 ×${landMulText(i)} strength</span><span>🪙 ×${landMulText(i)} cost</span></div>` : '';
+    openSheet(`<h2>Build on ${esc(L.n)}</h2>${grow}<p class="sub">A building here costs ${esc(costText(c))} to raise.</p>${miss.length ? needChips(c, i) : ''}${rows}
       <div class="sheet-btns"><button class="btn small ghost" data-act="sheet-close">Close</button></div>`);
     return;
   }
@@ -328,19 +358,19 @@ function armySpotSheet(i) {
   const cap = crewCap(sp), nx = sp.t + 1;
   const up = sp.t >= 6 ? `<p class="sub">The greatest it can be.</p>`
     : nx > armyTierCap() ? `<div class="perk-tags start"><span>🔒 Tier ${nx}: land in ${esc((AC().regions[armyRegions()] || {}).n || 'the next region')}</span></div>`
-    : (() => { const c = buildCost(nx), miss = costProblems(c); return `<div class="army-up"><b>Next: ${esc(tierName(b, nx))}</b><small>${esc(armyDoesText(b, nx))}</small><small class="muted">${esc(costText(c))}</small>${needChips(c, i)}
+    : (() => { const c = buildCost(nx, i, b), miss = costProblems(c); return `<div class="army-up"><b>Next: ${esc(tierName(b, nx))}</b><small>${esc(armyDoesText(b, nx, i))}</small><small class="muted">${esc(costText(c))}</small>${needChips(c, i)}
         <button class="btn small${miss.length ? '' : ' sun'}" data-act="army-up" data-l="${i}" ${miss.length ? 'disabled' : ''}>Upgrade</button></div>`; })();
   const P = trainPlan(i), one = crewCost(sp.t, 1);
   const crew = cap ? `<div class="army-crew"><div class="row between"><b>Crew</b><span class="num">${sp.c | 0}/${cap}</span></div><div class="bar"><i style="--p:${Math.min(1, (sp.c | 0) / cap).toFixed(3)}"></i></div>
       <div class="perk-tags start"><span>🪖 ${fmtN(one.coins)}c + 🍞 ${fmtN(one.rations)} each</span><span>Full: +${Math.round(AC().crew.share * 100)}%</span></div>
       ${(sp.c | 0) < cap ? `<button class="btn small" data-act="army-train" data-l="${i}" ${P.n ? '' : 'disabled'}>${P.n ? `Train ${P.n}` : 'Need coins and rations'}</button>` : ''}</div>` : '';
-  openSheet(`<div class="sheet-head">${bldPic(b, 64, sp.t, regionOfLand(i))}<div><h2>${esc(tierName(b, sp.t))}</h2><p class="muted">${esc(L.n)} · tier ${sp.t} of 6</p></div></div>
-    <p class="sub">${esc(b.blurb)}</p><p class="sub"><b>Now:</b> ${esc(armyDoesText(b, sp.t))}</p>${crew}${up}
+  openSheet(`<div class="sheet-head">${bldPic(b, 64, sp.t, regionOfLand(i))}<div><h2>${esc(tierName(b, sp.t))}</h2><p class="muted">${esc(L.n)} · tier ${sp.t} of 6${i > 0 && bldGrows(b) ? ` · 💪 ×${landMulText(i)}` : ''}</p></div></div>
+    <p class="sub">${esc(b.blurb)}</p><p class="sub"><b>Now:</b> ${esc(armyDoesText(b, sp.t, i))}</p>${crew}${up}
     <div class="sheet-btns"><button class="btn small ghost" data-act="army-down-ask" data-l="${i}">Tear down</button><button class="btn small ghost" data-act="sheet-close">Close</button></div>`);
 }
 function armyDownAsk(i) {
   const sp = armyLands()[i], b = sp && armyBld(sp.b); if (!b) return;
-  const back = Math.floor(spentOn(sp.t) * AC().tiers.refund);
+  const back = Math.floor(spentIn(sp) * AC().tiers.refund);
   openSheet(`<h2>Tear down the ${esc(tierName(b, sp.t))}?</h2><p class="sub">You get ${fmtN(back)} coins back (${Math.round(AC().tiers.refund * 100)}% of the coins put in). The goods and ${sp.c ? `its ${sp.c} soldiers` : 'its crew'} are gone for good.</p>
     <div class="sheet-btns"><button class="btn small ghost" data-act="army-spot" data-l="${i}">Keep it</button><button class="btn small" data-act="army-down" data-l="${i}">Tear it down</button></div>`);
 }

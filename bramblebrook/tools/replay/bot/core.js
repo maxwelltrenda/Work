@@ -245,11 +245,13 @@
   function armyGoodsWant() {
     if (!state.army || CFG.army === false || typeof buildCost !== 'function') return null;
     const lands = armyLands();
-    let t = 0;
-    if (lands.some(sp => !sp)) t = 1;
-    else { const low = lands.reduce((m, sp) => (sp.t < armyTierCap() ? Math.min(m, sp.t + 1) : m), 99); if (low < 99) t = low; }
-    if (!t || state.coins < AC().tiers.cost[t - 1] * 2 + 120) return null;
-    const c = buildCost(t);
+    let t = 0, at = 0;
+    const empty = lands.findIndex(sp => !sp);
+    if (empty >= 0) { t = 1; at = empty; }
+    else lands.forEach((sp, i) => { if (sp.t < armyTierCap() && (!t || sp.t + 1 < t)) { t = sp.t + 1; at = i; } });
+    if (!t) return null;
+    const c = buildCost(t, at, lands[at] ? armyBld(lands[at].b) : null);
+    if (state.coins < c.coins * 2 + 120) return null;
     return costProblems({ items: c.items }).length ? Object.assign({}, c.items) : null;
   }
   function rawObtainable(id) {
@@ -522,12 +524,14 @@
       if (!state.army) { if (tap('army-land', {}, TIME.buy)) { did = true; log('army: claimed land'); } }
       const kinds = ['barracks', 'palisade', 'granary', 'barracks', 'forge', 'rookery', 'lantern', 'shrine', 'kennels', 'magetower', 'hollow', 'stone'];
       armyLands().forEach((sp, i) => {
-        if (!sp && state.coins >= AC().tiers.cost[0] * 2 + R && !costProblems(buildCost(1)).length && tap('army-build', { l: i, b: kinds[i % kinds.length] }, TIME.buy)) { did = true; log('army: built', kinds[i % kinds.length]); }
+        const kb = kinds[i % kinds.length], cb = !sp && buildCost(1, i, armyBld(kb));
+        if (!sp && state.coins >= cb.coins * 2 + R && !costProblems(cb).length && tap('army-build', { l: i, b: kb }, TIME.buy)) { did = true; log('army: built', kb); }
       });
       const nx = armyNextLand();
       if (nx && armyLands().every(Boolean) && armyPower() >= nx.power && state.coins >= nx.cost * 2 + R && tap('army-land', {}, TIME.buy)) { did = true; log('army: land', nx.n); }
       armyLands().forEach((sp, i) => {
-        if (sp && sp.t < armyTierCap() && !costProblems(buildCost(sp.t + 1)).length && state.coins >= AC().tiers.cost[sp.t] * 2 + R && tap('army-up', { l: i }, TIME.buy)) { did = true; log('army: upgraded', sp.b, sp.t); }
+        const cu = sp && sp.t < armyTierCap() && buildCost(sp.t + 1, i, armyBld(sp.b));
+        if (cu && !costProblems(cu).length && state.coins >= cu.coins * 2 + R && tap('army-up', { l: i }, TIME.buy)) { did = true; log('army: upgraded', sp.b, sp.t); }
       });
       const ac = armyCalc();
       if (ac.perHour && armyGrainNow() >= ac.perHour && tap('army-grain', {}, TIME.tap)) did = true;
