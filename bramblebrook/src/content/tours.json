@@ -200,17 +200,17 @@
     {
      "target": ".bait-row",
      "title": "Bait",
-     "text": "Every cast uses one bait. Worms are cheap at the store. Lures widen the green zone. Glow grubs tempt the legendary fish."
+     "text": "Every cast uses one bait. Worms are cheap at the store. Lures make fish fight less. Glow grubs tempt the legendary fish."
     },
     {
      "target": "#pond",
      "title": "Cast and wait",
-     "text": "Tap Cast, then wait for the bobber to dip. When the bar appears, tap the button again while the marker is inside the green zone."
+     "text": "Tap Cast, then wait for the bobber to dip. When it bites, hold the button to reel the fish in."
     },
     {
      "target": "#cast-btn",
      "title": "One button does it all",
-     "text": "This button casts, reels in and casts again. Tap it the moment the marker is inside the green zone."
+     "text": "Hold it to reel. When the fish runs, let go, or the line snaps. Don't leave the line slack too long either."
     },
     {
      "target": ".finds",

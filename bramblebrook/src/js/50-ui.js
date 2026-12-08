@@ -626,26 +626,40 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => { if (e.target.id === 'vol' && state) { play('pick'); commit(); } });
 /* Only the cast button fishes (the water is just a picture, so scrolling past it never casts). Casting waits for a
-   full tap, so starting a scroll on the button doesn't cast either; reeling in reacts on press, for tight timing. */
-let fishPressed = 0;
+   full tap, so starting a scroll on the button doesn't cast either. Once a fish bites, the button is held: pressing
+   reels, letting go eases off, and the click that ends a hold never casts again by itself. */
+let fishHeld = false, fishSwallow = false;
 document.addEventListener('pointerdown', e => {
   const b = e.target.closest('[data-act="fish-btn"]');
-  if (!b || e.button > 0 || !state || fishing.phase !== 'bite') return;
-  fishPressed = performance.now();
-  fishButton();
+  if (!b || e.button > 0 || !state) return;
+  fishSwallow = fishing.phase === 'bite';
+  if (!fishSwallow) return;
+  e.preventDefault();
+  fishHeld = true;
+  try { b.setPointerCapture(e.pointerId); } catch (_) {}
+  fightHold(true);
 });
+const fishLetGo = () => { if (!fishHeld) return; fishHeld = false; fightHold(false); };
+document.addEventListener('pointerup', fishLetGo);
+document.addEventListener('pointercancel', fishLetGo);
+window.addEventListener('blur', fishLetGo);
+document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('[data-act="fish-btn"]')) e.preventDefault(); });
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target && e.target.id === 'hand-budget') { e.preventDefault(); handBudgetSet('set'); return; }
   if (e.key === 'Enter' && e.target && e.target.id === 'hand-q') { e.preventDefault(); handSearch(); return; }
   if (tour) return;
   if (e.key === 'Escape' && sheetOpen()) { closeSheet(); return; }
-  if (state && state.tab === 'fish' && $('#pond') && e.key === ' ' && !e.target.closest('button, input, textarea') && !sceneOpen && !advRun) { e.preventDefault(); fishButton(); }
+  if (state && state.tab === 'fish' && $('#pond') && e.key === ' ' && !e.target.closest('button, input, textarea') && !sceneOpen && !advRun) {
+    e.preventDefault();
+    if (fishing.phase === 'bite') { if (!e.repeat) fightHold(true); } else if (!e.repeat) fishButton();
+  }
 });
+document.addEventListener('keyup', e => { if (e.key === ' ' && state && fishing.phase === 'bite') fightHold(false); });
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
   if (!el || !state) return;
   const act = el.dataset.act;
-  if (act === 'fish-btn') { if (performance.now() - fishPressed > 800) fishButton(); return; }   // a reel already handled on press
+  if (act === 'fish-btn') { if (fishSwallow) { fishSwallow = false; return; } fishButton(); return; }   // the end of a hold is not a cast
   if (act === 'sheet-close') { if (e.target === el || el.tagName === 'BUTTON') closeSheet(); return; }
   const snap = fxSnap(el);
   if (handle(act, el, e)) { commit(); fxAfter(act, el, snap); }

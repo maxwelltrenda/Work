@@ -1,7 +1,7 @@
 // In-page player bot for Bramblebrook. Evaluated INSIDE the game's IIFE via __bb.ev(source), so every
 // engine function and `state` is in scope. It never edits state directly to gain anything: every action
 // goes through the same handle()/engine call a tap would, and costs simulated seconds of the player's time.
-// The only shortcut: fishing reels are always perfect (reel() is called with the needle in the zone).
+// The only shortcut: fishing fights are always won (reelResult(true), unless CFG.reelSigma adds a person's misses).
 (function () {
   const F = window.__fake;
   const CFG = window.__botCfg || {};
@@ -697,14 +697,14 @@
     cast();
     F.t += 1500; window.__runTimers();
     if (fishing.phase === 'bite') {
-      // aim for the middle of the zone; a person's tap lands with a timing error (CFG.reelSigma seconds, 0 = perfect)
+      // the fight is played on the phone; the bot lands it, or with CFG.reelSigma (a person's sloppiness, 0 = perfect)
+      // misses about as often as a tap that far off the middle of the line's strength would
       const sig = CFG.reelSigma || 0;
       let err = 0;
       if (sig) { const u = Math.random() || 1e-9, v = Math.random(); err = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v) * sig * fishing.speed; }
-      fishing.start = performance.now();
-      fishing.offset = clamp((fishing.zone[0] + fishing.zone[1] / 2) / 100 + err, 0, 0.999);
+      if (fishing.fight) { cancelAnimationFrame(fishing.raf); fishing.fight = null; }
       const c0 = state.coins; inner = 0;
-      reel();
+      reelResult(Math.abs(err) * 100 <= fishing.zone[1] / 2 + 1);
       credit('fish', state.coins - c0 - inner);
       if (fishing.fish && fishing.fish.r === 5) { tot.legendBites = (tot.legendBites || 0) + 1; if (/Caught/.test(fishing.msg)) tot.legendCaught = (tot.legendCaught || 0) + 1; }
       if (!/Caught/.test(fishing.msg)) tot.missed = (tot.missed || 0) + 1;

@@ -1196,7 +1196,7 @@
    "t": "charm",
    "s": 400,
    "rar": "rare",
-   "desc": "+2 to Fishing rolls, catch zone 5% wider",
+   "desc": "+2 to Fishing rolls, a stronger fishing line (+5)",
    "fx": {
     "check:fishing": 2,
     "zone": 5
@@ -2679,7 +2679,7 @@
   },
   "steady": {
    "n": "Steady Hands",
-   "desc": "Fishing catch zone is 10% wider"
+   "desc": "A stronger fishing line (+10): fish fight less"
   },
   "refreshed": {
    "n": "Refreshed",
@@ -4055,7 +4055,7 @@
   {
    "id": "steady",
    "n": "Steady Line",
-   "desc": "Fishing catch zone {v}% wider",
+   "desc": "Fishing line strength +{v}: fish fight less",
    "per": 3,
    "max": 3
   },

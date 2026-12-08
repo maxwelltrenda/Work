@@ -294,13 +294,13 @@ function viewFish() {
 }
 function viewWater(sp) {
   const mine = catchLog.filter(l => l.at === sp.id).slice(0, 6);
-  const logHTML = mine.length ? mine.map(l => `<div class="log-line">${l.html}<span class="t">${esc(l.when)}</span></div>`).join('') : '<p class="muted">Cast, wait for the bobber to dip, then tap when the marker is in the green.</p>';
+  const logHTML = mine.length ? mine.map(l => `<div class="log-line">${l.html}<span class="t">${esc(l.when)}</span></div>`).join('') : '<p class="muted">Cast, and when the bobber dips, hold to reel. Let go when the fish runs.</p>';
   const bait = (id, label, note) => `<button class="bait" data-act="bait" data-id="${id}" aria-pressed="${state.bait === id}">${pic(id, 28)}<span><b>${label}</b><small data-bait="${id}">${have(id)} · ${note}</small></span></button>`;
   const fish = sp.fish.slice().sort((x, y) => y[1] - x[1]);
   const pond = `<div class="pond" id="pond" data-phase="idle">
       <div class="bobber" aria-hidden="true"></div>
       <div class="fish-status" id="fish-status">Pick your bait and cast.</div>
-      <div class="reel" id="reel" hidden><div class="zone" id="zone"></div><div class="needle" id="needle"></div></div>
+      <div class="fight" id="fight" data-on="" aria-hidden="true"><div class="fight-way"><span class="fw-you">🎣</span><i class="fw-line"></i><span class="fw-fish" id="fw-fish"></span></div><div class="fight-line" aria-label="Line tension"><i></i></div></div>
     </div>`;
   const art = placeArt(sp.id);
   // with a picture, the fishing happens on it: the bobber floats on the picture's own water
@@ -311,7 +311,7 @@ function viewWater(sp) {
       ${pond}<button class="btn big" id="cast-btn" data-act="fish-btn">Cast line</button></div>` : placeHero(sp, 'water-back', '') + pond;
   return `<div class="view-head"><h1>Fishing</h1>${weather().id === 'foggy' ? '<p>🌫️ Rare fish are biting</p>' : ''}</div>
     ${scene}
-    <div class="bait-row">${bait('worm', 'Worms', 'basic')}${bait('lure', 'Lures', 'bigger zone')}${bait('glowbait', 'Glow grubs', 'legends')}</div>
+    <div class="bait-row">${bait('worm', 'Worms', 'basic')}${bait('lure', 'Lures', 'easier fight')}${bait('glowbait', 'Glow grubs', 'legends')}</div>
     ${art ? '' : '<button class="btn big" id="cast-btn" data-act="fish-btn">Cast line</button>'}
     ${fishPerks()}
     <div class="card"><div class="label">Caught here</div><div class="log">${logHTML}</div></div>
@@ -331,17 +331,16 @@ function fishPerks() {
   return `<div class="card fish-perks"><div class="row between"><div class="label">Fishing perks</div>${free ? `<span class="chip plain gold">${free} point${free === 1 ? '' : 's'} to spend</span>` : `<button class="linkish" data-act="go" data-tab="bag" data-sub="perks">Next point ›</button>`}</div>${rows}</div>`;
 }
 function updateBaitCounts() {
-  const notes = { worm: 'basic', lure: 'bigger zone', glowbait: 'legends' };
+  const notes = { worm: 'basic', lure: 'easier fight', glowbait: 'legends' };
   for (const b of BAITS) { const el = $(`[data-bait="${b}"]`); if (el) el.textContent = `${have(b)} · ${notes[b]}`; }
 }
 function syncFishDom() {
-  const pond = $('#pond'), btn = $('#cast-btn'), st = $('#fish-status'), reelEl = $('#reel');
+  const pond = $('#pond'), btn = $('#cast-btn'), st = $('#fish-status'), fightEl = $('#fight');
   if (!pond) return;
   pond.dataset.phase = fishing.phase;
-  btn.textContent = { idle: 'Cast line', waiting: 'Wait for a bite…', bite: 'Reel in!', result: 'Cast again' }[fishing.phase];
+  btn.textContent = { idle: 'Cast line', waiting: 'Wait for a bite…', bite: 'Hold to reel', result: 'Cast again' }[fishing.phase];
   if (fishing.msg) st.innerHTML = fishing.msg;
-  reelEl.hidden = fishing.phase !== 'bite';
-  if (fishing.phase === 'bite') { $('#zone').style.left = fishing.zone[0] + '%'; $('#zone').style.width = fishing.zone[1] + '%'; }
+  if (fightEl) { const on = fishing.phase === 'bite'; fightEl.dataset.on = on ? '1' : ''; fightEl.setAttribute('aria-hidden', on ? 'false' : 'true'); }
 }
 
 /* ---- Make ---- */
@@ -595,7 +594,7 @@ function viewSettings() {
       ${state.opts.soundOff ? '' : `<label class="label" for="vol">Volume</label><input type="range" class="vol" id="vol" min="0" max="100" value="${Math.round(volume() * 100)}">`}</div>
     <div class="card"><h2>Help &amp; comfort</h2>
       <div class="toggle"><div class="what"><b>Tutorials</b><small>A short guided tour the first time you open each screen</small></div><button class="switch" role="switch" aria-label="Tutorials" aria-checked="${!state.opts.tipsOff}" data-act="opt" data-id="tipsOff"></button></div>
-      <div class="toggle"><div class="what"><b>Relaxed fishing</b><small>Slower marker, wider green zone, more time to react</small></div><button class="switch" role="switch" aria-label="Relaxed fishing" aria-checked="${!!state.opts.relaxedFish}" data-act="opt" data-id="relaxedFish"></button></div>
+      <div class="toggle"><div class="what"><b>Relaxed fishing</b><small>Fish fight less, the line holds longer, more time to react</small></div><button class="switch" role="switch" aria-label="Relaxed fishing" aria-checked="${!!state.opts.relaxedFish}" data-act="opt" data-id="relaxedFish"></button></div>
       <div class="toggle"><div class="what"><b>Type out story text</b><small>Lines appear letter by letter. Turn off to show each line at once</small></div><button class="switch" role="switch" aria-label="Type out story text" aria-checked="${!state.opts.instantText}" data-act="opt" data-id="instantText"></button></div>
       <div class="row"><button class="btn small ghost" data-act="replay-tours">Show all tutorials again</button></div></div>
     <div class="card"><h2>Save</h2><p class="sub">${where}</p>

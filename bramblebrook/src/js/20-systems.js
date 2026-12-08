@@ -311,7 +311,7 @@ function clearFishTimers() { fishing.timers.forEach(clearTimeout); fishing.timer
 function fishButton() {
   if (fishing.phase === 'idle' || fishing.phase === 'result') return cast();
   if (fishing.phase === 'waiting') { fishing.msg = 'Not yet. Wait for the bobber to dip…'; syncFishDom(); return; }   // an early tap costs nothing
-  if (fishing.phase === 'bite') return reel();
+  if (fishing.phase === 'bite') { fightHold(true); setTimeout(() => fightHold(false), 350); }   // a tap without a press (Enter): a short pull
 }
 function cast() {
   recordMove('fish-cast');
@@ -353,35 +353,79 @@ function bite() {
   }
   const relaxed = state.opts && state.opts.relaxedFish;
   const R = C.core.rarity[r];
+  // the line's strength (the old green zone's width): lures, level, the Steady perk and buffs make a fish fight less
   const width = Math.min(relaxed ? 72 : 62, R.zone + Math.min(12, fl * 0.5) + (lure ? 8 : 0) + (buffOn('steady') ? 10 : 0) + perkVal('steady') + charmFx('zone') + (relaxed ? 14 : 0));
-  Object.assign(fishing, { fish: { id, r }, zone: [5 + Math.random() * (90 - width), width], speed: R.speed * (relaxed ? 0.55 : 1), offset: Math.random() * 2, start: performance.now(), phase: 'bite' });
-  fishing.msg = `<span>Bite!</span><span class="muted">${r === 5 ? 'The line screams. Something enormous!' : r >= 3 ? 'Something big is pulling hard.' : r === 2 ? 'A strong tug.' : 'A nibble.'}</span>`;
+  Object.assign(fishing, { fish: { id, r }, zone: [0, width], speed: R.speed * (relaxed ? 0.65 : 1), phase: 'bite' });
+  fishing.msg = `<span>Bite!</span><span class="muted">${r === 5 ? 'The line screams. Something enormous!' : r >= 3 ? 'Something big is pulling hard.' : r === 2 ? 'A strong tug.' : 'A nibble.'} Hold to reel.</span>`;
   syncFishDom();
   play('bite'); ripple($('#pond'));
-  animateNeedle();
-  fishing.timers.push(setTimeout(() => {
-    if (fishing.phase !== 'bite') return;
-    clearFishTimers(); fishing.phase = 'result'; fishing.msg = 'It got away.'; syncFishDom(); play('miss');
-  }, relaxed ? 7000 : 4200));
+  if (!ENGINE) fightStart();
 }
-function needlePos() {
-  const t = (performance.now() - fishing.start) / 1000 * fishing.speed + fishing.offset;
-  const x = t % 2;
-  return x < 1 ? x : 2 - x;
+/* The fight (Max: "fishing mini game stinks"). Once it bites, hold the button to reel it in. Every so often the fish
+   runs: keep holding and the line pulls tight until it snaps, so let go and let it run, then reel again. Leave the
+   line slack too long and it slips the hook; don't touch it at all and it swims off. Rarer fish run more often and
+   pull harder; a stronger line (the width above) makes every fish fight less. It's all on the phone: the server only
+   hears caught or not, as it always did. Tuned so an attentive player lands commons every time and a legend about
+   one in five without a lure, most of the time with one (tools: scratchpad fishsim). */
+const FIGHT = { reel: 34, back: 6, ease: 60, rest: 15, pull: 46, slack: 1.6, hook: 3.5 };
+function fightStart() {
+  const relaxed = !!(state.opts && state.opts.relaxedFish), t = performance.now();
+  fishing.fight = { T: 0, dist: 100, hold: false, hooked: false, run: 0, next: 0.9 + Math.random() * 0.8, slack: 0, last: t, msg: '',
+    give: clamp(34 / Math.max(8, fishing.zone[1]), 0.5, 1.5) * (relaxed ? 0.6 : 1), sp: fishing.speed,
+    slackMax: FIGHT.slack * (relaxed ? 2 : 1), hookBy: t + FIGHT.hook * 1000 * (relaxed ? 2 : 1) };
+  const f = $('#fw-fish'); if (f) { f.innerHTML = pic(fishing.fish.id, 22 + fishing.fish.r * 4); f.dataset.r = fishing.fish.r; }
+  fightDraw();
+  fishing.raf = requestAnimationFrame(fightTick);
 }
-function animateNeedle() {
-  const n = $('#needle');
-  if (!n || fishing.phase !== 'bite') return;
-  n.style.left = (needlePos() * 100) + '%';
-  fishing.raf = requestAnimationFrame(animateNeedle);
+function fightHold(on) {
+  const F = fishing.fight;
+  if (!F || fishing.phase !== 'bite') return;
+  if (on && !F.hooked) { F.hooked = true; F.last = performance.now(); }
+  F.hold = !!on;
+  const b = $('#cast-btn'); if (b) b.classList.toggle('holding', F.hold);
 }
-function reel() {
-  const pos = needlePos() * 100;
-  const [left, width] = fishing.zone;
-  reelResult(pos >= left - 1 && pos <= left + width + 1);
+function fightTick(t) {
+  const F = fishing.fight;
+  if (!F || fishing.phase !== 'bite') return;
+  const dt = Math.min(0.05, Math.max(0, (t - F.last) / 1000)); F.last = t;
+  if (!F.hooked) { if (t > F.hookBy) return fightEnd(false, 'It got away. Hold the button when it bites.', true); }
+  else {
+    // the fish rests, then runs for a moment
+    if (F.run > 0) { F.run -= dt; if (F.run <= 0) F.next = (1.1 + Math.random() * 1.3) / F.sp; }
+    else if ((F.next -= dt) <= 0) { F.run = (0.35 + Math.random() * 0.45) * F.sp; ripple($('#pond')); if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) {} }
+    const running = F.run > 0;
+    if (F.hold) { F.T += (running ? FIGHT.pull : FIGHT.rest) * F.sp * F.give * dt; F.dist -= FIGHT.reel * (running ? 0.25 : 1) * dt; }
+    else { F.T -= FIGHT.ease * dt; if (running) F.dist += FIGHT.back * F.sp * dt; }
+    F.T = Math.max(0, F.T); F.dist = Math.min(100, F.dist);
+    if (F.hold) F.slack = 0; else if (F.T <= 0 && !running) F.slack += dt;   // letting it run is right, not slack
+    if (F.T >= 100) return fightEnd(false, 'Snap! The line broke. Let go when it runs.');
+    if (F.slack >= F.slackMax) return fightEnd(false, 'The line went slack and it slipped the hook.');
+    if (F.dist <= 0) return fightEnd(true);
+  }
+  fightDraw();
+  fishing.raf = requestAnimationFrame(fightTick);
 }
-// whether the reel landed is the phone's call (it's a timing game); which fish it was, the server rolled at the bite
-function reelResult(hit) {
+function fightDraw() {
+  const F = fishing.fight, el = $('#fight');
+  if (!F || !el) return;
+  el.dataset.on = '1';
+  el.dataset.lv = F.T >= 80 ? 'hot' : F.T >= 55 ? 'warm' : 'ok';
+  el.dataset.run = F.run > 0 ? '1' : '';
+  el.style.setProperty('--t', (F.T / 100).toFixed(3));
+  el.style.setProperty('--d', (F.dist / 100).toFixed(3));
+  const pond = $('#pond'); if (pond) pond.dataset.run = F.run > 0 ? '1' : '';
+  const msg = !F.hooked ? 'Bite! Hold to reel' : F.run > 0 ? (F.hold ? 'It\'s running! Let go!' : 'Let it run…') : F.slack > 0.5 ? 'Slack line! Reel!' : F.hold ? 'Reeling in…' : 'Hold to reel';
+  if (msg !== F.msg) { F.msg = msg; const st = $('#fish-status'); if (st) st.innerHTML = `<span class="${F.run > 0 && F.hold ? 'fs-run' : ''}">${msg}</span>`; }
+}
+function fightEnd(hit, msg, escaped) {
+  cancelAnimationFrame(fishing.raf); fishing.fight = null;
+  const b = $('#cast-btn'); if (b) b.classList.remove('holding');
+  const pond = $('#pond'); if (pond) pond.dataset.run = '';
+  if (escaped) { clearFishTimers(); fishing.phase = 'result'; fishing.msg = msg; syncFishDom(); play('miss'); return; }   // never hooked: no reel, as before
+  reelResult(hit, msg);
+}
+// whether it was landed is the phone's call (it's a game of hands); which fish it was, the server rolled at the bite
+function reelResult(hit, why) {
   recordMove('fish-reel', { hit: !!hit });
   if (!fishing.fish) return;
   clearFishTimers();
@@ -412,7 +456,7 @@ function reelResult(hit) {
     if (r === 5) bloom();
     commit();
   } else {
-    fishing.msg = 'Missed. The line went slack.';
+    fishing.msg = why || 'Missed. The line went slack.';
     syncFishDom();
     play('miss');
   }

@@ -96,7 +96,7 @@ if (ENGINE) {
   openSheet = nop; closeSheet = nop; flushToasts = nop; holdToasts = nop; placeToasts = nop; itemSheet = nop; perkSheet = nop;
   play = nop; bloom = nop; pulse = nop; floatAt = nop; ripple = nop; fxAfter = nop; fxSnap = () => null;
   drawBattle = nop; drawAdventure = nop; renderScene = () => false; mountStage = nop; stageLine = nop; typeLine = nop; stopTyping = nop; finishTyping = () => false; focusScene = nop;
-  syncFishDom = nop; updateBaitCounts = nop; animateNeedle = nop; tickFarm = nop;
+  syncFishDom = nop; updateBaitCounts = nop; fightStart = nop; tickFarm = nop;
   saveLocal = nop; saveCloud = nop; onlineChanged = nop; onlineFlush = nop; refreshOnlineCard = nop; maybeTourNow = nop;
   toast = nop;
   commit = engineSettle;

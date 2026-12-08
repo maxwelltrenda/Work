@@ -245,7 +245,7 @@ p { margin: 0; }
 .fish-head h2, .fish-head p { text-shadow: 0 1px 3px rgba(0, 0, 0, .85); }
 .fish-head .place-stars { color: var(--sun); }
 .fish-scene .pond { background: transparent; border-radius: 0; min-height: 0; padding: 16px; }
-.fish-scene .bobber { top: 38%; box-shadow: 0 2px 0 rgba(0, 0, 0, .35), 0 0 0 3px rgba(255, 255, 255, .25); }
+.fish-scene .bobber { top: 22%; box-shadow: 0 2px 0 rgba(0, 0, 0, .35), 0 0 0 3px rgba(255, 255, 255, .25); }
 .fish-scene #cast-btn { margin: 0 16px 16px; width: auto; justify-self: stretch; }
 .fish-scene .pond { padding-bottom: 12px; }
 .fish-scene .fish-status { background: rgba(8, 10, 22, .74); color: #F4F1E8; backdrop-filter: blur(4px); }
@@ -267,19 +267,41 @@ p { margin: 0; }
 .spot { border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 8px 14px; cursor: pointer; font-weight: 700; }
 .spot[aria-pressed="true"] { background: var(--water); color: var(--dark-ink); border-color: var(--water); }
 .spot.locked { opacity: .5; cursor: default; font-weight: 400; }
-.pond { position: relative; border-radius: 18px; min-height: 210px; overflow: hidden; display: grid; align-content: end; gap: 12px; padding: 16px; user-select: none;
+.pond { position: relative; border-radius: 18px; min-height: 250px; overflow: hidden; display: grid; align-content: end; gap: 12px; padding: 16px; user-select: none;
   background: var(--water-soft);
   background: repeating-radial-gradient(ellipse at 30% 40%, transparent 0 22px, color-mix(in srgb, var(--water) 18%, transparent) 22px 24px), linear-gradient(180deg, var(--water-soft), color-mix(in srgb, var(--water) 45%, var(--water-soft))); }
-.bobber { position: absolute; left: 50%; top: 34%; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%; background: linear-gradient(180deg, var(--berry) 0 50%, #FFF8EC 50%); box-shadow: 0 2px 0 rgba(0,0,0,.2); }
+.bobber { position: absolute; left: 50%; top: 18%; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%; background: linear-gradient(180deg, var(--berry) 0 50%, #FFF8EC 50%); box-shadow: 0 2px 0 rgba(0,0,0,.2); }
 .pond[data-phase="idle"] .bobber, .pond[data-phase="result"] .bobber { opacity: 0; }
 .pond[data-phase="waiting"] .bobber { animation: float 1.8s ease-in-out infinite; }
 .pond[data-phase="bite"] .bobber { animation: tug .22s ease-in-out infinite; }
 @keyframes float { 50% { transform: translateY(5px); } }
 @keyframes tug { 50% { transform: translateY(9px) scale(.9); } }
 .fish-status { position: relative; background: var(--surface); border-radius: 12px; padding: 8px 12px; font-weight: 700; min-height: 48px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.reel { position: relative; height: 26px; border-radius: 99px; background: var(--surface); box-shadow: inset 0 0 0 2px var(--ink); overflow: hidden; }
-.zone { position: absolute; top: 0; bottom: 0; background: var(--accent); opacity: .85; }
-.needle { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: var(--ink); border-radius: 2px; }
+/* the fight: the line from your rod to the fish (it comes closer as you reel), and how tight the line is */
+.fight { display: grid; gap: 8px; padding: 8px 12px 10px; border-radius: 12px; background: rgba(8, 10, 22, .7); backdrop-filter: blur(4px); color: #F4F1E8; }
+.fight[data-on=""] { visibility: hidden; }   /* keeps its room while hidden, so the reel button never jumps when a fish bites */
+.fight-way { position: relative; height: 40px; }
+.fw-you { position: absolute; left: 0; top: 50%; transform: translateY(-50%); font-size: 20px; }
+.fw-line { position: absolute; left: 22px; top: 50%; height: 2px; margin-top: -1px; width: calc((100% - 52px) * var(--d, 1)); background: repeating-linear-gradient(90deg, #f4f1e8 0 6px, transparent 6px 9px); opacity: .8; }
+.fw-fish { position: absolute; top: 50%; left: calc(22px + (100% - 52px) * var(--d, 1)); transform: translate(-50%, -50%); filter: brightness(0) drop-shadow(0 0 4px rgba(150, 200, 255, .55)); opacity: .9; line-height: 0; }
+.fw-fish[data-r="5"] { filter: brightness(0) drop-shadow(0 0 6px rgba(255, 210, 110, .9)); }
+.fight[data-run="1"] .fw-fish { animation: thrash .16s linear infinite; }
+@keyframes thrash { 50% { transform: translate(-50%, -64%) rotate(-14deg); } }
+.fight-line { position: relative; height: 14px; border-radius: 99px; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .2); overflow: hidden; }
+.fight-line::after { content: ''; position: absolute; top: 0; bottom: 0; left: 80%; right: 0; background: rgba(255, 90, 106, .28); }
+.fight-line i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--t, 0) * 100%); background: #7fd28a; border-radius: inherit; }
+.fight[data-lv="warm"] .fight-line i { background: #f1b54c; }
+.fight[data-lv="hot"] .fight-line i { background: #ff5a6a; }
+.fight[data-lv="hot"] .fight-line { animation: lineShake .12s linear infinite; }
+@keyframes lineShake { 50% { transform: translateX(1.5px); } }
+.fs-run { color: #ff8a96; }
+.pond[data-run="1"] .bobber { animation: tug .12s ease-in-out infinite; }
+/* at the water, a toast never takes the tap meant for the cast button under it (a level-up toast listing what it
+   unlocks reached it), and while a fish is on it steps out of sight so the fight stays in view */
+body:has(#cast-btn) .toast { pointer-events: none; }
+body:has(#pond[data-phase="bite"]) .toasts { opacity: 0; transition: opacity .2s; }
+#cast-btn { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#cast-btn.holding { transform: translateY(3px); filter: brightness(1.18); }
 .bait-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .bait { border: 1px solid var(--line); background: var(--surface); border-radius: var(--r-sm); padding: 8px 8px; text-align: left; cursor: pointer; display: flex; gap: 6px; align-items: center; min-width: 0; }
 .bait[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
