@@ -21,15 +21,30 @@ function itemWays(id) {
   if (C.core.store.some(s => s.item === id)) out.push({ i: '🏪', t: 'Buy it at the General store', go: { tab: 'market', sub: 'shops' } });
   return out;
 }
+// up to two pins at once (Max); a third takes the place of the oldest
+const TRACK_MAX = 2;
+// what you're tracking, oldest first (state.track was the single pin before there could be two)
+function tracks() {
+  if (state.track) { state.tracks = [state.track]; delete state.track; }
+  if (!Array.isArray(state.tracks)) state.tracks = [];
+  state.tracks = state.tracks.filter(T => T && I.items[T.id]).slice(-TRACK_MAX);
+  return state.tracks;
+}
 // l: an army land; f: what wanted it on the page ('vil:<id>', 'rec:<id>', 'story'), so "You have enough" goes back there
 function track(id, n, l, f) {
-  state.track = { id, n: Math.max(1, +n || 1), l: l === undefined || l === '' ? null : +l, f: f || null, from: { tab: state.tab, sub: state.sub[state.tab] || '' }, at: now() };
+  const L = tracks(), T = { id, n: Math.max(1, +n || 1), l: l === undefined || l === '' ? null : +l, f: f || null, from: { tab: state.tab, sub: state.sub[state.tab] || '' }, at: now() };
+  const same = L.findIndex(x => x.id === id);
+  let gone = null;
+  if (same >= 0) L.splice(same, 1);
+  L.push(T);
+  if (L.length > TRACK_MAX) gone = L.shift();
   saveLocal();
-  toast(`📌 Tracking ${itemName(id)}`, 'lvl');
+  toast(`📌 Tracking ${itemName(id)}${gone ? ` (stopped ${itemName(gone.id)})` : ''}`, 'lvl');
 }
-function trackDone() {
-  const T = state.track; if (!T) return;
-  state.track = null; saveLocal();
+function trackStop(i) { const L = tracks(); if (L[i]) { L.splice(i, 1); saveLocal(); } }
+function trackDone(i = 0) {
+  const L = tracks(), T = L[i]; if (!T) return;
+  L.splice(i, 1); saveLocal();
   if (T.l != null && armyLands()[T.l]) { goPlace('town', 'army'); setTimeout(() => armySpotSheet(T.l), 60); return; }
   if (T.f === 'story') { openJournal(); return; }
   if (!T.from || !T.from.tab) { toast(`✓ ${fmtN(T.n)} ${itemName(T.id)} ready`); return; }
@@ -43,10 +58,10 @@ function trackDone() {
   }, 80);
 }
 const trackDoneText = T => (T.l != null ? 'go upgrade' : T.f === 'story' ? 'hand them in' : T.f && T.f.startsWith('vil:') ? 'go give them' : T.f && T.f.startsWith('rec:') ? 'go make it' : 'go back');
-// the full card, opened from the badge
-function trackCard() {
-  const T = state.track;
-  if (!T || !I.items[T.id]) return '';
+// the full card, opened from its badge
+function trackCard(i = 0) {
+  const T = tracks()[i];
+  if (!T) return '';
   const got = have(T.id), done = got >= T.n;
   const bar = `<span class="xpbar trk-bar"><i style="width:${Math.min(100, Math.round(got / T.n * 100))}%"></i><b>${fmtN(Math.min(got, T.n))} / ${fmtN(T.n)}</b></span>`;
   let steps = '';
@@ -66,20 +81,21 @@ function trackCard() {
   }
   return `<div class="trk-card${done ? ' done' : ''}"><div class="trk-head">${pic(T.id, 34)}<div class="trk-meta"><span class="trk-label">📌 Tracking</span><b>${esc(itemName(T.id))}</b>${bar}</div>
       </div>
-    ${done ? `<button class="gbtn gold big" data-act="track-done">✓ You have enough · ${trackDoneText(T)}</button>` : steps}</div>`;
+    ${done ? `<button class="gbtn gold big" data-act="track-done" data-i="${i}">✓ You have enough · ${trackDoneText(T)}</button>` : steps}</div>`;
 }
-function trackSheet() {
-  if (!state.track) return;
-  openSheet(`<div data-sheet="track"></div>${trackCard()}<div class="sheet-btns"><button class="btn small ghost" data-act="track-stop">Stop tracking</button><button class="btn small ghost" data-act="sheet-close">Close</button></div>`);
+function trackSheet(i = 0) {
+  if (!tracks()[i]) return;
+  openSheet(`<div data-sheet="track"></div>${trackCard(i)}<div class="sheet-btns"><button class="btn small ghost" data-act="track-stop" data-i="${i}">Stop tracking</button><button class="btn small ghost" data-act="sheet-close">Close</button></div>`);
 }
-// the badge in the corner: what you're tracking and how many
+// the badges in the corner: what you're tracking and how many, one each
 function renderTrackPip() {
   let el = document.getElementById('track-pip');
   if (!el) { el = document.createElement('div'); el.id = 'track-pip'; document.body.appendChild(el); }
-  const T = state && state.track;
-  if (!T || !I.items[T.id]) { el.innerHTML = ''; return; }
-  const got = have(T.id), done = got >= T.n;
-  el.innerHTML = `<button class="trk-pip${done ? ' done' : ''}" data-act="track-open" aria-label="Tracking ${esc(itemName(T.id))}: ${got} of ${T.n}">${pic(T.id, 22)}<b>${done ? '✓' : `${fmtShort(Math.min(got, T.n))}/${fmtShort(T.n)}`}</b></button>`;
+  const L = state ? tracks() : [];
+  el.innerHTML = L.map((T, i) => {
+    const got = have(T.id), done = got >= T.n;
+    return `<button class="trk-pip${done ? ' done' : ''}" data-act="track-open" data-i="${i}" aria-label="Tracking ${esc(itemName(T.id))}: ${got} of ${T.n}">${pic(T.id, 22)}<b>${done ? '✓' : `${fmtShort(Math.min(got, T.n))}/${fmtShort(T.n)}`}</b></button>`;
+  }).join('');
 }
 // what's missing from a cost, as tap-to-track chips (coins are just shown)
 function needChips(c, l) {
