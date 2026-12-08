@@ -30,6 +30,9 @@ function subtabs(t, dots = {}) {
   }).join('')}</div>`;
 }
 const lockedCard = (title, unlockId) => `<div class="card locked-card"><h2>${esc(title)}</h2><p>${esc(unlockHint(unlockId))}</p></div>`;
+// "2/3 Crayfish": when you're short it's a button that tracks the item in the corner (Max: needs are trackable)
+const needChip = (id, n) => have(id) >= n ? chip(id, `${n}/${n}`, '')
+  : `<button class="chip short trk-chip" data-act="track" data-id="${id}" data-n="${n}">${pic(id, 20)} ${fmtN(have(id))}/${fmtN(n)} ${esc(itemName(id))} <span class="need-trk">📌</span></button>`;
 const progressBar = (a, b) => `<span class="bar"><i style="--p:${b ? clamp(a / b, 0, 1).toFixed(3) : 0}"></i></span>`;
 
 function storyBanner() {
@@ -357,7 +360,7 @@ function recipeList(list, isOpen, act, skill, all) {
   const next = list.filter(r => !isOpen(r)).slice(0, all ? 99 : 2);
   const card = (r, locked) => {
     const it = I.items[r.id], m = locked ? 0 : maxMake(r), batch = Math.min(m, perkCount('batchmake'));
-    const needs = Object.entries(r.need).map(([id, q]) => chip(id, `${have(id)}/${q}`, have(id) >= q ? '' : 'short')).join('');
+    const needs = Object.entries(r.need).map(([id, q]) => (have(id) >= q ? chip(id, `${have(id)}/${q}`, '') : needChip(id, q))).join('');
     const ml = I.meal[r.id];
     const effect = ml && ml.use ? ml.use : r.use ? r.use : ml ? [ml.stamina ? `+${ml.stamina} stamina` : '', ml.buff ? `${I.buffs[ml.buff].n} ${ml.mins}m` : ''].filter(Boolean).join(' · ') : r.upgrade ? 'Farm improvement' : '';
     const lockWhy = !unlocked(r.unlock) ? unlockHint(r.unlock) : `${skillName(skill)} Lv ${r.lvl}`;
@@ -438,7 +441,7 @@ function viewPeople() {
     if (!q) reqHTML = `<p class="quote muted">"${esc(fill(pickLineFor(v.id)))}"</p>`;
     else if (!reqMet(q.req)) reqHTML = `<p class="sub">No request right now. Check back ${esc(reqProblems(q.req).join(', '))}.</p>`;
     else reqHTML = `<p class="quote">"${esc(fill(q.say))}"</p>
-      <div class="needs">${Object.entries(q.want).map(([id, n]) => chip(id, `${Math.min(have(id), n)}/${n}`, have(id) >= n ? '' : 'short')).join('')}</div>
+      <div class="needs">${Object.entries(q.want).map(([id, n]) => needChip(id, n)).join('')}</div>
       <p class="reward">Reward: ${esc(giveSummary(q.give))} · +friendship</p>
       <div><button class="btn small" data-act="deliver" data-id="${v.id}" ${canDeliver(v.id) ? '' : 'disabled'}>Give items</button></div>`;
     return `<div class="card npc">${folk(v.id, 48)}

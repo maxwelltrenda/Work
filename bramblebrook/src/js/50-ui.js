@@ -263,8 +263,7 @@ function journalHTML() {
         const [a, b] = stepProgress(s);
         if (s.type === 'deliver') {
           // anything you're short of is a button: tap it to track it in the corner
-          extra = `<div class="needs" style="margin-top:4px">${Object.entries(s.want).map(([id, n]) => have(id) >= n ? chip(id, `${n}/${n}`, '')
-            : `<button class="chip short trk-chip" data-act="track" data-id="${id}" data-n="${n}">${pic(id, 20)} ${fmtN(have(id))}/${fmtN(n)} ${esc(itemName(id))} <span class="need-trk">📌</span></button>`).join('')}</div>`;
+          extra = `<div class="needs" style="margin-top:4px">${Object.entries(s.want).map(([id, n]) => needChip(id, n)).join('')}</div>`;
           // a delivery bigger than the barn holds is a hidden wall unless we say so
           const most = Math.max(...Object.values(s.want));
           if (most > cap()) { const fit = C.core.barn.find(b => b.cap >= most); extra += `<p class="sub barn-note">Your barn holds ${fmtN(cap())} of each item. ${fit ? `Upgrade to the ${esc(fit.n)} in Town › Shops to carry ${fmtN(most)}.` : 'Upgrade it in Town › Shops.'}</p>`; }
