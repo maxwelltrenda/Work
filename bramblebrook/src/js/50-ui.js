@@ -263,7 +263,7 @@ function journalHTML() {
         const [a, b] = stepProgress(s);
         if (s.type === 'deliver') {
           // anything you're short of is a button: tap it to track it in the corner
-          extra = `<div class="needs" style="margin-top:4px">${Object.entries(s.want).map(([id, n]) => needChip(id, n)).join('')}</div>`;
+          extra = `<div class="needs" style="margin-top:4px">${Object.entries(s.want).map(([id, n]) => needChip(id, n, 'story')).join('')}</div>`;
           // a delivery bigger than the barn holds is a hidden wall unless we say so
           const most = Math.max(...Object.values(s.want));
           if (most > cap()) { const fit = C.core.barn.find(b => b.cap >= most); extra += `<p class="sub barn-note">Your barn holds ${fmtN(cap())} of each item. ${fit ? `Upgrade to the ${esc(fit.n)} in Town › Shops to carry ${fmtN(most)}.` : 'Upgrade it in Town › Shops.'}</p>`; }
@@ -291,7 +291,7 @@ function journalHTML() {
 function journalButton(st) {
   if (st.kind === 'deliver' && !st.ready) {
     const short = Object.entries(st.want).find(([id, n]) => have(id) < n);
-    if (short) return `<button class="btn" data-act="track" data-id="${short[0]}" data-n="${short[1]}">📌 Track ${esc(itemName(short[0]))}</button>`;
+    if (short) return `<button class="btn" data-act="track" data-id="${short[0]}" data-n="${short[1]}" data-for="story">📌 Track ${esc(itemName(short[0]))}</button>`;
   }
   return `<button class="btn" data-act="story" ${st.kind === 'progress' ? 'disabled' : ''}>${esc(st.kind === 'progress' ? 'Keep going: ' + st.text : st.btn)}</button>`;
 }
@@ -310,7 +310,7 @@ function handle(act, el, e) {
   switch (act) {
     case 'tab': goNav(el.dataset.tab); return false;
     case 'go': goPlace(el.dataset.tab, el.dataset.sub || ''); return false;
-    case 'track': track(id, el.dataset.n, el.dataset.l); closeSheet(); renderTrackPip(); return false;
+    case 'track': track(id, el.dataset.n, el.dataset.l, el.dataset.for); closeSheet(); renderTrackPip(); return false;
     case 'track-open': trackSheet(); return false;
     case 'look-edit': createCharacter(false, ['race', 'look']); return false;
     case 'track-stop': state.track = null; saveLocal(); closeSheet(); renderTrackPip(); return false;

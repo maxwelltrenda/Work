@@ -1346,6 +1346,8 @@ body.touring .trk-pip, body:has(#scene-root .scene-wrap) .trk-pip { display: non
 .perk-tags span.low { border-color: rgba(255, 107, 122, .7); color: #ff9aa4; }
 .trk-chip { cursor: pointer; font: inherit; color: inherit; }
 .trk-chip .need-trk { margin-left: 2px; }
+#view .trk-back { animation: trk-back 1.8s ease-out !important; }
+@keyframes trk-back { 0%, 30% { box-shadow: 0 0 0 3px var(--sun), 0 0 24px rgba(227, 174, 79, .45); } 100% { box-shadow: 0 0 0 0 transparent; } }
 
 /* the village as a place: its ground (village.png) and each building on its spot (vilbld.png, tools/compose_village.py) */
 .vil-scene { --par: 0; position: relative; width: 100%; aspect-ratio: var(--cols) / var(--rows); background: #070a05; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 8px 22px rgba(0,0,0,.45); margin-bottom: 12px; isolation: isolate; }

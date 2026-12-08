@@ -21,16 +21,28 @@ function itemWays(id) {
   if (C.core.store.some(s => s.item === id)) out.push({ i: '🏪', t: 'Buy it at the General store', go: { tab: 'market', sub: 'shops' } });
   return out;
 }
-function track(id, n, l) {
-  state.track = { id, n: Math.max(1, +n || 1), l: l === undefined || l === '' ? null : +l, at: now() };
+// l: an army land; f: what wanted it on the page ('vil:<id>', 'rec:<id>', 'story'), so "You have enough" goes back there
+function track(id, n, l, f) {
+  state.track = { id, n: Math.max(1, +n || 1), l: l === undefined || l === '' ? null : +l, f: f || null, from: { tab: state.tab, sub: state.sub[state.tab] || '' }, at: now() };
   saveLocal();
   toast(`📌 Tracking ${itemName(id)}`, 'lvl');
 }
 function trackDone() {
   const T = state.track; if (!T) return;
   state.track = null; saveLocal();
-  if (T.l != null && armyLands()[T.l]) { goPlace('town', 'army'); setTimeout(() => armySpotSheet(T.l), 60); }
+  if (T.l != null && armyLands()[T.l]) { goPlace('town', 'army'); setTimeout(() => armySpotSheet(T.l), 60); return; }
+  if (T.f === 'story') { openJournal(); return; }
+  if (!T.from || !T.from.tab) { toast(`✓ ${fmtN(T.n)} ${itemName(T.id)} ready`); return; }
+  goPlace(T.from.tab, T.from.sub);
+  // back on the page: bring what wanted it into view and light it up
+  if (T.f) setTimeout(() => {
+    const e = document.querySelector(`#view [data-for="${T.f}"]`);
+    if (!e) return;
+    e.scrollIntoView({ block: 'center' });
+    e.classList.add('trk-back'); setTimeout(() => e.classList.remove('trk-back'), 1800);
+  }, 80);
 }
+const trackDoneText = T => (T.l != null ? 'go upgrade' : T.f === 'story' ? 'hand them in' : T.f && T.f.startsWith('vil:') ? 'go give them' : T.f && T.f.startsWith('rec:') ? 'go make it' : 'go back');
 // the full card, opened from the badge
 function trackCard() {
   const T = state.track;
@@ -54,7 +66,7 @@ function trackCard() {
   }
   return `<div class="trk-card${done ? ' done' : ''}"><div class="trk-head">${pic(T.id, 34)}<div class="trk-meta"><span class="trk-label">📌 Tracking</span><b>${esc(itemName(T.id))}</b>${bar}</div>
       </div>
-    ${done ? `<button class="gbtn gold big" data-act="track-done">✓ You have enough${T.l != null ? ' · go upgrade' : ''}</button>` : steps}</div>`;
+    ${done ? `<button class="gbtn gold big" data-act="track-done">✓ You have enough · ${trackDoneText(T)}</button>` : steps}</div>`;
 }
 function trackSheet() {
   if (!state.track) return;

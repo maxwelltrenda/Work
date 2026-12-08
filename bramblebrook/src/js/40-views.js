@@ -31,8 +31,8 @@ function subtabs(t, dots = {}) {
 }
 const lockedCard = (title, unlockId) => `<div class="card locked-card"><h2>${esc(title)}</h2><p>${esc(unlockHint(unlockId))}</p></div>`;
 // "2/3 Crayfish": when you're short it's a button that tracks the item in the corner (Max: needs are trackable)
-const needChip = (id, n) => have(id) >= n ? chip(id, `${n}/${n}`, '')
-  : `<button class="chip short trk-chip" data-act="track" data-id="${id}" data-n="${n}">${pic(id, 20)} ${fmtN(have(id))}/${fmtN(n)} ${esc(itemName(id))} <span class="need-trk">📌</span></button>`;
+const needChip = (id, n, f = '') => have(id) >= n ? chip(id, `${n}/${n}`, '')
+  : `<button class="chip short trk-chip" data-act="track" data-id="${id}" data-n="${n}"${f ? ` data-for="${f}"` : ''}>${pic(id, 20)} ${fmtN(have(id))}/${fmtN(n)} ${esc(itemName(id))} <span class="need-trk">📌</span></button>`;
 const progressBar = (a, b) => `<span class="bar"><i style="--p:${b ? clamp(a / b, 0, 1).toFixed(3) : 0}"></i></span>`;
 
 function storyBanner() {
@@ -360,11 +360,11 @@ function recipeList(list, isOpen, act, skill, all) {
   const next = list.filter(r => !isOpen(r)).slice(0, all ? 99 : 2);
   const card = (r, locked) => {
     const it = I.items[r.id], m = locked ? 0 : maxMake(r), batch = Math.min(m, perkCount('batchmake'));
-    const needs = Object.entries(r.need).map(([id, q]) => (have(id) >= q ? chip(id, `${have(id)}/${q}`, '') : needChip(id, q))).join('');
+    const needs = Object.entries(r.need).map(([id, q]) => (have(id) >= q ? chip(id, `${have(id)}/${q}`, '') : needChip(id, q, 'rec:' + r.id))).join('');
     const ml = I.meal[r.id];
     const effect = ml && ml.use ? ml.use : r.use ? r.use : ml ? [ml.stamina ? `+${ml.stamina} stamina` : '', ml.buff ? `${I.buffs[ml.buff].n} ${ml.mins}m` : ''].filter(Boolean).join(' · ') : r.upgrade ? 'Farm improvement' : '';
     const lockWhy = !unlocked(r.unlock) ? unlockHint(r.unlock) : `${skillName(skill)} Lv ${r.lvl}`;
-    return `<div class="card recipe${locked ? ' locked' : ''}">${favStar(r.id)}<span class="big-ico">${pic(r.id, 40)}</span>
+    return `<div class="card recipe${locked ? ' locked' : ''}" data-for="rec:${r.id}">${favStar(r.id)}<span class="big-ico">${pic(r.id, 40)}</span>
       <div class="recipe-name"><b>${(r.out || 1) > 1 ? r.out + '× ' : ''}${esc(it.n)}</b><span class="muted num" style="font-size:13px">${locked ? esc(lockWhy) : `sells ${priceOf(r.id)}c${effect ? ' · ' + esc(effect) : ''}`}</span></div>
       <div class="needs">${needs}</div>
       ${locked ? '' : `<div class="row"><button class="btn small" data-act="${act}" data-id="${r.id}" data-n="1" ${m ? '' : 'disabled'}>${act === 'cook' ? 'Cook' : 'Craft'}</button>
@@ -441,10 +441,10 @@ function viewPeople() {
     if (!q) reqHTML = `<p class="quote muted">"${esc(fill(pickLineFor(v.id)))}"</p>`;
     else if (!reqMet(q.req)) reqHTML = `<p class="sub">No request right now. Check back ${esc(reqProblems(q.req).join(', '))}.</p>`;
     else reqHTML = `<p class="quote">"${esc(fill(q.say))}"</p>
-      <div class="needs">${Object.entries(q.want).map(([id, n]) => needChip(id, n)).join('')}</div>
+      <div class="needs">${Object.entries(q.want).map(([id, n]) => needChip(id, n, 'vil:' + v.id)).join('')}</div>
       <p class="reward">Reward: ${esc(giveSummary(q.give))} · +friendship</p>
       <div><button class="btn small" data-act="deliver" data-id="${v.id}" ${canDeliver(v.id) ? '' : 'disabled'}>Give items</button></div>`;
-    return `<div class="card npc">${folk(v.id, 48)}
+    return `<div class="card npc" data-for="vil:${v.id}">${folk(v.id, 48)}
       <div class="npc-body"><div class="npc-head"><b>${esc(v.n)}</b><span class="hearts" aria-label="${h} of ${max} hearts">${'♥'.repeat(h)}${'♡'.repeat(max - h)}</span></div>
       <p class="sub">${esc(v.role)}</p>
       ${step ? `<button class="story" data-act="story"><span class="label">Main story</span><p>${esc(st.text)}</p><span class="go">${esc(st.btn)}</span></button>` : ''}
