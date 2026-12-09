@@ -112,8 +112,11 @@ export function myDayPages(ctx) {
     // ---- mine, ready to do
     const open = (t) => !['Done', 'Skipped', 'Missed'].includes(t.status);
     const ckMine = ck.filter((t) => open(t) && onMe(t.who) && !meIn(t));
-    const ckToday = ckMine.filter((t) => t.day === todayName);
-    const ckLater = ckMine.filter((t) => t.day !== todayName).sort((a, b) => WEEK.indexOf(a.day) - WEEK.indexOf(b.day));
+    // Days earlier this week that weren't finished stay on the list until the week ends.
+    const isPast = (d) => WEEK.includes(d) && WEEK.indexOf(d) < WEEK.indexOf(todayName);
+    const dueNow = (t) => t.day === todayName || isPast(t.day);
+    const ckToday = ckMine.filter(dueNow).sort((a, b) => WEEK.indexOf(a.day) - WEEK.indexOf(b.day));
+    const ckLater = ckMine.filter((t) => !dueNow(t)).sort((a, b) => WEEK.indexOf(a.day) - WEEK.indexOf(b.day));
     // Maintenance by WHEN: today (due, late, or one of its set days), this week (to Monday), later.
     const wkEnd = (() => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 5) % 7) + 6); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
     const at = (r) => whenOf(r, taskBy[r.task_id], today);
@@ -126,16 +129,16 @@ export function myDayPages(ctx) {
     const todoLater = todos.filter((t) => t.due_on && t.due_on > today).sort((a, b) => a.due_on.localeCompare(b.due_on));
 
     // ---- up for grabs (nobody on it)
-    const grabCk = ck.filter((t) => open(t) && !names(t.who).length && t.day === todayName);
+    const grabCk = ck.filter((t) => open(t) && !names(t.who).length && dueNow(t)).sort((a, b) => WEEK.indexOf(a.day) - WEEK.indexOf(b.day));
     // Custodians see the whole day's Custodial list, not only what they're on.
-    const teamCk = person.role === 'custodian' ? ck.filter((t) => open(t) && t.day === todayName && names(t.who).length && !onMe(t.who) && !meIn(t)) : [];
+    const teamCk = person.role === 'custodian' ? ck.filter((t) => open(t) && dueNow(t) && names(t.who).length && !onMe(t.who) && !meIn(t)).sort((a, b) => WEEK.indexOf(a.day) - WEEK.indexOf(b.day)) : [];
     const grabPm = pmCurrent.filter((r) => ['open', 'missed'].includes(r.status) && !(taskBy[r.task_id]?.assignees || []).length && !r.timer_started_at && (r.due_on < today || at(r) <= today));
 
     const [ckN, pmN] = await Promise.all([loadNotes(sb, 'custodial', ck.map((t) => t.id)), loadNotes(sb, 'maintenance', pmCurrent.map((r) => r.id))]);
     const row = ({ tag, cls, title, meta, actions, notes = '' }) => `<div class="md-row"><span class="md-tag ${cls}">${tag}</span>
       <div class="md-body"><b>${title}</b>${meta ? `<span>${meta}</span>` : ''}${notes}</div><div class="md-act">${actions || ''}</div></div>`;
     const ckRow = (t, running) => row({ tag: 'Custodial', cls: 'cust', title: esc(t.name),
-      meta: [running ? `${live(t.worked_seconds, t.timer_started_at)} · since ${clock(t.timer_started_at)}` : t.timer_started_at && (t.clocked || []).length ? `<b>${(t.clocked || []).map((n) => esc(String(n).split(' ')[0])).join(', ')} clocked in</b>` : t.worked_seconds ? `${dur(t.worked_seconds)} so far` : '', t.day && t.day !== todayName ? t.day : '', names(t.who).length > 1 ? `with ${names(t.who).filter((n) => n.toLowerCase() !== lc).map(esc).join(', ')}` : ''].filter(Boolean).join(' · '),
+      meta: [running ? `${live(t.worked_seconds, t.timer_started_at)} · since ${clock(t.timer_started_at)}` : t.timer_started_at && (t.clocked || []).length ? `<b>${(t.clocked || []).map((n) => esc(String(n).split(' ')[0])).join(', ')} clocked in</b>` : t.worked_seconds ? `${dur(t.worked_seconds)} so far` : '', t.day && t.day !== todayName ? (isPast(t.day) ? `<b>Left from ${t.day}</b>` : t.day) : '', names(t.who).length > 1 ? `with ${names(t.who).filter((n) => n.toLowerCase() !== lc).map(esc).join(', ')}` : ''].filter(Boolean).join(' · '),
       notes: notesList(ckN[t.id], esc, person.id, isAdmin?.()),
       actions: `${noteButton('custodial', t.id, (ckN[t.id] || []).length)}<button class="btn small${running ? ' b-running' : ''}" data-md-ck="${t.id}" data-run="${running ? 0 : 1}">${running ? '■ Stop' : '▶ Start'}</button><button class="btn small" data-md-ckdone="${t.id}">✓ Done</button>` });
     const OFTEN = { once: 'One time', weekly: 'Every week', biweekly: 'Every 2 weeks', monthly: 'Monthly', quarterly: 'Quarterly', yearly: 'Yearly' };
@@ -172,7 +175,7 @@ export function myDayPages(ctx) {
       ${laterRows.length ? sect('This week', `by Monday`, laterRows, '') : ''}
       ${afterRows.length ? `<details class="md-later" data-keep="later"><summary>${sect('Later', `${afterRows.length} after this week · tap to see`, [], '')}</summary><div class="md-list card">${afterRows.join('')}</div></details>` : ''}
       ${grabRows.length ? sect('Up for grabs', 'nobody on these yet · starting one puts you on it', grabRows, '') : ''}
-      ${teamCk.length ? sect("Rest of today's Custodial list", 'others are on these · tap ▶ Start to join', teamCk.map((t) => ckRow(t, false)), '') : ''}
+      ${teamCk.length ? sect("Rest of the Custodial list", 'today and anything left from earlier this week · others are on these · tap ▶ Start to join', teamCk.map((t) => ckRow(t, false)), '') : ''}
       ${todos.length || isAdmin?.() ? sect(`When you're free${isAdmin?.() ? ' <button type="button" class="btn small md-free-add" data-md-free>+ Add for someone</button>' : ''}`, 'optional · no due date', todos.map((t) => { const run = freeRun(t.id); const secs = freeSecs(t.id);
         return row({ tag: 'Optional', cls: 'todo', title: esc(t.title),
           meta: [run ? `<b>⏱ Timing</b> · since ${clock(run.started_at)}` : secs >= 60 ? `${dur(secs)} so far` : '', t.notes ? esc(t.notes) : '', t.created_by && t.created_by !== myName ? `from ${esc(String(t.created_by).split(' ')[0])}` : ''].filter(Boolean).join(' · '),

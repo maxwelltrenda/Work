@@ -480,9 +480,11 @@ export function boardPages(ctx) {
     const open = (t) => !['Done', 'Skipped', 'Missed'].includes(t.status);
     const leftToday = tasks.filter((t) => t.day === todayName && open(t)).length;
     const leftWeek = tasks.filter(open).length;
-    // Today first, then the rest of the week, then the days already past.
+    // Today first, then earlier days that still have tasks left (they stay until the
+    // week ends), then the rest of the week, then earlier days that are all done.
     const ti = DAYS.indexOf(todayName);
-    const order = [...DAYS.slice(ti, 7), ...DAYS.slice(0, ti), 'Detail Work'];
+    const pastLeft = DAYS.slice(0, ti).filter((d) => tasks.some((t) => t.day === d && open(t)));
+    const order = [todayName, ...pastLeft, ...DAYS.slice(ti + 1, 7), ...DAYS.slice(0, ti).filter((d) => !pastLeft.includes(d)), 'Detail Work'];
     const tabs = [['week', 'This week'], ['template', `Repeating tasks <b>${nRepeat}</b>`], ['log', 'Past weeks']];
 
     // Same frame as the Maintenance page: heading, numbers, pulled-to, tabs + Add task.
@@ -501,8 +503,9 @@ export function boardPages(ctx) {
         if (!items.length) return '';
         const left = items.filter((t) => !['Done', 'Skipped'].includes(t.status)).length;
         const isToday = d === todayName;
-        const isOpen = ckOpenDays ? ckOpenDays.has(d) : isToday;
-        return `<details class="b-group b-day${isToday ? ' today' : ''}" data-ckgroup="${d}"${isOpen ? ' open' : ''}><summary><span class="b-gname">${isToday ? `Today · ${d}` : d}</span><span class="muted">${left ? `${left} to do` : 'all done ✓'}</span></summary>
+        const leftOver = pastLeft.includes(d);
+        const isOpen = ckOpenDays ? ckOpenDays.has(d) : isToday || leftOver;
+        return `<details class="b-group b-day${isToday ? ' today' : ''}" data-ckgroup="${d}"${isOpen ? ' open' : ''}><summary><span class="b-gname">${isToday ? `Today · ${d}` : leftOver ? `${d} · not finished` : d}</span><span class="muted">${left ? `${left} to do` : 'all done ✓'}</span></summary>
           <div class="b-tasks">${items.map((t) => checkTask(t, byTask[t.id] || [])).join('')}</div></details>`;
       }).join('') + (comingUp.length ? `<details class="b-group"><summary><span class="b-gname">Coming up</span><span class="muted">one-time tasks for later weeks</span></summary>
           <div class="b-tplist">${comingUp.map((t) => `<div class="b-tprow"><span class="b-tpmain"><b>${esc(t.name)}</b><small class="muted">${[`${dayNameOf(t.once_on)}, ${dshort(t.once_on)}`, slotOf(t), t.who ? esc(t.who) : ''].filter(Boolean).join(' · ')}</small></span>
