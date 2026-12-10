@@ -12,7 +12,8 @@ export const SITE_URLS = {
   facilities: 'https://shop-inventory-one-omega.vercel.app',
   events: 'https://mercy-culture-events.vercel.app',
   media: 'https://mercy-culture-media-gear.vercel.app',
-  sunday: 'https://mercy-culture-sunday.vercel.app',
+  // The Sunday Team app runs at the Facilities address (same sign-in), opened with ?site=sunday.
+  sunday: 'https://shop-inventory-one-omega.vercel.app/?site=sunday',
 };
 
 // Public key for push notifications (the private half is an Edge Function

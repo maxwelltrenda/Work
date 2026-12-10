@@ -1,7 +1,7 @@
 {
   "name": "Mercy Culture Sunday Team",
   "short_name": "Sunday Team",
-  "start_url": "/",
+  "start_url": "/?site=sunday",
   "display": "standalone",
   "background_color": "#11404b",
   "theme_color": "#ffffff",

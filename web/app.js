@@ -173,6 +173,8 @@ const SITES = {
   media: { name: 'Media Gear' },
   sunday: { name: 'Sunday Team' },
 };
+// This page's address without the hash, keeping ?site= (the Sunday app lives at ?site=sunday).
+const homePath = () => location.pathname + (new URLSearchParams(location.search).get('site') ? `?site=${SITE}` : '');
 const SITE = (() => {
   const forced = new URLSearchParams(location.search).get('site');
   if (SITES[forced]) return forced;
@@ -488,7 +490,7 @@ async function signOut(expired = false) {
   document.getElementById('ask-btn')?.remove();
   document.querySelector('.ask-panel')?.remove();
   try { sessionStorage.removeItem('mc-ask-chat'); } catch { /* private mode */ }
-  history.replaceState(null, '', location.pathname);
+  history.replaceState(null, '', homePath());
   renderTopbar();
   renderLogin('signin', expired === true ? 'Your session ended. Please sign in again.' : '');
 }
@@ -613,7 +615,7 @@ function renderGroupNav(nav, pages, cur, firstStock) {
   const others = Object.keys(SITES).filter((k) => k !== SITE && SITE_URLS?.[k] && canUseSite(k))
     .map((k) => `<a class="sub-site" href="${esc(SITE_URLS[k])}">${esc(SITES[k].name)} ↗</a>`);
   const subLinks = open && open.links.length > 1 ? open.links.map((l) => `<a href="${l.href}" class="${l.k === curKey ? 'on' : ''}">${esc(l.t)}</a>`) : [];
-  if (open?.key === 'setup' || (!subLinks.length && open?.key === 'home')) subLinks.push(...others);
+  if (open?.key === 'setup' || open?.key === 'home') subLinks.push(...others);
   sub.innerHTML = subLinks.join('');
   sub.hidden = !subLinks.length;
   const on = sub.querySelector('a.on');
@@ -634,7 +636,7 @@ function renderLogin(mode = 'signin', note = '') {
   if (LINK_ERROR && !note && mode === 'signin') {
     mode = 'forgot';
     note = 'That email link was already used or has expired (each link works once). Enter your email to get a new one.';
-    history.replaceState(null, '', location.pathname);
+    history.replaceState(null, '', homePath());
   }
   const titles = { signin: 'Sign in', signup: 'Create your account', forgot: 'Reset password' };
   app.innerHTML = `
@@ -692,7 +694,7 @@ function renderSetPassword() {
     if (error) return toast(errMsg(error), true);
     toast('Password updated');
     RECOVERY = false;
-    history.replaceState(null, '', location.pathname);
+    history.replaceState(null, '', homePath());
     boot();
   });
 }
