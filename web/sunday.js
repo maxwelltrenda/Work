@@ -50,9 +50,8 @@ export function sundayPages(ctx) {
     // Auto items (PSP, All worship...) count as done once their time passes on the day.
     tasks = tasks.map((t) => (t.auto && !t.done && today && t.at && t.at.slice(0, 5) <= nowCT() ? { ...t, done: true, done_by: null } : t));
     return `<ul class="sun-tasks">${tasks.map((t) => `<li class="${t.done ? 'done' : ''} ${t === now ? 'now' : ''}">
-      ${tasks.some((x) => x.at) ? `<span class="sun-at">${atLabel(t.at)}</span>` : ''}
       <button type="button" class="sun-tick" data-task="${t.id}" data-done="${t.done ? 1 : 0}" ${canTick ? '' : 'disabled'} aria-pressed="${t.done}" aria-label="${t.done ? 'Not done' : 'Done'}: ${esc(t.name)}">${t.done ? '✓' : ''}</button>
-      <span class="sun-task-txt"><b>${esc(t.name)}</b>${t.note ? `<small>${esc(t.note)}</small>` : ''}${t.auto && !t.done && t.at ? `<small>Checks off by itself at ${atLabel(t.at)}</small>` : ''}</span>
+      <span class="sun-task-txt">${t.at ? `<span class="sun-at">${atLabel(t.at)}${t === now ? ' · NOW' : ''}</span>` : ''}<b>${esc(t.name)}</b>${t.note ? `<small>${esc(t.note)}</small>` : ''}${t.auto && !t.done && t.at ? `<small>Checks off by itself at ${atLabel(t.at)}</small>` : ''}</span>
       ${t.done && t.done_by ? badge(t.done_by) : t.done && t.auto ? '<span class="sun-auto">Auto</span>' : ''}</li>`).join('')}</ul>`;
   }
 
@@ -77,7 +76,7 @@ export function sundayPages(ctx) {
         ${serving ? `<div class="eyebrow">You’re serving</div>
           <div class="sun-times">${times.map((t) => `<span>${tm(t.starts_at)}</span>`).join('') || '<span class="muted">No service times</span>'}</div>
           ${mine.status === 'unconfirmed' ? '<p class="muted">You haven’t confirmed yet. Confirm in Planning Center.</p>' : ''}`
-        : `<p class="muted">${mine ? 'You said you can’t make it this Sunday.' : 'You’re not on the schedule this Sunday.'} <a href="#/sunschedule">See the schedule</a></p>`}
+        : `<p class="muted">${mine ? 'You said you can’t make it this Sunday.' : 'You’re not on the schedule this Sunday.'} ${isStaff() ? '<a href="#/sunschedule">See the schedule</a>' : ''}</p>`}
       </div>
       <div class="card"><h3>Leads ${isToday ? 'today' : 'this Sunday'}</h3>${leadsList(roster)}</div>
       ${notes.length ? `<div class="card"><h3>Announcements</h3><ul class="sun-notes">${notes.map((n) => `<li><p>${esc(n.body)}</p><small>${esc(n.author_name || '')} · ${new Date(n.created_at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</small></li>`).join('')}</ul><a href="#/sunchat">Open the team chat →</a></div>`
@@ -189,7 +188,7 @@ export function sundayPages(ctx) {
   async function renderTasks() {
     const tasks = (await q(sb.from('sunday_tasks').select('*').is('plan_id', null))).sort(byTime);
     app.innerHTML = `${pageHead('Sunday team', 'The <span class="accent">day</span>', 'Every Sunday starts with this run of the day. Changes show up on Sundays nobody has opened yet.')}
-      <div class="card"><ul class="sun-tasks edit">${tasks.map((t) => `<li><span class="sun-at">${atLabel(t.at)}</span><span class="sun-task-txt"><b>${esc(t.name)}</b>${t.note ? `<small>${esc(t.note)}</small>` : ''}</span><label class="chip sun-autochip" title="Checks itself off when its time passes"><input type="checkbox" data-auto="${t.id}" ${t.auto ? 'checked' : ''} ${t.at ? '' : 'disabled'}> Auto</label><button class="btn small bad sun-del" data-del="${t.id}" aria-label="Remove ${esc(t.name)}" title="Remove">✕</button></li>`).join('') || '<li class="muted">No tasks yet.</li>'}</ul></div>
+      <div class="card"><ul class="sun-tasks edit">${tasks.map((t) => `<li><span class="sun-task-txt">${t.at ? `<span class="sun-at">${atLabel(t.at)}</span>` : ''}<b>${esc(t.name)}</b>${t.note ? `<small>${esc(t.note)}</small>` : ''}</span><label class="chip sun-autochip" title="Checks itself off when its time passes"><input type="checkbox" data-auto="${t.id}" ${t.auto ? 'checked' : ''} ${t.at ? '' : 'disabled'}> Auto</label><button class="btn small bad sun-del" data-del="${t.id}" aria-label="Remove ${esc(t.name)}" title="Remove">✕</button></li>`).join('') || '<li class="muted">No tasks yet.</li>'}</ul></div>
       <form class="card" id="sun-add"><h3>Add to the day</h3><div class="row">
         <label style="flex:0 1 130px">Time<input name="at" type="time"></label>
         <label style="flex:2 1 220px">What<input name="name" maxlength="200" required></label>

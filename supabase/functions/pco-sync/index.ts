@@ -1,8 +1,8 @@
 // Pulls the Sunday team's schedule from Planning Center: the upcoming plans for
 // the Sunday service type, their service times, and who is serving on the Sunday
 // team (position, status, which times they declined). People are matched to app
-// logins by email; anyone new gets a row (no app access except the Sunday app) so
-// they can sign up with the email they use in Planning Center.
+// profiles by email. It never makes a profile: people make their own by scanning
+// the QR code (sunday_join), using the email they have in Planning Center.
 // Runs every hour from pg_cron, and when a lead taps "Sync now".
 // Planning Center keys are Edge Function secrets: PCO_APP_ID and PCO_SECRET.
 import { createClient } from 'npm:@supabase/supabase-js@2.58.0';
@@ -69,14 +69,11 @@ async function sync() {
       if (!email) return null;
       m = byEmail.get(email);
       if (m) {
-        await sb.from('team_members').update({ pco_person_id: pid, ...(m.sunday_role ? {} : { sunday_role: lead ? 'lead' : 'member' }) }).eq('id', m.id);
-        m.sunday_role ||= lead ? 'lead' : 'member';
+        const role = lead || m.sunday_role === 'lead' ? 'lead' : 'member';
+        await sb.from('team_members').update({ pco_person_id: pid, sunday_role: role }).eq('id', m.id);
+        m.sunday_role = role;
       } else {
-        const { data, error } = await sb.from('team_members')
-          .insert({ name, email, role: 'none', sunday_role: lead ? 'lead' : 'member', pco_person_id: pid })
-          .select('id, email, pco_person_id, sunday_role').single();
-        if (error) { console.error('add person failed', error.message); return null; }
-        m = data;
+        return null; // No profile yet: people make their own (QR code). We never make one here.
       }
       byPco.set(pid, m);
     } else if (!m.sunday_role) {

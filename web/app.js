@@ -220,13 +220,13 @@ const canUseSite = (site) => ({
   facilities: () => state.me?.role !== 'none',
   events: () => canManageEvents() || state.me?.role === 'oversight',
   media: () => !!mediaRole() || state.me?.role === 'oversight',
-  sunday: () => isAdmin() || !!state.me?.sunday_role,
+  sunday: () => isAdmin() || state.me?.sunday_role === 'lead' || (!!state.me?.sunday_role && !!state.me?.pco_person_id),
 }[site]());
 
 // The pages each site offers this person. Facilities keeps the role-based list.
 function sitePages() {
   if (!canUseSite(SITE)) return [];
-  if (SITE === 'sunday') return ['sunday', 'sunchat', 'sunschedule', ...(isSundayStaff() ? ['suntasks'] : [])];
+  if (SITE === 'sunday') return ['sunday', 'sunchat', ...(isSundayStaff() ? ['sunschedule', 'suntasks'] : [])];
   if (SITE === 'events') {
     const scan = siteRole().scanTools;
     return [...(scan ? ['kiosk'] : []), 'events', 'event', 'toollist', 'tool', 'items/events', 'item', 'out', 'history',
@@ -531,7 +531,7 @@ async function bootInner() {
   state.session = data.session;
   state.me = null;
   renderTopbar();
-  if (!state.session) return renderLogin();
+  if (!state.session) return renderLogin(SITE === 'sunday' && new URLSearchParams(location.search).has('join') ? 'signup' : 'signin');
   if (RECOVERY) return renderSetPassword();
 
   try {
@@ -623,6 +623,7 @@ function renderGroupNav(nav, pages, cur, firstStock) {
 }
 
 function renderNoAccess() {
+  if (SITE === 'sunday' && state.me?.sunday_role && !state.me.pco_person_id) return renderSundayWaiting();
   const others = Object.keys(SITES).filter((k) => k !== SITE && canUseSite(k));
   app.innerHTML = `
     <div class="auth"><div class="auth-mark">${MARK}</div><div class="eyebrow">${esc(SITES[SITE].name)}</div>
@@ -653,7 +654,7 @@ function renderLogin(mode = 'signin', note = '') {
       <p class="muted" style="margin-top:14px">
         ${mode === 'signin' ? `New here? <a href="#" data-mode="signup">Create an account</a> · <a href="#" data-mode="forgot">Forgot password?</a>` : `<a href="#" data-mode="signin">Back to sign in</a>`}
       </p>
-      <p class="muted" style="font-size:13px">Only people your admin has added to the team can see anything.</p>
+      <p class="muted" style="font-size:13px">${SITE === 'sunday' ? 'Use the email you have in Planning Center.' : 'Only people your admin has added to the team can see anything.'}</p>
     </div>`;
   app.querySelectorAll('[data-mode]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); renderLogin(a.dataset.mode); }));
   app.querySelector('#auth-form').addEventListener('submit', async (e) => {
@@ -668,11 +669,11 @@ function renderLogin(mode = 'signin', note = '') {
         const { error } = await sb.auth.signInWithPassword({ email, password });
         if (error) throw error;
       } else if (mode === 'signup') {
-        const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin } });
+        const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + homePath() } });
         if (error) throw error;
         if (!data.session) return renderLogin('signin', 'Check your email for a confirmation link, then sign in.');
       } else {
-        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin });
+        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + homePath() });
         if (error) throw error;
         return renderLogin('signin', 'If that email has an account, a reset link is on its way.');
       }
@@ -789,7 +790,46 @@ async function renderSettings() {
   document.getElementById('cl-off')?.addEventListener('click', turnOff);
 }
 
+// Sunday Team: they made a profile but Planning Center doesn't have this email on the team yet.
+function renderSundayWaiting(fresh = false) {
+  app.innerHTML = `
+    <div class="auth"><div class="auth-mark">${MARK}</div><div class="eyebrow">Sunday Team</div>
+      <h1>${fresh ? 'You’re <span class="accent">signed up</span>.' : 'Almost <span class="accent">there</span>.'}</h1>
+      <p>Hi <b>${esc(state.me.name)}</b>. We’re matching <b>${esc(state.me.email)}</b> to the Facilities team in Planning Center.</p>
+      <p class="muted">This takes up to an hour. If it doesn’t open, make sure this is the email you use in Planning Center, or ask your lead to add you to the team there.</p>
+      <button class="btn primary" id="sun-recheck">Check again</button></div>`;
+  document.getElementById('sun-recheck').addEventListener('click', () => { app.innerHTML = LOADER; boot(); });
+}
+
+// Sunday Team: first time in (QR code on the wall). They make their own profile.
+function renderSundayJoin() {
+  const email = state.session.user.email;
+  app.innerHTML = `
+    <div class="auth"><div class="auth-mark">${MARK}</div><div class="eyebrow">Sunday Team</div>
+      <h1>Join the <span class="accent">team</span>.</h1>
+      <p>Signed in as <b>${esc(email)}</b>. Use the same email you have in Planning Center.</p>
+      <form id="sun-join"><label>Your full name <input name="name" required minlength="2" maxlength="80" autocomplete="name"></label>
+        <button class="btn primary block">Make my profile</button></form>
+      <p class="muted" style="margin-top:14px">Wrong email? <a href="#" id="sun-out">Sign out</a></p></div>`;
+  document.getElementById('sun-out').addEventListener('click', async (e) => { e.preventDefault(); await sb.auth.signOut(); location.reload(); });
+  document.getElementById('sun-join').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button'); btn.disabled = true;
+    try {
+      await rpc('sunday_join', { p_name: new FormData(e.target).get('name') });
+      // Give the Planning Center lookup a few seconds, then load.
+      app.innerHTML = LOADER;
+      await new Promise((ok) => setTimeout(ok, 6000));
+      const rows = await q(sb.from('team_members').select('*').eq('email', email.toLowerCase()).eq('active', true));
+      state.me = rows[0] || null;
+      if (state.me && !state.me.pco_person_id) return renderSundayWaiting(true);
+      boot();
+    } catch (err) { toast(errMsg(err), true); btn.disabled = false; }
+  });
+}
+
 function renderNotOnList() {
+  if (SITE === 'sunday') return renderSundayJoin();
   app.innerHTML = `
     <div class="auth"><div class="auth-mark">${MARK}</div><h1>Almost <span class="accent">there</span>.</h1>
       <p>You're signed in as <b>${esc(state.session.user.email)}</b>, but you're not on the team list yet.</p>
