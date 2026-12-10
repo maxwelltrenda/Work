@@ -2,6 +2,7 @@
 // The schedule comes from Planning Center (pco-sync). Pages:
 //   #/sunday       this Sunday: my serve times, today's leads, announcements, the task list
 //   #/sunchat      this Sunday's chat (opens the Friday before; only that Sunday's people)
+//   #/sundm        direct messages (anyone to anyone)
 //   #/sunschedule  upcoming Sundays and who is serving
 //   #/suntasks     leads: the standard task list each Sunday starts with
 
@@ -216,5 +217,76 @@ export function sundayPages(ctx) {
     }));
   }
 
-  return { renderHome, renderChat, renderSchedule, renderTasks };
+  // ---- Direct messages: anyone in the Sunday app can message anyone ----
+  async function renderMessages(withId) {
+    clearInterval(poll);
+    const people = await rpc('sunday_people').catch(() => []) || [];
+    const byId = new Map(people.map((p) => [p.id, p]));
+    const when = (t) => new Date(t).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+    if (!withId) {
+      const rows = await q(sb.from('sunday_dms').select('*').or(`from_id.eq.${me().id},to_id.eq.${me().id}`).order('id', { ascending: false }).limit(500));
+      const convos = new Map();
+      for (const m of rows) {
+        const other = m.from_id === me().id ? m.to_id : m.from_id;
+        const c = convos.get(other) || { last: m, unread: 0 };
+        if (m.to_id === me().id && !m.read_at) c.unread++;
+        convos.set(other, c);
+      }
+      const list = [...convos].filter(([id]) => byId.has(id));
+      app.innerHTML = `${pageHead('Sunday team', 'Direct <span class="accent">messages</span>', 'Message anyone on the Sunday team. Only the two of you can see it.')}
+        <div class="card">
+          <label class="sun-find">Message someone <input type="search" id="dm-find" placeholder="Type a name" autocomplete="off"></label>
+          <ul class="sun-people" id="dm-pick" hidden></ul>
+        </div>
+        <div class="card"><ul class="sun-people sun-convos">${list.length ? list.map(([id, c]) => `<li><a href="#/sundm/${id}" class="sun-convo">${badge(byId.get(id).name)}<span><b>${esc(byId.get(id).name)}</b><small>${c.last.from_id === me().id ? 'You: ' : ''}${esc(c.last.body.slice(0, 80))}</small></span>${c.unread ? `<span class="sun-unread">${c.unread}</span>` : `<small class="muted">${when(c.last.created_at)}</small>`}</a></li>`).join('')
+          : '<li class="muted">No messages yet. Find someone above to start.</li>'}</ul></div>`;
+      const find = app.querySelector('#dm-find'), pick = app.querySelector('#dm-pick');
+      find.addEventListener('input', () => {
+        const t = find.value.trim().toLowerCase();
+        const hits = t ? people.filter((p) => p.name.toLowerCase().includes(t)).slice(0, 8) : [];
+        pick.hidden = !t;
+        pick.innerHTML = hits.map((p) => `<li><a href="#/sundm/${p.id}" class="sun-convo">${badge(p.name)}<span><b>${esc(p.name)}</b>${p.lead ? '<small>Lead</small>' : ''}</span></a></li>`).join('') || '<li class="muted">Nobody by that name in the Sunday app yet.</li>';
+      });
+      return;
+    }
+    const who = byId.get(withId);
+    if (!who) { app.innerHTML = pageHead('Sunday team', 'Direct <span class="accent">messages</span>') + empty('That person isn’t in the Sunday app. <a href="#/sundm">Back to messages</a>'); return; }
+    app.innerHTML = `${pageHead('Direct message', esc(who.name))}
+      <p><a href="#/sundm">← All messages</a></p>
+      <div class="card sun-chat"><ul class="sun-msgs" id="sun-msgs"><li class="muted">Loading…</li></ul>
+        <form id="sun-send" class="sun-send">
+          <textarea name="body" rows="2" maxlength="2000" placeholder="Message ${esc(who.name.split(' ')[0])}" required></textarea>
+          <div class="row"><button class="btn primary">Send</button></div>
+        </form></div>`;
+    const list = app.querySelector('#sun-msgs');
+    let last = -1;
+    async function load() {
+      if (!document.body.contains(list)) return clearInterval(poll);
+      const rows = await q(sb.from('sunday_dms').select('*')
+        .or(`and(from_id.eq.${me().id},to_id.eq.${withId}),and(from_id.eq.${withId},to_id.eq.${me().id})`).order('id').limit(300)).catch(() => null);
+      if (!rows) return;
+      const top = rows.length ? rows[rows.length - 1].id : 0;
+      if (top === last) return;
+      last = top;
+      const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+      list.innerHTML = rows.length ? rows.map((m) => `<li class="${m.from_id === me().id ? 'me' : ''}">${m.from_id === me().id ? '' : badge(who.name)}<div><small>${when(m.created_at)}</small><p>${esc(m.body)}</p></div></li>`).join('')
+        : `<li class="muted">Say hi to ${esc(who.name.split(' ')[0])}.</li>`;
+      if (atEnd || !list.dataset.seen) { list.scrollTop = list.scrollHeight; list.dataset.seen = '1'; }
+      if (rows.some((m) => m.to_id === me().id && !m.read_at)) rpc('sunday_dm_read', { p_with: withId }).catch(() => {});
+    }
+    await load();
+    poll = setInterval(load, 10000);
+    const form = app.querySelector('#sun-send');
+    form.body.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer:fine)').matches) { e.preventDefault(); form.requestSubmit(); } });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = form.body.value.trim();
+      if (!body) return;
+      const btn = form.querySelector('button'); btn.disabled = true;
+      try { await rpc('sunday_dm_send', { p_to: withId, p_body: body }); form.reset(); list.dataset.seen = ''; await load(); } catch (err) { toast(errMsg(err), true); }
+      btn.disabled = false;
+    });
+  }
+
+  return { renderHome, renderChat, renderSchedule, renderTasks, renderMessages };
 }
