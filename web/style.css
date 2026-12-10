@@ -1679,3 +1679,6 @@ nav.subnav a.sub-site { margin-left: auto; color: var(--muted); font-size: 14px;
 .person-act b { color: var(--body); font-weight: 600; }
 .person-act b.on { color: var(--in); }
 .person-act.stale b:not(.on) { color: var(--bad); }
+.sun-auto { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--in); background: var(--in-soft); padding: 3px 8px; border-radius: 999px; }
+.sun-autochip { font-size: 13px; padding: 4px 10px; flex: none; }
+.sun-del { flex: none; min-width: 34px; padding: 5px 10px; }
