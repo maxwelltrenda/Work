@@ -18,6 +18,8 @@ const badge = (n) => `<span class="sun-badge" style="background:hsl(${hue(n)} 55
 const atLabel = (at) => { if (!at) return ''; const [h, m] = at.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 const nowCT = () => new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
 const byTime = (a, b) => (a.at || '99').localeCompare(b.at || '99') || (a.sort - b.sort) || (a.id - b.id);
+// Planning Center can list the same time more than once (one per room); show each time once.
+const uniqTimes = (ts) => [...new Map(ts.map((t) => [tm(t.starts_at), t])).values()];
 const isLead = (r) => /lead/i.test(r.position || '');
 const STATUS = { confirmed: ['Confirmed', 'in'], unconfirmed: ['Not confirmed yet', 'low'], declined: ['Can’t make it', 'closed'] };
 
@@ -30,7 +32,7 @@ export function sundayPages(ctx) {
   const loadPlans = () => q(sb.from('sunday_plans').select('*').gte('day', todayCT()).order('day').limit(8));
   const loadRoster = (ids) => (ids.length ? q(sb.from('sunday_roster').select('*').in('plan_id', ids).order('name')) : []);
   const myRow = (roster) => roster.find((r) => r.member_id === me().id);
-  const myTimes = (plan, r) => (plan.times || []).filter((t) => !(r.declined_times || []).includes(String(t.id)));
+  const myTimes = (plan, r) => uniqTimes((plan.times || []).filter((t) => !(r.declined_times || []).includes(String(t.id))));
   const empty = (msg) => `<div class="card"><p class="muted">${msg}</p></div>`;
   const noPlans = () => empty(`No Sundays on the schedule yet. It comes from Planning Center${isStaff() ? (location.hash === '#/sunschedule' ? ' — tap Sync now above' : ' — open <a href="#/sunschedule">Schedule</a> to sync it') : ''}.`);
 
@@ -153,10 +155,10 @@ export function sundayPages(ctx) {
       ${plans.length ? plans.map((p) => {
         const people = roster.filter((r) => r.plan_id === p.id).sort((a, b) => (isLead(b) - isLead(a)) || a.name.localeCompare(b.name));
         return `<details class="card" data-keep="p${p.id}" ${p === plans[0] ? 'open' : ''}><summary><b>${esc(dayLong(p.day))}</b> <span class="muted">· ${people.filter((r) => r.status !== 'declined').length} serving</span></summary>
-          <p class="sun-times small">${(p.times || []).map((t) => `<span>${tm(t.starts_at)}</span>`).join('')}</p>
+          <p class="sun-times small">${uniqTimes(p.times || []).map((t) => `<span>${tm(t.starts_at)}</span>`).join('')}</p>
           <ul class="sun-people">${people.map((r) => {
             const [label, cls] = STATUS[r.status] || [r.status || '', 'closed'];
-            const off = (r.declined_times || []).length && r.status !== 'declined' ? ` · can’t make ${(p.times || []).filter((t) => r.declined_times.includes(String(t.id))).map((t) => tm(t.starts_at)).join(', ')}` : '';
+            const off = (r.declined_times || []).length && r.status !== 'declined' ? ` · can’t make ${uniqTimes((p.times || []).filter((t) => r.declined_times.includes(String(t.id)))).map((t) => tm(t.starts_at)).join(', ')}` : '';
             return `<li class="${r.member_id === me().id ? 'me' : ''}">${badge(r.name)}<span><b>${esc(r.name)}</b><small>${esc(r.position || '')}${esc(off)}</small></span><span class="pill ${cls}">${label}</span></li>`;
           }).join('') || '<li class="muted">Nobody scheduled yet.</li>'}</ul></details>`;
       }).join('') : noPlans()}`;
