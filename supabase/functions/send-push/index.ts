@@ -9,6 +9,7 @@ const SITE_URLS: Record<string, string> = {
   facilities: 'https://shop-inventory-one-omega.vercel.app',
   events: 'https://mercy-culture-events.vercel.app',
   media: 'https://mercy-culture-media-gear.vercel.app',
+  sunday: 'https://mercy-culture-sunday.vercel.app',
 };
 
 const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
@@ -22,7 +23,7 @@ async function setKeys() {
 }
 
 type Sub = { id: number; endpoint: string; p256dh: string; auth: string; site: string };
-type Note = { id: number; site: string; kind: string; title: string; body: string | null; subs: Sub[] };
+type Note = { id: number; site: string; kind: string; title: string; body: string | null; link: string | null; subs: Sub[] };
 
 Deno.serve(async () => {
   try { await setKeys(); } catch (e) { return new Response(JSON.stringify({ error: (e as Error).message }), { status: 500 }); }
@@ -34,7 +35,10 @@ Deno.serve(async () => {
   await Promise.all(notes.flatMap((n) => n.subs.map(async (s) => {
     if (dead.has(s.id)) return;
     // Open the app the device turned push on from; it shows every site the admin can see.
-    const url = `${SITE_URLS[s.site] || SITE_URLS.facilities}/#/notifications`;
+    // Sunday team alerts open the Sunday app on the page they're about (the chat, the day).
+    const url = n.site === 'sunday'
+      ? `${SITE_URLS.sunday}/${/^#\/[a-z]+$/.test(n.link || '') ? n.link : '#/sunday'}`
+      : `${SITE_URLS[s.site] || SITE_URLS.facilities}/#/notifications`;
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
         JSON.stringify({ title: n.title, body: n.body || '', url, tag: `n${n.id}` }), { TTL: 86400, urgency: 'normal' });

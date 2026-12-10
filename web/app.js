@@ -14,6 +14,7 @@ import { overviewPages } from './overview.js?v=__V__';
 import { mountAssistant } from './assistant.js?v=__V__';
 import { paintSpotPages } from './paintspots.js?v=__V__';
 import { myDayPages } from './myday.js?v=__V__';
+import { sundayPages } from './sunday.js?v=__V__';
 import { loadNotes, notesList, noteButton, bindNotes } from './notes.js?v=__V__';
 
 // Demo mode (?demo): the Facilities app with sample data, no login, nothing
@@ -170,12 +171,13 @@ const SITES = {
   facilities: { name: 'Facilities' },
   events: { name: 'Events' },
   media: { name: 'Media Gear' },
+  sunday: { name: 'Sunday Team' },
 };
 const SITE = (() => {
   const forced = new URLSearchParams(location.search).get('site');
   if (SITES[forced]) return forced;
   const host = location.hostname;
-  return /media/i.test(host) ? 'media' : /event/i.test(host) ? 'events' : 'facilities';
+  return /sunday/i.test(host) ? 'sunday' : /media/i.test(host) ? 'media' : /event/i.test(host) ? 'events' : 'facilities';
 })();
 // Media gear and Events decor live with the tools, marked site = 'media' / 'events'.
 const TOOL_SITE = SITE === 'media' || SITE === 'events' ? SITE : 'facilities';
@@ -195,7 +197,8 @@ const MEDIA_ROLES = { member: 'Media team', lead: 'Media admin' };
 const EVENTS_ROLES = { member: 'Events team', admin: 'Events admin' };
 const eventsRole = () => (isOrgAdmin() ? 'admin' : state.me?.events_role || null);
 // Full access on this site: org admins, plus each team's own admins (Media admin / Events admin).
-const isSiteAdmin = () => isOrgAdmin() || (SITE === 'facilities' && isAdmin()) || (SITE === 'media' && mediaRole() === 'lead') || (SITE === 'events' && state.me?.events_role === 'admin');
+const isSundayStaff = () => isAdmin() || state.me?.sunday_role === 'lead';
+const isSiteAdmin = () => isOrgAdmin() || (SITE === 'sunday' && isSundayStaff()) || (SITE === 'facilities' && isAdmin()) || (SITE === 'media' && mediaRole() === 'lead') || (SITE === 'events' && state.me?.events_role === 'admin');
 const canManageEvents = () => isOrgAdmin() || isKiosk() || !!state.me?.events_role;
 const canEditTool = (site = TOOL_SITE) => isOrgAdmin() || (site === 'facilities' && isAdmin()) || (site === 'media' && mediaRole() === 'lead') || (site === 'events' && eventsRole() === 'admin');
 const canScanTools = () => siteRole().scanTools;
@@ -215,11 +218,13 @@ const canUseSite = (site) => ({
   facilities: () => state.me?.role !== 'none',
   events: () => canManageEvents() || state.me?.role === 'oversight',
   media: () => !!mediaRole() || state.me?.role === 'oversight',
+  sunday: () => isAdmin() || !!state.me?.sunday_role,
 }[site]());
 
 // The pages each site offers this person. Facilities keeps the role-based list.
 function sitePages() {
   if (!canUseSite(SITE)) return [];
+  if (SITE === 'sunday') return ['sunday', 'sunchat', 'sunschedule', ...(isSundayStaff() ? ['suntasks'] : [])];
   if (SITE === 'events') {
     const scan = siteRole().scanTools;
     return [...(scan ? ['kiosk'] : []), 'events', 'event', 'toollist', 'tool', 'items/events', 'item', 'out', 'history',
@@ -232,7 +237,7 @@ function sitePages() {
   }
   return [...myRole().pages.filter((p) => p !== 'events' && p !== 'items/events'), ...(canSeeNotifs() ? ['notifications'] : []), ...(isKiosk() ? [] : ['myday', 'team']), ...(isKiosk() || IN_CLAUDE || DEMO ? [] : ['settings'])];
 }
-const siteHome = () => (SITE === 'events' ? (siteRole().scanTools ? 'kiosk' : 'events') : SITE === 'media' ? (mediaRole() ? 'kiosk' : 'toollist') : myRole().home);
+const siteHome = () => (SITE === 'sunday' ? 'sunday' : SITE === 'events' ? (siteRole().scanTools ? 'kiosk' : 'events') : SITE === 'media' ? (mediaRole() ? 'kiosk' : 'toollist') : myRole().home);
 
 // A few big tabs; everything else lives under one "Admin" / "More" menu.
 // Small icons for the menu (shown on phones, where the menu is one swipeable row).
@@ -250,6 +255,12 @@ const NAV_ICON_PATHS = {
   out: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   more: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
 };
+Object.assign(NAV_ICON_PATHS, {
+  sunday: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
+  sunchat: '<path d="M4 5h16v11H9l-5 4z"/>',
+  sunschedule: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  suntasks: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>',
+});
 const navIcon = (k) => `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICON_PATHS[k] || NAV_ICON_PATHS.items}</svg>`;
 
 const NAV = {
@@ -262,6 +273,7 @@ const NAV = {
     main: [['kiosk', 'Check In / Out'], ['events', 'Events'], ['toollist', 'Decor'], ['items', 'Stock']],
     more: [['out', 'Who Has What'], ['history', 'History'], ['labels', 'Labels'], ['categories', 'Categories'], ['people', 'People']],
   },
+  sunday: { main: [['sunday', 'Sunday'], ['sunchat', 'Chat'], ['sunschedule', 'Schedule'], ['suntasks', 'Tasks']], more: [] },
   media: {
     main: [['kiosk', 'Check In / Out'], ['toollist', 'Gear'], ['reservations', 'Reservations']],
     more: [['out', 'Who Has What'], ['history', 'History'], ['labels', 'Labels'], ['categories', 'Categories'], ['people', 'People']],
@@ -567,7 +579,7 @@ function renderTopbar() {
       menu.style.top = `${d.querySelector('summary').getBoundingClientRect().bottom + 6}px`;
     });
     }
-    const roleLabel = isOrgAdmin() ? 'Admin' : SITE === 'media' ? (MEDIA_ROLES[mediaRole()] || myRole().label) : SITE === 'events' ? (EVENTS_ROLES[state.me.events_role] || 'Events team') : myRole().label;
+    const roleLabel = isOrgAdmin() ? 'Admin' : SITE === 'sunday' ? (isSundayStaff() ? 'Lead' : 'Sunday team') : SITE === 'media' ? (MEDIA_ROLES[mediaRole()] || myRole().label) : SITE === 'events' ? (EVENTS_ROLES[state.me.events_role] || 'Events team') : myRole().label;
     who.innerHTML = `${canSeeNotifs() ? BELL : ''}${SITE === 'facilities' && !isKiosk() ? `<a class="who-name who-link" href="#/myday" title="My day">${esc(state.me.name)} · ${esc(roleLabel)}</a>` : `<span class="who-name">${esc(state.me.name)} · ${esc(roleLabel)}</span>`}${IN_CLAUDE ? '' : `${SITE === 'facilities' && !isKiosk() ? `<a class="who-set" href="#/settings" title="Settings" aria-label="Settings">${navIcon('more')}</a>` : ''}<button id="signout">Sign out</button>`}`;
     bindBell();
   }
@@ -603,7 +615,7 @@ function renderNoAccess() {
   app.innerHTML = `
     <div class="auth"><div class="auth-mark">${MARK}</div><div class="eyebrow">${esc(SITES[SITE].name)}</div>
       <h1>No access <span class="accent">here</span>.</h1>
-      <p>You're signed in as <b>${esc(state.me.name)}</b>, but you don't have access to ${esc(SITES[SITE].name)}. Ask an admin to give you access on the People page.</p>
+      <p>You're signed in as <b>${esc(state.me.name)}</b>, but you don't have access to ${esc(SITES[SITE].name)}. ${SITE === 'sunday' ? 'This app is for the Sunday Facilities team. Ask your lead to schedule you in Planning Center with this same email; you’ll get in within the hour.' : 'Ask an admin to give you access on the People page.'}</p>
       ${others.length ? `<p>You can use: ${others.map((k) => SITE_URLS?.[k] ? `<a href="${esc(SITE_URLS[k])}">${esc(SITES[k].name)}</a>` : esc(SITES[k].name)).join(' · ')}</p>` : ''}
     </div>`;
 }
@@ -769,7 +781,7 @@ function renderNotOnList() {
   app.innerHTML = `
     <div class="auth"><div class="auth-mark">${MARK}</div><h1>Almost <span class="accent">there</span>.</h1>
       <p>You're signed in as <b>${esc(state.session.user.email)}</b>, but you're not on the team list yet.</p>
-      <p class="muted">Ask an admin to add this email on the People page, then reload.</p>
+      <p class="muted">${SITE === 'sunday' ? 'Use the same email you use in Planning Center. If it is, ask your lead to schedule you there; you’ll get in within the hour.' : 'Ask an admin to add this email on the People page, then reload.'}</p>
       <button class="btn" onclick="location.reload()">Reload</button></div>`;
 }
 
@@ -782,7 +794,7 @@ function renderNotOnList() {
 // checked off. Everyone: when someone gives them work (personal alerts).
 // ---------------------------------------------------------------------------
 
-const canSeeNotifs = () => !!state.me && !isKiosk();
+const canSeeNotifs = () => !!state.me && !isKiosk() && SITE !== 'sunday';
 const NOTIF_LINK = (n) => n.link || (n.kind === 'low' && n.item_id ? `#/item/${n.item_id}` : n.tool_id ? `#/tool/${n.tool_id}` : '');
 const BELL = `<button id="bell" class="bell" aria-label="Alerts" aria-haspopup="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6Zm-2.2 15.5a2.3 2.3 0 0 0 4.4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="bell-label">Alerts</span><span class="bell-count" hidden></span></button>`;
 let notifTimer = null;
@@ -977,7 +989,11 @@ const routes = {
   gameplan: () => GAMEPLAN.renderGameplan(),
   overview: () => OVERVIEW.renderOverview(),
   myday: () => MYDAY.renderMyDay(),
+  sunday: () => SUNDAY.renderHome(), sunchat: () => SUNDAY.renderChat(),
+  sunschedule: () => SUNDAY.renderSchedule(), suntasks: () => SUNDAY.renderTasks(),
 };
+// Sunday Team app (sunday.js): the schedule from Planning Center, a chat per Sunday, tasks.
+const SUNDAY = sundayPages({ sb, q, rpc, esc, toast, errMsg, askConfirm, pageHead, me: () => state.me, isStaff: isSundayStaff, pushBox: (box) => renderPushBox(box, true) });
 
 // Maintenance Requests and the Weekly Checklist (boards.js). Editing: admin and
 // the Facilities team roles; Oversight can look.

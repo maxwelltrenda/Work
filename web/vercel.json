@@ -27,6 +27,16 @@
       "has": [
         {
           "type": "host",
+          "value": ".*sunday.*"
+        }
+      ],
+      "destination": "/manifest-sunday.webmanifest"
+    },
+    {
+      "source": "/app.webmanifest",
+      "has": [
+        {
+          "type": "host",
           "value": ".*media.*"
         }
       ],
@@ -45,6 +55,16 @@
     {
       "source": "/app.webmanifest",
       "destination": "/manifest-facilities.webmanifest"
+    },
+    {
+      "source": "/app-icon.png",
+      "has": [
+        {
+          "type": "host",
+          "value": ".*sunday.*"
+        }
+      ],
+      "destination": "/icons/sunday-apple-touch.png"
     },
     {
       "source": "/app-icon.png",
@@ -75,6 +95,16 @@
       "has": [
         {
           "type": "host",
+          "value": ".*sunday.*"
+        }
+      ],
+      "destination": "/icons/sunday-192.png"
+    },
+    {
+      "source": "/app-icon-192.png",
+      "has": [
+        {
+          "type": "host",
           "value": ".*media.*"
         }
       ],
@@ -93,6 +123,16 @@
     {
       "source": "/app-icon-192.png",
       "destination": "/icons/facilities-192.png"
+    },
+    {
+      "source": "/app-icon-512.png",
+      "has": [
+        {
+          "type": "host",
+          "value": ".*sunday.*"
+        }
+      ],
+      "destination": "/icons/sunday-512.png"
     },
     {
       "source": "/app-icon-512.png",

@@ -1,0 +1,194 @@
+// Sunday Team app: the Sunday Facilities volunteers and their leads.
+// The schedule comes from Planning Center (pco-sync). Pages:
+//   #/sunday       this Sunday: my serve times, today's leads, announcements, the task list
+//   #/sunchat      this Sunday's chat (opens the Friday before; only that Sunday's people)
+//   #/sunschedule  upcoming Sundays and who is serving
+//   #/suntasks     leads: the standard task list each Sunday starts with
+
+const TZ = 'America/Chicago';
+const todayCT = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
+const tm = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: TZ });
+const dayLong = (d) => new Date(`${d}T12:00:00`).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+const dayShort = (d) => new Date(`${d}T12:00:00`).toLocaleDateString([], { month: 'short', day: 'numeric' });
+const addDays = (d, n) => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+const initials = (n) => String(n || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+const hue = (n) => [...String(n || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+const escA = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const badge = (n) => `<span class="sun-badge" style="background:hsl(${hue(n)} 55% 42%)" title="${escA(n)}">${escA(initials(n))}</span>`;
+const isLead = (r) => /lead/i.test(r.position || '');
+const STATUS = { confirmed: ['Confirmed', 'in'], unconfirmed: ['Not confirmed yet', 'low'], declined: ['Can’t make it', 'closed'] };
+
+export function sundayPages(ctx) {
+  const { sb, q, rpc, esc, toast, errMsg, askConfirm, pageHead, me, isStaff, pushBox } = ctx;
+  const app = document.getElementById('app');
+  let poll = null;
+  window.addEventListener('hashchange', () => { clearInterval(poll); poll = null; });
+
+  const loadPlans = () => q(sb.from('sunday_plans').select('*').gte('day', todayCT()).order('day').limit(8));
+  const loadRoster = (ids) => (ids.length ? q(sb.from('sunday_roster').select('*').in('plan_id', ids).order('name')) : []);
+  const myRow = (roster) => roster.find((r) => r.member_id === me().id);
+  const myTimes = (plan, r) => (plan.times || []).filter((t) => !(r.declined_times || []).includes(String(t.id)));
+  const empty = (msg) => `<div class="card"><p class="muted">${msg}</p></div>`;
+  const noPlans = () => empty(`No Sundays on the schedule yet. It comes from Planning Center${isStaff() ? ' — open <a href="#/sunschedule">Schedule</a> to sync it' : ''}.`);
+
+  function leadsList(roster) {
+    const leads = roster.filter((r) => isLead(r) && r.status !== 'declined');
+    return leads.length ? `<ul class="sun-people">${leads.map((r) => `<li>${badge(r.name)}<span><b>${esc(r.name)}</b><small>${esc(r.position)}</small></span></li>`).join('')}</ul>`
+      : '<p class="muted">No leads on the schedule yet.</p>';
+  }
+
+  function taskRows(tasks, canTick) {
+    if (!tasks.length) return '<p class="muted">No tasks for this Sunday.</p>';
+    return `<ul class="sun-tasks">${tasks.map((t) => `<li class="${t.done ? 'done' : ''}">
+      <button type="button" class="sun-tick" data-task="${t.id}" data-done="${t.done ? 1 : 0}" ${canTick ? '' : 'disabled'} aria-pressed="${t.done}" aria-label="${t.done ? 'Not done' : 'Done'}: ${esc(t.name)}">${t.done ? '✓' : ''}</button>
+      <span class="sun-task-txt"><b>${esc(t.name)}</b>${t.note ? `<small>${esc(t.note)}</small>` : ''}</span>
+      ${t.done && t.done_by ? badge(t.done_by) : ''}</li>`).join('')}</ul>`;
+  }
+
+  // ---- This Sunday ----
+  async function renderHome() {
+    const plans = await loadPlans();
+    const plan = plans[0];
+    if (!plan) { app.innerHTML = `${pageHead('Sunday team', 'This <span class="accent">Sunday</span>')}${noPlans()}<div class="card" id="push-box"></div>`; return pushBox(app.querySelector('#push-box')); }
+    await rpc('sunday_ensure_tasks', { p_plan: plan.id }).catch(() => {});
+    const [roster, tasks, notes] = await Promise.all([
+      loadRoster([plan.id]),
+      q(sb.from('sunday_tasks').select('*').eq('plan_id', plan.id).order('sort').order('id')),
+      q(sb.from('sunday_messages').select('*').eq('plan_id', plan.id).eq('kind', 'announcement').order('id', { ascending: false }).limit(3)),
+    ]);
+    const mine = myRow(roster);
+    const serving = mine && mine.status !== 'declined';
+    const times = serving ? myTimes(plan, mine) : [];
+    const isToday = plan.day === todayCT();
+    app.innerHTML = `
+      ${pageHead(isToday ? 'Today' : dayLong(plan.day), `${isToday ? 'Today' : 'This'} <span class="accent">Sunday</span>`)}
+      <div class="card sun-me">
+        ${serving ? `<div class="eyebrow">You’re serving</div>
+          <div class="sun-times">${times.map((t) => `<span>${tm(t.starts_at)}</span>`).join('') || '<span class="muted">No service times</span>'}</div>
+          ${mine.status === 'unconfirmed' ? '<p class="muted">You haven’t confirmed yet. Confirm in Planning Center.</p>' : ''}`
+        : `<p class="muted">${mine ? 'You said you can’t make it this Sunday.' : 'You’re not on the schedule this Sunday.'} <a href="#/sunschedule">See the schedule</a></p>`}
+      </div>
+      <div class="card"><h3>Leads ${isToday ? 'today' : 'this Sunday'}</h3>${leadsList(roster)}</div>
+      ${notes.length ? `<div class="card"><h3>Announcements</h3><ul class="sun-notes">${notes.map((n) => `<li><p>${esc(n.body)}</p><small>${esc(n.author_name || '')} · ${new Date(n.created_at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</small></li>`).join('')}</ul><a href="#/sunchat">Open the team chat →</a></div>`
+        : (serving || isStaff()) ? '<div class="card"><a href="#/sunchat">Open the team chat →</a></div>' : ''}
+      <div class="card"><h3>Tasks</h3>${taskRows(tasks, serving || isStaff())}</div>
+      <div class="card" id="push-box"></div>`;
+    pushBox(app.querySelector('#push-box'));
+    app.querySelectorAll('.sun-tick:not([disabled])').forEach((b) => b.addEventListener('click', async () => {
+      const done = b.dataset.done !== '1';
+      b.disabled = true;
+      b.closest('li').classList.toggle('done', done); b.textContent = done ? '✓' : '';
+      try { await rpc('sunday_task_done', { p_id: Number(b.dataset.task), p_done: done }); } catch (e) { toast(errMsg(e), true); }
+      renderHome();
+    }));
+  }
+
+  // ---- Chat ----
+  async function renderChat() {
+    const plans = await loadPlans();
+    const plan = plans[0];
+    const head = pageHead(plan ? dayLong(plan.day) : 'Sunday team', 'Team <span class="accent">chat</span>', plan ? 'Only the people serving this Sunday are in this chat, and only they get its alerts.' : '');
+    if (!plan) { app.innerHTML = head + noPlans(); return; }
+    const roster = await loadRoster([plan.id]);
+    const mine = myRow(roster);
+    const inIt = (mine && mine.status !== 'declined') || isStaff();
+    const opens = addDays(plan.day, -2);
+    if (!inIt) { app.innerHTML = head + empty('You’re not serving this Sunday, so you’re not in this chat.'); return; }
+    if (todayCT() < opens) { app.innerHTML = head + empty(`This Sunday’s chat opens <b>${dayLong(opens)}</b>.`); return; }
+    const canAnnounce = isStaff() || (mine && isLead(mine));
+    app.innerHTML = `${head}
+      <div class="card sun-chat"><ul class="sun-msgs" id="sun-msgs"><li class="muted">Loading…</li></ul>
+        <form id="sun-send" class="sun-send">
+          <textarea name="body" rows="2" maxlength="2000" placeholder="Message the team" required></textarea>
+          <div class="row">${canAnnounce ? '<label class="chip"><input type="checkbox" name="ann"> Announcement</label>' : ''}<button class="btn primary">Send</button></div>
+        </form></div>
+      <p class="muted">${roster.filter((r) => r.status !== 'declined').length} people in this chat.</p>`;
+    let last = 0;
+    const list = app.querySelector('#sun-msgs');
+    async function load() {
+      const rows = await q(sb.from('sunday_messages').select('*').eq('plan_id', plan.id).order('id').limit(300)).catch(() => null);
+      if (!rows || !document.body.contains(list)) return;
+      const top = rows.length ? rows[rows.length - 1].id : 0;
+      if (top === last && last) return;
+      const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+      last = top;
+      list.innerHTML = rows.length ? rows.map((m) => `<li class="${m.author_id === me().id ? 'me' : ''} ${m.kind}">
+        ${m.author_id === me().id ? '' : badge(m.author_name)}<div><small>${m.kind === 'announcement' ? '📣 Announcement · ' : ''}${esc(m.author_name || '')} · ${new Date(m.created_at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</small><p>${esc(m.body)}</p></div></li>`).join('')
+        : '<li class="muted">No messages yet. Say hi to the team.</li>';
+      if (atEnd || !list.dataset.seen) { list.scrollTop = list.scrollHeight; list.dataset.seen = '1'; }
+    }
+    await load();
+    clearInterval(poll);
+    poll = setInterval(load, 10000);
+    const form = app.querySelector('#sun-send');
+    form.body.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer:fine)').matches) { e.preventDefault(); form.requestSubmit(); } });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const body = form.body.value.trim();
+      if (!body) return;
+      const btn = form.querySelector('button'); btn.disabled = true;
+      try {
+        await rpc('sunday_post', { p_plan: plan.id, p_body: body, p_kind: form.ann?.checked ? 'announcement' : 'chat' });
+        form.reset(); list.dataset.seen = ''; await load();
+      } catch (err) { toast(errMsg(err), true); }
+      btn.disabled = false;
+    });
+  }
+
+  // ---- Schedule ----
+  async function renderSchedule() {
+    const [plans, cfg] = await Promise.all([loadPlans(), isStaff() ? q(sb.from('sunday_config').select('*').eq('id', 1)).catch(() => []) : []]);
+    const roster = await loadRoster(plans.map((p) => p.id));
+    const c = cfg[0];
+    app.innerHTML = `${pageHead('Sunday team', 'The <span class="accent">schedule</span>', 'From Planning Center. Change who is serving there; it shows up here within the hour.')}
+      ${isStaff() ? `<div class="card sun-sync"><span class="muted">${c?.last_sync ? `Last pulled from Planning Center ${new Date(c.last_sync).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}.` : 'Not pulled from Planning Center yet.'}
+        ${c?.last_error ? `<br><b style="color:var(--bad)">Last try failed:</b> ${esc(c.last_error)}` : ''}</span><button class="btn" id="sun-sync">Sync now</button></div>` : ''}
+      ${plans.length ? plans.map((p) => {
+        const people = roster.filter((r) => r.plan_id === p.id).sort((a, b) => (isLead(b) - isLead(a)) || a.name.localeCompare(b.name));
+        return `<details class="card" data-keep="p${p.id}" ${p === plans[0] ? 'open' : ''}><summary><b>${esc(dayLong(p.day))}</b> <span class="muted">· ${people.filter((r) => r.status !== 'declined').length} serving</span></summary>
+          <p class="sun-times small">${(p.times || []).map((t) => `<span>${tm(t.starts_at)}</span>`).join('')}</p>
+          <ul class="sun-people">${people.map((r) => {
+            const [label, cls] = STATUS[r.status] || [r.status || '', 'closed'];
+            const off = (r.declined_times || []).length && r.status !== 'declined' ? ` · can’t make ${(p.times || []).filter((t) => r.declined_times.includes(String(t.id))).map((t) => tm(t.starts_at)).join(', ')}` : '';
+            return `<li class="${r.member_id === me().id ? 'me' : ''}">${badge(r.name)}<span><b>${esc(r.name)}</b><small>${esc(r.position || '')}${esc(off)}</small></span><span class="pill ${cls}">${label}</span></li>`;
+          }).join('') || '<li class="muted">Nobody scheduled yet.</li>'}</ul></details>`;
+      }).join('') : noPlans()}`;
+    app.querySelector('#sun-sync')?.addEventListener('click', async (e) => {
+      const b = e.currentTarget; b.disabled = true; b.textContent = 'Syncing…';
+      try { await rpc('sunday_sync_now'); toast('Pulling from Planning Center…'); setTimeout(() => location.hash === '#/sunschedule' && renderSchedule(), 8000); }
+      catch (err) { toast(errMsg(err), true); b.disabled = false; b.textContent = 'Sync now'; }
+    });
+  }
+
+  // ---- Standard task list (leads) ----
+  async function renderTasks() {
+    const tasks = await q(sb.from('sunday_tasks').select('*').is('plan_id', null).order('sort').order('id'));
+    app.innerHTML = `${pageHead('Sunday team', 'Task <span class="accent">list</span>', 'Each Sunday starts with this list. Changes show up on Sundays nobody has opened yet.')}
+      <div class="card"><ul class="sun-tasks edit">${tasks.map((t) => `<li><span class="sun-task-txt"><b>${esc(t.name)}</b>${t.note ? `<small>${esc(t.note)}</small>` : ''}</span>
+        <button class="btn small" data-up="${t.id}" aria-label="Move up">↑</button><button class="btn small bad" data-del="${t.id}">Remove</button></li>`).join('') || '<li class="muted">No tasks yet.</li>'}</ul></div>
+      <form class="card" id="sun-add"><h3>Add a task</h3><div class="row">
+        <label style="flex:2 1 220px">Task<input name="name" maxlength="200" required></label>
+        <label style="flex:3 1 260px">Note (optional)<input name="note" maxlength="500"></label>
+        <button class="btn primary">Add</button></div></form>`;
+    const f = app.querySelector('#sun-add');
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        await q(sb.from('sunday_tasks').insert({ plan_id: null, name: f.name.value.trim(), note: f.note.value.trim() || null, sort: (tasks.at(-1)?.sort || 0) + 1 }));
+        renderTasks();
+      } catch (err) { toast(errMsg(err), true); }
+    });
+    app.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
+      if (!(await askConfirm('Remove this task?', { ok: 'Remove', danger: true }))) return;
+      try { await q(sb.from('sunday_tasks').delete().eq('id', b.dataset.del)); renderTasks(); } catch (err) { toast(errMsg(err), true); }
+    }));
+    app.querySelectorAll('[data-up]').forEach((b) => b.addEventListener('click', async () => {
+      const i = tasks.findIndex((t) => String(t.id) === b.dataset.up);
+      if (i < 1) return;
+      const order = tasks.map((t) => t.id); [order[i - 1], order[i]] = [order[i], order[i - 1]];
+      try { await Promise.all(order.map((id, n) => q(sb.from('sunday_tasks').update({ sort: n + 1 }).eq('id', id)))); renderTasks(); } catch (err) { toast(errMsg(err), true); }
+    }));
+  }
+
+  return { renderHome, renderChat, renderSchedule, renderTasks };
+}

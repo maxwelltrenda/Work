@@ -4,14 +4,15 @@ export const SUPABASE_URL = 'https://cwuzlpgicxymezvghqgn.supabase.co';
 export const SUPABASE_KEY = 'sb_publishable_c3mCo75lLLKpFX6AjKMv5A_K08DqCUq';
 export const APP_NAME = 'Shop Inventory';
 
-// The same app is served at three web addresses. Each one shows only its own
-// site; the address decides which ("media" or "event" in the host name), and
-// ?site=facilities|events|media overrides it. Fill these in so the menus can
+// The same app is served at four web addresses. Each one shows only its own
+// site; the address decides which ("sunday", "media" or "event" in the host name), and
+// ?site=facilities|events|media|sunday overrides it. Fill these in so the menus can
 // link between the sites.
 export const SITE_URLS = {
   facilities: 'https://shop-inventory-one-omega.vercel.app',
   events: 'https://mercy-culture-events.vercel.app',
   media: 'https://mercy-culture-media-gear.vercel.app',
+  sunday: 'https://mercy-culture-sunday.vercel.app',
 };
 
 // Public key for push notifications (the private half is an Edge Function
