@@ -41,11 +41,19 @@ export function sundayPages(ctx) {
     const leads = roster.filter((r) => isLead(r) && r.status !== 'declined');
     // Compact chips: first name + role, so all leads fit at a glance.
     const short = (pos) => (/maint/i.test(pos || '') ? 'Maintenance' : '');
-    return leads.length ? `<ul class="sun-leads">${leads.map((r) => `<li title="${esc(r.name)} · ${esc(r.position || '')}">${badge(r.name)}<span><b>${esc(r.name.split(' ')[0])} ${esc((r.name.split(' ')[1] || '').slice(0, 1))}</b>${short(r.position) ? `<small>${short(r.position)}</small>` : ''}</span></li>`).join('')}</ul>`
+    const chip = (r) => `${badge(r.name)}<span><b>${esc(r.name.split(' ')[0])} ${esc((r.name.split(' ')[1] || '').slice(0, 1))}</b>${short(r.position) ? `<small>${short(r.position)}</small>` : ''}</span>`;
+    // Tap a lead to message them (when they have a profile).
+    return leads.length ? `<ul class="sun-leads">${leads.map((r) => `<li title="${esc(r.name)} · ${esc(r.position || '')}">${r.member_id && r.member_id !== me().id
+      ? `<a href="#/sundm/${esc(r.member_id)}" aria-label="Message ${esc(r.name)}">${chip(r)}</a>` : chip(r)}</li>`).join('')}</ul>`
       : '<p class="muted">No leads on the schedule yet.</p>';
   }
 
-  function taskRows(tasks, canTick, today = false) {
+  function taskRows(tasks, canTick, today = false, roster = null) {
+    const people = roster ? [...new Map(roster.filter((r) => r.member_id && r.status !== 'declined').map((r) => [r.member_id, r.name])).entries()].sort((a, b) => a[1].localeCompare(b[1])) : [];
+    const nameOf = (id) => (roster || []).find((r) => r.member_id === id)?.name || '';
+    const assigned = (t) => (t.assigned_to ? `<small class="sun-who ${t.assigned_to === me().id ? 'me' : ''}">${t.assigned_to === me().id ? 'You’re on this' : esc(nameOf(t.assigned_to) || 'Assigned')}</small>` : '');
+    const picker = (t) => (isStaff() && roster ? `<label class="sun-assign" title="Assign someone">${t.assigned_to ? badge(nameOf(t.assigned_to) || '?') : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="8" r="4"/><path d="M3 20c1-4 4-6 7-6s6 2 7 6M19 8v6M16 11h6"/></svg>'}
+      <select data-native data-assign="${t.id}" aria-label="Assign ${esc(t.name)}"><option value="">${t.assigned_to ? 'Nobody' : 'Assign…'}</option>${people.map(([id, n]) => `<option value="${esc(id)}" ${id === t.assigned_to ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : '');
     if (!tasks.length) return '<p class="muted">Nothing on the list for this Sunday.</p>';
     tasks = [...tasks].sort(byTime);
     // On the day, mark what's happening now (the last item whose time has come).
@@ -54,8 +62,8 @@ export function sundayPages(ctx) {
     tasks = tasks.map((t) => (t.auto && !t.done && today && t.at && t.at.slice(0, 5) <= nowCT() ? { ...t, done: true, done_by: null } : t));
     return `<ul class="sun-tasks">${tasks.map((t) => `<li class="${t.done ? 'done' : ''} ${t === now ? 'now' : ''}">
       <button type="button" class="sun-tick" data-task="${t.id}" data-done="${t.done ? 1 : 0}" ${canTick ? '' : 'disabled'} aria-pressed="${t.done}" aria-label="${t.done ? 'Not done' : 'Done'}: ${esc(t.name)}">${t.done ? '✓' : ''}</button>
-      <span class="sun-task-txt">${t.at ? `<span class="sun-at">${atLabel(t.at)}${t === now ? ' · NOW' : ''}</span>` : ''}<b>${esc(t.name)}</b>${t.note ? `<small>${esc(t.note)}</small>` : ''}${t.auto && !t.done && t.at ? `<small>Checks off by itself at ${atLabel(t.at)}</small>` : ''}</span>
-      ${t.done && t.done_by ? badge(t.done_by) : t.done && t.auto ? '<span class="sun-auto">Auto</span>' : ''}</li>`).join('')}</ul>`;
+      <span class="sun-task-txt">${t.at ? `<span class="sun-at">${atLabel(t.at)}${t === now ? ' · NOW' : ''}</span>` : ''}<b>${esc(t.name)}</b>${t.note ? `<small>${esc(t.note)}</small>` : ''}${t.auto && !t.done && t.at ? `<small>Checks off by itself at ${atLabel(t.at)}</small>` : ''}${assigned(t)}</span>
+      ${t.done && t.done_by ? badge(t.done_by) : t.done && t.auto ? '<span class="sun-auto">Auto</span>' : ''}${t.done ? '' : picker(t)}</li>`).join('')}</ul>`;
   }
 
   // ---- This Sunday ----
@@ -82,10 +90,14 @@ export function sundayPages(ctx) {
         : `<p class="sun-note">${mine ? 'You said you can’t make it this Sunday.' : 'You’re not on the schedule this Sunday.'}${isStaff() ? ' <a href="#/sunschedule">See the schedule</a>' : ''}</p>`}
       <div class="card"><h3>Leads ${isToday ? 'today' : 'this Sunday'}</h3>${leadsList(roster)}</div>
       ${notes.length ? `<div class="card"><h3>Announcements</h3><ul class="sun-notes">${notes.map((n) => `<li><p>${esc(n.body)}</p><small>${esc(n.author_name || '')} · ${new Date(n.created_at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</small></li>`).join('')}</ul></div>` : ''}
-      <div class="card"><h3>The day</h3>${taskRows(tasks, serving || isStaff(), isToday)}</div>
+      <div class="card"><h3>The day</h3>${taskRows(tasks, serving || isStaff(), isToday, roster)}</div>
       <div class="card" id="push-box"></div>`;
     pushBox(app.querySelector('#push-box'));
     installBox(app.querySelector('#install-box'));
+    app.querySelectorAll('[data-assign]').forEach((sel) => sel.addEventListener('change', async () => {
+      try { await rpc('sunday_task_assign', { p_id: Number(sel.dataset.assign), p_member: sel.value || null }); toast(sel.value ? 'Assigned. They’ll get an alert.' : 'Unassigned'); } catch (e) { toast(errMsg(e), true); }
+      renderHome();
+    }));
     app.querySelectorAll('.sun-tick:not([disabled])').forEach((b) => b.addEventListener('click', async () => {
       const done = b.dataset.done !== '1';
       b.disabled = true;

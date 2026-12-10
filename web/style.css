@@ -1707,7 +1707,7 @@ nav.subnav a.sub-site { margin-left: auto; color: var(--muted); font-size: 14px;
 .sun-note { margin: 0 0 12px; color: var(--muted); font-size: 15px; }
 .sun-leads { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .sun-leads li { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 999px; background: var(--paper-2); }
-.sun-leads li > span:last-child { display: flex; flex-direction: column; line-height: 1.15; }
+.sun-leads li > span:last-child, .sun-leads a > span:last-child { display: flex; flex-direction: column; line-height: 1.15; }
 .sun-leads b { font-size: 14px; font-weight: 600; white-space: nowrap; }
 .sun-leads small { font-size: 11px; color: var(--muted); }
 .sun-leads .sun-badge { width: 28px; height: 28px; font-size: 11px; }
@@ -1716,3 +1716,12 @@ nav.subnav a.sub-site { margin-left: auto; color: var(--muted); font-size: 14px;
 :root[data-site="sunday"] .sun-tasks li.now { padding-left: 12px; padding-right: 12px; }
 :root[data-site="sunday"] .sun-me .sun-times span { font-size: 15px; padding: 4px 12px; }
 :root[data-site="sunday"] .sun-me p { margin: 4px 0 0; font-size: 14px; }
+.nav-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 4px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; line-height: 1; vertical-align: 2px; }
+.sun-leads a { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
+.sun-leads li:has(a):hover { background: var(--accent-soft); }
+.sun-who { color: var(--accent) !important; font-weight: 600; }
+.sun-who.me::before { content: '★ '; }
+.sun-assign { position: relative; flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--muted); border: 1.5px dashed var(--line-strong); cursor: pointer; }
+.sun-assign:has(.sun-badge) { border: 0; }
+.sun-assign:hover { color: var(--accent); border-color: var(--accent); }
+.sun-assign select { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; font-size: 16px; }

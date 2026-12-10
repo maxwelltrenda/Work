@@ -549,6 +549,7 @@ async function bootInner() {
   renderTopbar();
   startNotifs();
   touchSeen();
+  if (SITE === 'sunday') startDmBadge();
   // Quick update box (plain-words commands, no AI): Facilities team, not the kiosk.
   if (SITE === 'facilities' && ['admin', 'fac_admin', 'member', 'maintenance', 'custodian'].includes(state.me.role)) {
     mountAssistant({ sb, esc, me: () => state.me, onChange: () => state.me && route() });
@@ -621,6 +622,26 @@ function renderGroupNav(nav, pages, cur, firstStock) {
   sub.hidden = !subLinks.length;
   const on = sub.querySelector('a.on');
   if (on && sub.scrollWidth > sub.clientWidth) sub.scrollLeft = on.offsetLeft - (sub.clientWidth - on.offsetWidth) / 2;
+}
+
+// Sunday Team: unread direct messages count on the Messages tab.
+let dmTimer = null;
+async function updateDmBadge() {
+  if (!state.me || SITE !== 'sunday') return;
+  let count = 0;
+  try { ({ count } = await sb.from('sunday_dms').select('id', { count: 'exact', head: true }).eq('to_id', state.me.id).is('read_at', null)); } catch { return; }
+  document.querySelectorAll('#nav a[href="#/sundm"]').forEach((a) => {
+    let b = a.querySelector('.nav-count');
+    if (!count) { b?.remove(); return; }
+    if (!b) { b = document.createElement('span'); b.className = 'nav-count'; a.appendChild(b); }
+    b.textContent = count > 9 ? '9+' : String(count);
+  });
+}
+function startDmBadge() {
+  clearInterval(dmTimer);
+  updateDmBadge();
+  dmTimer = setInterval(() => { if (document.visibilityState === 'visible') updateDmBadge(); }, 30000);
+  window.addEventListener('hashchange', () => setTimeout(updateDmBadge, 1500));
 }
 
 function renderNoAccess() {
