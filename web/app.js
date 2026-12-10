@@ -3858,13 +3858,14 @@ const markFullscreen = () => {
 };
 markFullscreen();
 window.addEventListener('resize', markFullscreen);
-const UPDATE_FILES = ['/app.js', '/boards.js', '/pm.js', '/pulled.js', '/places.js', '/contractors.js', '/gameplan.js', '/overview.js', '/assistant.js', '/paintspots.js', '/myday.js', '/notes.js', '/weather.js', '/team.js', '/datepick.js', '/select.js', '/style.css'];
-let loadedVersion = null;
+// Every deploy stamps a new version on app.js in the page (app.js?v=<commit>), so one small
+// fetch of the page tells us if a newer site is live, whatever file changed.
+const versionOf = (txt) => ((txt || '').match(/app\.js\?v=([\w-]+)/) || [])[1] || '';
+let loadedVersion = versionOf(document.querySelector('script[src*="app.js?v="]')?.getAttribute('src'));
 let lastUpdateCheck = 0;
 async function liveVersion() {
-  const texts = await Promise.all(UPDATE_FILES.map((f) => fetch(f, { cache: 'no-store' }).then((r) => (r.ok ? r.text() : ''))));
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texts.join('\n')));
-  return [...new Uint8Array(buf)].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
+  const r = await fetch(`${location.pathname}?check=${Date.now()}`, { cache: 'no-store' });
+  return r.ok ? versionOf(await r.text()) : '';
 }
 async function checkForUpdate() {
   if (IN_CLAUDE) return;
@@ -3872,7 +3873,8 @@ async function checkForUpdate() {
   lastUpdateCheck = Date.now();
   try {
     const v = await liveVersion();
-    if (!loadedVersion) { loadedVersion = v; return; }
+    if (!v || v === '__V__') return;
+    if (!loadedVersion || loadedVersion === '__V__') { loadedVersion = v; return; }
     if (v === loadedVersion) return;
     const k = state.kiosk;
     if (isKiosk() && !k.person && !k.pendingItem && !k.picker && !document.querySelector('.modal-back')) return location.reload();
@@ -3890,5 +3892,6 @@ async function checkForUpdate() {
   } catch { /* offline: try again later */ }
 }
 if (!IN_CLAUDE) setTimeout(checkForUpdate, 4000);
-setInterval(() => { if (document.visibilityState === 'visible') checkForUpdate(); }, 5 * 60000);
+setInterval(() => { if (document.visibilityState === 'visible') checkForUpdate(); }, 2 * 60000);
+window.addEventListener('focus', checkForUpdate);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
