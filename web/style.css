@@ -1675,3 +1675,7 @@ nav.subnav a.sub-site { margin-left: auto; color: var(--muted); font-size: 14px;
 .sun-at { flex: none; width: 74px; white-space: nowrap; font-weight: 700; font-size: 14px; color: var(--accent); font-variant-numeric: tabular-nums; }
 .sun-tasks li.now { background: var(--accent-soft); margin: 0 -12px; padding-left: 12px; padding-right: 12px; border-radius: 10px; }
 .sun-tasks li.now .sun-at::after { content: 'NOW'; display: block; font-size: 10px; letter-spacing: .08em; }
+.person-act { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.person-act b { color: var(--body); font-weight: 600; }
+.person-act b.on { color: var(--in); }
+.person-act.stale b:not(.on) { color: var(--bad); }

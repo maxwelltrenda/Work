@@ -32,7 +32,7 @@ const RPCS = new Set([
   "add_category", "add_location", "cancel_reservation", "checklist_timer", "checkout_tool",
   "clear_notifications", "free_task_start", "get_gameplan", "lookup_code", "maint_send_reply",
   "maint_timer", "mark_checkout_lost", "mark_labels_printed", "mark_notifications_seen",
-  "needs_first_admin", "paint_move", "pm_mark", "pm_period_start", "pm_refresh", "pm_save_task",
+  "needs_first_admin", "nudge_member", "paint_move", "people_activity", "pm_mark", "pm_period_start", "pm_refresh", "pm_save_task",
   "pm_set_active", "pm_set_assignees", "pm_set_contractor", "pm_set_once", "pm_set_once_time",
   "pm_set_preps", "pm_set_run_days", "pm_set_shared", "pm_set_step_people", "pm_set_work_days",
   "pm_step", "pm_timer", "pulled_end", "pulled_pause", "pulled_start", "record_gear_checks",

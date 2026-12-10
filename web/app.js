@@ -512,6 +512,15 @@ async function boot() {
   }
 }
 
+// "Last online" on the People page: tell the database this person has the app open.
+let lastTouch = 0;
+function touchSeen() {
+  if (DEMO || IN_CLAUDE || !state.me || isKiosk() || Date.now() - lastTouch < 120000) return;
+  lastTouch = Date.now();
+  rpc('touch_seen').catch(() => {});
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') touchSeen(); });
+
 async function bootInner() {
   if (IN_CLAUDE) {
     try { await sb.auth.getSession(); } catch (e) { return renderClaudeSetup(e); }
@@ -536,6 +545,7 @@ async function bootInner() {
   }
   renderTopbar();
   startNotifs();
+  touchSeen();
   // Quick update box (plain-words commands, no AI): Facilities team, not the kiosk.
   if (SITE === 'facilities' && ['admin', 'fac_admin', 'member', 'maintenance', 'custodian'].includes(state.me.role)) {
     mountAssistant({ sb, esc, me: () => state.me, onChange: () => state.me && route() });
@@ -3164,13 +3174,19 @@ async function renderTeamPeople() {
 
 async function renderPeople() {
   if (!isAdmin()) return renderTeamPeople();
-  const members = await loadMembers();
+  const [members, actRows] = await Promise.all([loadMembers(), rpc('people_activity').catch(() => [])]);
+  const act = Object.fromEntries((actRows || []).map((a) => [a.member_id, a]));
+  const QUIET_DAYS = 3;
+  const daysSince = (ts) => (ts ? (Date.now() - Date.parse(ts)) / 86400000 : Infinity);
+  const canLogIn = (m) => m.active && !!m.email && m.role !== 'kiosk';
+  const quiet = (m) => canLogIn(m) && m.role !== 'none' && m.id !== state.me.id && daysSince(act[m.id]?.last_action_at) > QUIET_DAYS;
   const filters = [
     ['all', 'Everyone', (m) => m.active],
     ['facilities', 'Facilities', (m) => m.active && m.role !== 'none'],
     ['media', 'Media', (m) => m.active && (m.role === 'admin' || !!m.media_role)],
     ['events', 'Events', (m) => m.active && (m.role === 'admin' || !!m.events_role)],
     ['admin', 'Admins', (m) => m.active && ['admin', 'fac_admin'].includes(m.role)],
+    ['quiet', 'Not using the app', quiet],
     ['nologin', 'Can\'t sign in', (m) => m.active && !m.email],
     ['off', 'Deactivated', (m) => !m.active],
   ];
@@ -3196,12 +3212,15 @@ async function renderPeople() {
         <div class="person-main">
           <div class="person-name">${esc(m.name)}${m.id === state.me.id ? ' <span class="muted">(you)</span>' : ''}${m.active ? '' : ' <span class="pill closed">Deactivated</span>'}</div>
           <div class="muted person-sub">${m.email ? esc(m.email) : 'No email — uses the iPad by tapping their name'} · <span class="code">${esc(m.code)}</span></div>
+          ${canLogIn(m) ? activityLine(m) : ''}
         </div>
         <div class="person-access">${accessTags(m)}</div>
+        ${canLogIn(m) && m.id !== state.me.id ? `<button class="btn small" data-nudge="${m.id}" title="Send ${esc(m.name)} a reminder to use the app">Nudge</button>` : ''}
         <button class="btn small" data-edit="${m.id}">Edit</button>
       </div>
       <div class="person-edit" id="edit-${m.id}" hidden>${personForm(m)}</div>`).join('') || '<div class="card muted">Nobody here.</div>';
     app.querySelectorAll('[data-f]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); filter = a.dataset.f; paint(); }));
+    app.querySelectorAll('[data-nudge]').forEach((b) => b.addEventListener('click', () => nudge(members.find((x) => x.id === b.dataset.nudge), b)));
     app.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => {
       const box = app.querySelector(`#edit-${b.dataset.edit}`);
       box.hidden = !box.hidden;
@@ -3209,6 +3228,36 @@ async function renderPeople() {
     }));
     app.querySelectorAll('form[data-person-form]').forEach(bindEdit);
   };
+
+  function ago(ts) {
+    if (!ts) return 'never';
+    const min = (Date.now() - Date.parse(ts)) / 60000;
+    if (min < 5) return 'now';
+    if (min < 60) return `${Math.round(min)} min ago`;
+    if (min < 60 * 24) return `${Math.round(min / 60)} h ago`;
+    const d = Math.round(min / 1440);
+    return d === 1 ? 'yesterday' : d < 30 ? `${d} days ago` : new Date(ts).toLocaleDateString([], { month: 'short', day: 'numeric' });
+  }
+  function activityLine(m) {
+    const a = act[m.id] || {};
+    const seen = a.last_seen_at && daysSince(a.last_seen_at) < 5 / 1440 ? '<b class="on">Online now</b>' : `Last online <b>${ago(a.last_seen_at)}</b>`;
+    const did = `last used it <b>${ago(a.last_action_at)}</b>`;
+    return `<div class="person-act ${m.role !== 'none' && daysSince(a.last_action_at) > QUIET_DAYS ? 'stale' : ''}">${seen} · ${did}${a.has_push ? '' : ' · <span title="They haven\'t turned on phone alerts">no phone alerts</span>'}</div>`;
+  }
+  async function nudge(m, btn) {
+    const first = m.name.split(' ')[0];
+    const note = await askText(`Nudge ${first}?`, {
+      message: `${first} gets ${act[m.id]?.has_push ? 'a phone alert' : 'an alert in the app (they haven’t turned on phone alerts)'}. Leave the box empty for the standard reminder, or type your own.`,
+      placeholder: 'Please open the Facilities app and keep your list up to date…', ok: 'Send nudge', required: false,
+    });
+    if (note === null) return;
+    btn.disabled = true;
+    try {
+      const res = await rpc('nudge_member', { p_member: m.id, p_note: note || null });
+      toast(res?.has_push ? `Nudge sent to ${first}’s phone` : `Nudge sent. ${first} will see it next time they open the app`);
+      btn.textContent = 'Nudged';
+    } catch (err) { toast(errMsg(err), true); btn.disabled = false; }
+  }
 
   // Show what the chosen Facilities access means.
   const bindHints = (form) => form.querySelectorAll('input[name="role"]').forEach((r) => r.addEventListener('change', () => {
