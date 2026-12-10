@@ -32,7 +32,7 @@ export function sundayPages(ctx) {
   const myRow = (roster) => roster.find((r) => r.member_id === me().id);
   const myTimes = (plan, r) => (plan.times || []).filter((t) => !(r.declined_times || []).includes(String(t.id)));
   const empty = (msg) => `<div class="card"><p class="muted">${msg}</p></div>`;
-  const noPlans = () => empty(`No Sundays on the schedule yet. It comes from Planning Center${isStaff() ? ' — open <a href="#/sunschedule">Schedule</a> to sync it' : ''}.`);
+  const noPlans = () => empty(`No Sundays on the schedule yet. It comes from Planning Center${isStaff() ? (location.hash === '#/sunschedule' ? ' — tap Sync now above' : ' — open <a href="#/sunschedule">Schedule</a> to sync it') : ''}.`);
 
   function leadsList(roster) {
     const leads = roster.filter((r) => isLead(r) && r.status !== 'declined');
@@ -162,8 +162,22 @@ export function sundayPages(ctx) {
       }).join('') : noPlans()}`;
     app.querySelector('#sun-sync')?.addEventListener('click', async (e) => {
       const b = e.currentTarget; b.disabled = true; b.textContent = 'Syncing…';
-      try { await rpc('sunday_sync_now'); toast('Pulling from Planning Center…'); setTimeout(() => location.hash === '#/sunschedule' && renderSchedule(), 8000); }
-      catch (err) { toast(errMsg(err), true); b.disabled = false; b.textContent = 'Sync now'; }
+      const before = `${c?.last_sync || ''}|${c?.last_error || ''}|${c?.last_try || ''}`;
+      try {
+        await rpc('sunday_sync_now');
+        // Wait for the sync to finish (up to about 40 seconds), then show what happened.
+        for (let i = 0; i < 20; i++) {
+          await new Promise((ok) => setTimeout(ok, 2000));
+          if (location.hash !== '#/sunschedule') return;
+          const [n] = await q(sb.from('sunday_config').select('*').eq('id', 1)).catch(() => []);
+          if (n && `${n.last_sync || ''}|${n.last_error || ''}|${n.last_try || ''}` !== before) {
+            toast(n.last_error ? 'Sync failed — see the message on this page' : 'Schedule updated from Planning Center', !!n.last_error);
+            return renderSchedule();
+          }
+        }
+        toast('Still working on it. Check back in a minute.');
+        renderSchedule();
+      } catch (err) { toast(errMsg(err), true); b.disabled = false; b.textContent = 'Sync now'; }
     });
   }
 

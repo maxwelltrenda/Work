@@ -121,7 +121,7 @@ async function sync() {
     await del;
     people += rows.length;
   }
-  await sb.from('sunday_config').update({ last_sync: new Date().toISOString(), last_error: null }).eq('id', 1);
+  await sb.from('sunday_config').update({ last_sync: new Date().toISOString(), last_try: new Date().toISOString(), last_error: null }).eq('id', 1);
   return { plans: plans.length, people };
 }
 
@@ -130,7 +130,7 @@ Deno.serve(async () => {
     return json(await sync());
   } catch (e) {
     const msg = (e as Error).message.slice(0, 300);
-    await sb.from('sunday_config').update({ last_error: msg }).eq('id', 1);
+    await sb.from('sunday_config').update({ last_error: msg, last_try: new Date().toISOString() }).eq('id', 1);
     return json({ error: msg }, 500);
   }
 });
