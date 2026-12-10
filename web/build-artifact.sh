@@ -25,7 +25,7 @@ js = open(f"{tmp}/app.js").read().replace("</script", "<\\/script")
 mark = "data:image/png;base64," + base64.b64encode(open(f"{src}/brand/mc-mark.png", "rb").read()).decode()
 # Only the Facilities site lives in Claude.
 html = re.sub(r"var forced = new URLSearchParams\(location.search\).get\('site'\);", "var forced = null;", html)
-html = html.replace("var site = /^(facilities|events|media)$/.test(forced) ? forced\n        : /media/i.test(location.hostname) ? 'media' : /event/i.test(location.hostname) ? 'events' : 'facilities';", "var site = 'facilities';")
+html = re.sub(r"var site = /\^\(facilities[^;]*;", "var site = 'facilities';", html, count=1)
 assert "var site = 'facilities';" in html
 # Files the website serves beside the page aren't there in Claude.
 html = re.sub(r'\s*<link rel="(icon|apple-touch-icon|manifest)"[^>]*>', "", html)
