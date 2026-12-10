@@ -311,6 +311,7 @@ function handle(act, el, e) {
     case 'tab': goNav(el.dataset.tab); return false;
     case 'go': goPlace(el.dataset.tab, el.dataset.sub || ''); return false;
     case 'track': track(id, el.dataset.n, el.dataset.l, el.dataset.for); closeSheet(); renderTrackPip(); return false;
+    case 'need': needSheet(id, el.dataset.n, el.dataset.l, el.dataset.for); return false;
     case 'track-open': trackSheet(+el.dataset.i || 0); return false;
     case 'look-edit': createCharacter(false, ['race', 'look']); return false;
     case 'track-stop': trackStop(+el.dataset.i || 0); closeSheet(); renderTrackPip(); return false;

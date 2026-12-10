@@ -31,8 +31,12 @@ function subtabs(t, dots = {}) {
 }
 const lockedCard = (title, unlockId) => `<div class="card locked-card"><h2>${esc(title)}</h2><p>${esc(unlockHint(unlockId))}</p></div>`;
 // "2/3 Crayfish": when you're short it's a button that tracks the item in the corner (Max: needs are trackable)
-const needChip = (id, n, f = '') => have(id) >= n ? chip(id, `${n}/${n}`, '')
-  : `<button class="chip short trk-chip" data-act="track" data-id="${id}" data-n="${n}"${f ? ` data-for="${f}"` : ''}>${pic(id, 20)} ${fmtN(have(id))}/${fmtN(n)} ${esc(itemName(id))} <span class="need-trk">📌</span></button>`;
+// an ingredient: tap it for how to get it (and Track it, when you're short)
+const needChip = (id, n, f = '') => {
+  const at = `data-act="need" data-id="${id}" data-n="${n}"${f ? ` data-for="${f}"` : ''}`;
+  return have(id) >= n ? `<button class="chip trk-chip" ${at}>${pic(id, 20)} ${fmtN(have(id))}/${fmtN(n)} ${esc(itemName(id))}</button>`
+    : `<button class="chip short trk-chip" ${at}>${pic(id, 20)} ${fmtN(have(id))}/${fmtN(n)} ${esc(itemName(id))} <span class="need-trk">📌</span></button>`;
+};
 const progressBar = (a, b) => `<span class="bar"><i style="--p:${b ? clamp(a / b, 0, 1).toFixed(3) : 0}"></i></span>`;
 
 function storyBanner() {
@@ -359,7 +363,7 @@ function recipeList(list, isOpen, act, skill, all) {
   const next = list.filter(r => !isOpen(r)).slice(0, all ? 99 : 2);
   const card = (r, locked) => {
     const it = I.items[r.id], m = locked ? 0 : maxMake(r), batch = Math.min(m, perkCount('batchmake'));
-    const needs = Object.entries(r.need).map(([id, q]) => (have(id) >= q ? chip(id, `${have(id)}/${q}`, '') : needChip(id, q, 'rec:' + r.id))).join('');
+    const needs = Object.entries(r.need).map(([id, q]) => needChip(id, q, 'rec:' + r.id)).join('');
     const ml = I.meal[r.id];
     const effect = ml && ml.use ? ml.use : r.use ? r.use : ml ? [ml.stamina ? `+${ml.stamina} stamina` : '', ml.buff ? `${I.buffs[ml.buff].n} ${ml.mins}m` : ''].filter(Boolean).join(' · ') : r.upgrade ? 'Farm improvement' : '';
     const lockWhy = !unlocked(r.unlock) ? unlockHint(r.unlock) : `${skillName(skill)} Lv ${r.lvl}`;

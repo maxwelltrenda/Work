@@ -58,15 +58,14 @@ function trackDone(i = 0) {
   }, 80);
 }
 const trackDoneText = T => (T.l != null ? 'go upgrade' : T.f === 'story' ? 'hand them in' : T.f && T.f.startsWith('vil:') ? 'go give them' : T.f && T.f.startsWith('rec:') ? 'go make it' : 'go back');
-// the full card, opened from its badge
-function trackCard(i = 0) {
-  const T = tracks()[i];
-  if (!T) return '';
-  const got = have(T.id), done = got >= T.n;
+// how to get the rest of something: the recipe that makes it and what that needs, or where it's found, each with a
+// button that goes there. `top` is the line above the name; `done` is what shows instead once you have enough.
+function trackBody(T, top, done) {
+  const got = have(T.id), enough = got >= T.n;
   const bar = `<span class="xpbar trk-bar"><i style="width:${Math.min(100, Math.round(got / T.n * 100))}%"></i><b>${fmtN(Math.min(got, T.n))} / ${fmtN(T.n)}</b></span>`;
   let steps = '';
-  if (!done) {
-    const ways = itemWays(T.id).slice(0, TRACK_MAX_STEPS), need = T.n - got;
+  if (!enough || done == null) {
+    const ways = itemWays(T.id).slice(0, TRACK_MAX_STEPS), need = Math.max(1, T.n - got);
     steps = ways.map(w => {
       let sub = '';
       if (w.rec) {   // what the recipe takes for the rest, and where its own parts come from
@@ -79,9 +78,28 @@ function trackCard(i = 0) {
       return `<div class="trk-way"><button class="gbtn trk-go" data-act="track-go" data-tab="${w.go.tab}" data-sub="${w.go.sub}" data-area="${w.go.area || ''}"><span>${w.i}</span>${esc(w.t)}${w.rec && (w.rec.out || 1) > 1 ? ` (${w.rec.out} each)` : ''}</button>${sub}</div>`;
     }).join('') || '<p class="sub">Comes from rewards: keep playing.</p>';
   }
-  return `<div class="trk-card${done ? ' done' : ''}"><div class="trk-head">${pic(T.id, 34)}<div class="trk-meta"><span class="trk-label">📌 Tracking</span><b>${esc(itemName(T.id))}</b>${bar}</div>
+  return `<div class="trk-card${enough ? ' done' : ''}"><div class="trk-head">${pic(T.id, 34)}<div class="trk-meta"><span class="trk-label">${top}</span><b>${esc(itemName(T.id))}</b>${bar}</div>
       </div>
-    ${done ? `<button class="gbtn gold big" data-act="track-done" data-i="${i}">✓ You have enough · ${trackDoneText(T)}</button>` : steps}</div>`;
+    ${enough && done != null ? done : (enough ? '<p class="trk-enough">✓ You have enough</p>' : '') + steps}</div>`;
+}
+// the full card, opened from its badge
+function trackCard(i = 0) {
+  const T = tracks()[i];
+  if (!T) return '';
+  return trackBody(T, '📌 Tracking', `<button class="gbtn gold big" data-act="track-done" data-i="${i}">✓ You have enough · ${trackDoneText(T)}</button>`);
+}
+/* Tapping something a recipe, a villager or the story wants (Max: "Clicking an ingredient should have a pop up to
+   tell you how to get it as well"): how to get it, each way with a button that goes there, and Track it to keep it in
+   the corner. An army cost opens it too, with a way back to the land. */
+function needSheet(id, n, l, f) {
+  if (!I.items[id]) return;
+  const T = { id, n: Math.max(1, +n || 1), l: l === undefined || l === '' || l === null ? null : +l, f: f || null };
+  const i = tracks().findIndex(x => x.id === id), short = have(id) < T.n;
+  const trackBtn = i >= 0 ? `<button class="btn small ghost" data-act="track-stop" data-i="${i}">Stop tracking</button>`
+    : short ? `<button class="btn small sun" data-act="track" data-id="${id}" data-n="${T.n}" data-l="${T.l == null ? '' : T.l}"${T.f ? ` data-for="${T.f}"` : ''}>📌 Track it</button>` : '';
+  const back = T.l != null && armyLands()[T.l] ? `<button class="btn small ghost" data-act="army-spot" data-l="${T.l}">‹ Back</button>` : '';
+  openSheet(`<div data-sheet="need"></div>${trackBody(T, i >= 0 ? '📌 Tracking' : 'How to get it')}
+    <div class="sheet-btns">${trackBtn}${state.seen[id] ? `<button class="btn small ghost" data-act="item" data-id="${id}">About it</button>` : ''}${back}<button class="btn small ghost" data-act="sheet-close">Close</button></div>`);
 }
 function trackSheet(i = 0) {
   if (!tracks()[i]) return;
@@ -97,12 +115,12 @@ function renderTrackPip() {
     return `<button class="trk-pip${done ? ' done' : ''}" data-act="track-open" data-i="${i}" aria-label="Tracking ${esc(itemName(T.id))}: ${got} of ${T.n}">${pic(T.id, 22)}<b>${done ? '✓' : `${fmtShort(Math.min(got, T.n))}/${fmtShort(T.n)}`}</b></button>`;
   }).join('');
 }
-// what's missing from a cost, as tap-to-track chips (coins are just shown)
+// what's missing from a cost, as chips that say how to get it and offer to track it (coins are just shown)
 function needChips(c, l) {
   if (!c) return '';
   const chips = [];
   if (c.coins && state.coins < c.coins) chips.push(`<span class="need-chip coins"><span class="coin"></span>${fmtShort(state.coins)}/${fmtShort(c.coins)}</span>`);
   for (const [id, n] of Object.entries(c.items || {})) if (have(id) < n)
-    chips.push(`<button class="need-chip" data-act="track" data-id="${id}" data-n="${n}" data-l="${l === undefined ? '' : l}">${pic(id, 20)}${esc(itemName(id))} <b>${fmtN(have(id))}/${fmtN(n)}</b><span class="need-trk">📌 Track</span></button>`);
+    chips.push(`<button class="need-chip" data-act="need" data-id="${id}" data-n="${n}" data-l="${l === undefined ? '' : l}">${pic(id, 20)}${esc(itemName(id))} <b>${fmtN(have(id))}/${fmtN(n)}</b><span class="need-trk">📌</span></button>`);
   return chips.length ? `<div class="need-chips">${chips.join('')}</div>` : '';
 }
