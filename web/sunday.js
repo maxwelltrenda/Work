@@ -24,7 +24,7 @@ const isLead = (r) => /lead/i.test(r.position || '');
 const STATUS = { confirmed: ['Confirmed', 'in'], unconfirmed: ['Not confirmed yet', 'low'], declined: ['Can’t make it', 'closed'] };
 
 export function sundayPages(ctx) {
-  const { sb, q, rpc, esc, toast, errMsg, askConfirm, pageHead, me, isStaff, pushBox } = ctx;
+  const { sb, q, rpc, esc, toast, errMsg, askConfirm, pageHead, me, isStaff, pushBox, installBox } = ctx;
   const app = document.getElementById('app');
   let poll = null;
   window.addEventListener('hashchange', () => { clearInterval(poll); poll = null; });
@@ -72,6 +72,7 @@ export function sundayPages(ctx) {
     const isToday = plan.day === todayCT();
     app.innerHTML = `
       ${pageHead(isToday ? 'Today' : dayLong(plan.day), `${isToday ? 'Today' : 'This'} <span class="accent">Sunday</span>`)}
+      <div class="card" id="install-box" hidden></div>
       <div class="card sun-me">
         ${serving ? `<div class="eyebrow">You’re serving</div>
           <div class="sun-times">${times.map((t) => `<span>${tm(t.starts_at)}</span>`).join('') || '<span class="muted">No service times</span>'}</div>
@@ -84,6 +85,7 @@ export function sundayPages(ctx) {
       <div class="card"><h3>The day</h3>${taskRows(tasks, serving || isStaff(), isToday)}</div>
       <div class="card" id="push-box"></div>`;
     pushBox(app.querySelector('#push-box'));
+    installBox(app.querySelector('#install-box'));
     app.querySelectorAll('.sun-tick:not([disabled])').forEach((b) => b.addEventListener('click', async () => {
       const done = b.dataset.done !== '1';
       b.disabled = true;

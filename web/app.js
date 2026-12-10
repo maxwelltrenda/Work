@@ -797,7 +797,8 @@ function renderSundayWaiting(fresh = false) {
       <h1>${fresh ? 'You’re <span class="accent">signed up</span>.' : 'Almost <span class="accent">there</span>.'}</h1>
       <p>Hi <b>${esc(state.me.name)}</b>. We’re matching <b>${esc(state.me.email)}</b> to the Facilities team in Planning Center.</p>
       <p class="muted">This takes up to an hour. If it doesn’t open, make sure this is the email you use in Planning Center, or ask your lead to add you to the team there.</p>
-      <button class="btn primary" id="sun-recheck">Check again</button></div>`;
+      <button class="btn primary" id="sun-recheck">Check again</button><div id="install-box" style="margin-top:20px;text-align:left"></div></div>`;
+  renderInstallBox(document.getElementById('install-box'));
   document.getElementById('sun-recheck').addEventListener('click', () => { app.innerHTML = LOADER; boot(); });
 }
 
@@ -1006,6 +1007,44 @@ async function disablePush() {
   await sub.unsubscribe();
 }
 
+// ---- Add to Home Screen ----
+// Android / Chrome: a real install button (the browser's own prompt).
+// iPhone / iPad: Apple doesn't allow a button, so we show the 3 taps.
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; document.querySelectorAll('[data-install-box]').forEach((b) => renderInstallBox(b)); });
+window.addEventListener('appinstalled', () => { installEvt = null; document.querySelectorAll('[data-install-box]').forEach((b) => { b.hidden = true; }); });
+
+function renderInstallBox(box) {
+  if (!box) return;
+  box.setAttribute('data-install-box', '');
+  const iosSafari = isIOS && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
+  if (DEMO_FORCE_INSTALL) { /* demo screenshots */ } else if (DEMO || IN_CLAUDE || isStandalone() || (!installEvt && !iosSafari)) { box.hidden = true; return; }
+  box.hidden = false;
+  const name = esc(SITES[SITE].name);
+  box.innerHTML = `<div class="install-box">
+      <img src="${esc(document.querySelector('link[rel=apple-touch-icon]')?.getAttribute('href') || '/icons/facilities-192.png')}" alt="">
+      <div><b>Put ${name} on your home screen</b><span>Opens like an app${isIOS ? ' and lets you get phone alerts' : ''}.</span></div>
+      <button class="btn primary" type="button" id="install-go">Add to Home Screen</button>
+    </div>
+    <ol class="install-steps" id="install-steps" hidden>
+      <li>Tap the <b>Share</b> button <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Share"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg> at the bottom of Safari${/iPad/.test(navigator.userAgent) ? ' (top on iPad)' : ''}.</li>
+      <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+      <li>Tap <b>Add</b>. Then open ${name} from your home screen.</li>
+    </ol>`;
+  box.querySelector('#install-go').addEventListener('click', async () => {
+    if (installEvt) {
+      installEvt.prompt();
+      const { outcome } = await installEvt.userChoice.catch(() => ({}));
+      installEvt = null;
+      if (outcome === 'accepted') { box.hidden = true; toast('Added to your home screen'); }
+      return;
+    }
+    const steps = box.querySelector('#install-steps');
+    steps.hidden = !steps.hidden;
+  });
+}
+const DEMO_FORCE_INSTALL = DEMO && new URLSearchParams(location.search).has('install');
+
 async function renderPushBox(box, compact = false) {
   if (!box) return;
   const st = await pushState().catch(() => 'unsupported');
@@ -1045,7 +1084,7 @@ const routes = {
   sunschedule: () => SUNDAY.renderSchedule(), suntasks: () => SUNDAY.renderTasks(),
 };
 // Sunday Team app (sunday.js): the schedule from Planning Center, a chat per Sunday, tasks.
-const SUNDAY = sundayPages({ sb, q, rpc, esc, toast, errMsg, askConfirm, pageHead, me: () => state.me, isStaff: isSundayStaff, pushBox: (box) => renderPushBox(box, true) });
+const SUNDAY = sundayPages({ sb, q, rpc, esc, toast, errMsg, askConfirm, pageHead, me: () => state.me, isStaff: isSundayStaff, pushBox: (box) => renderPushBox(box, true), installBox: renderInstallBox });
 
 // Maintenance Requests and the Weekly Checklist (boards.js). Editing: admin and
 // the Facilities team roles; Oversight can look.

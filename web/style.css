@@ -1681,3 +1681,11 @@ nav.subnav a.sub-site { margin-left: auto; color: var(--muted); font-size: 14px;
 .sun-auto { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--in); background: var(--in-soft); padding: 3px 8px; border-radius: 999px; }
 .sun-autochip { font-size: 13px; padding: 4px 10px; flex: none; }
 .sun-del { flex: none; min-width: 34px; padding: 5px 10px; }
+
+/* Add to Home Screen card */
+.install-box { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.install-box img { width: 44px; height: 44px; border-radius: 10px; flex: none; }
+.install-box > div { flex: 1; min-width: 160px; display: flex; flex-direction: column; }
+.install-box > div span { color: var(--muted); font-size: 14px; }
+.install-steps { margin: 14px 0 0; padding-left: 22px; display: grid; gap: 8px; font-size: 15px; }
+.install-steps svg { vertical-align: -3px; color: var(--accent); }
