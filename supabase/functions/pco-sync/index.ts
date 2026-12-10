@@ -104,10 +104,22 @@ async function sync() {
       const pid = String(pp.relationships?.person?.data?.id || '');
       if (!pid) continue;
       const a = pp.attributes, position = a.team_position_name || '';
+      // The team is scheduled by time: each person has their own times, each with its own yes/no.
+      // Anything they aren't on (or said no to) counts as a time they can't make.
+      const mine = (await getAll(`/services/v2/service_types/${st}/plans/${p.id}/team_members/${pp.id}/plan_person_times?per_page=50`, key)).data
+        .map((x) => ({ id: String(x.relationships?.plan_time?.data?.id || ''), status: String(x.attributes.status || '') }))
+        .filter((x) => x.id);
+      // Not answered yet: use the times they were scheduled for.
+      const ids = (k: string) => ((pp.relationships as any)?.[k]?.data || []).map((d: any) => String(d.id));
+      const assigned = [...ids('times'), ...ids('service_times')];
+      const serving = new Set(mine.length ? mine.filter((x) => !/^d/i.test(x.status)).map((x) => x.id) : assigned);
+      const declined = mine.length || assigned.length
+        ? times.map((t) => String(t.id)).filter((id) => !serving.has(id))
+        : ids('declined_plan_times');
       rows.push({
         plan_id: p.id, pco_person_id: pid, name: a.name, position,
         status: STATUS[a.status] || a.status || null,
-        declined_times: (pp.relationships?.declined_plan_times?.data || []).map((d: any) => String(d.id)),
+        declined_times: declined,
         member_id: await memberFor(pid, a.name, position),
       });
     }

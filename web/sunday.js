@@ -22,7 +22,7 @@ const byTime = (a, b) => (a.at || '99').localeCompare(b.at || '99') || (a.sort -
 // Planning Center can list the same time more than once (one per room); show each time once.
 const uniqTimes = (ts) => [...new Map(ts.map((t) => [tm(t.starts_at), t])).values()];
 const isLead = (r) => /lead/i.test(r.position || '');
-const STATUS = { confirmed: ['Confirmed', 'in'], unconfirmed: ['Not confirmed yet', 'low'], declined: ['Can’t make it', 'closed'] };
+const STATUS = { confirmed: ['Confirmed', 'in'], unconfirmed: ['Pending', 'low'], declined: ['Declined', 'closed'] };
 
 export function sundayPages(ctx) {
   const { sb, q, rpc, esc, toast, errMsg, askConfirm, pageHead, me, isStaff, pushBox, installBox } = ctx;
@@ -86,8 +86,8 @@ export function sundayPages(ctx) {
       <div class="card" id="install-box" hidden></div>
       ${serving ? `<div class="card sun-me"><div class="eyebrow">You’re serving</div>
           <div class="sun-times">${times.map((t) => `<span>${tm(t.starts_at)}</span>`).join('') || '<span class="muted">No service times</span>'}</div>
-          ${mine.status === 'unconfirmed' ? '<p class="muted">You haven’t confirmed yet. Confirm in Planning Center.</p>' : ''}</div>`
-        : `<p class="sun-note">${mine ? 'You said you can’t make it this Sunday.' : 'You’re not on the schedule this Sunday.'}${isStaff() ? ' <a href="#/sunschedule">See the schedule</a>' : ''}</p>`}
+          ${mine.status === 'unconfirmed' ? '<p class="muted">Pending — confirm in Planning Center.</p>' : ''}</div>`
+        : `<p class="sun-note">${mine ? 'You declined this Sunday.' : 'You’re not on the schedule this Sunday.'}${isStaff() ? ' <a href="#/sunschedule">See the schedule</a>' : ''}</p>`}
       <div class="card"><h3>Leads ${isToday ? 'today' : 'this Sunday'}</h3>${leadsList(roster)}</div>
       ${notes.length ? `<div class="card"><h3>Announcements</h3><ul class="sun-notes">${notes.map((n) => `<li><p>${esc(n.body)}</p><small>${esc(n.author_name || '')} · ${new Date(n.created_at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</small></li>`).join('')}</ul></div>` : ''}
       <div class="card"><h3>The day</h3>${taskRows(tasks, serving || isStaff(), isToday, roster)}</div>
@@ -173,8 +173,9 @@ export function sundayPages(ctx) {
           <p class="sun-times small">${uniqTimes(p.times || []).map((t) => `<span>${tm(t.starts_at)}</span>`).join('')}</p>
           <ul class="sun-people">${people.map((r) => {
             const [label, cls] = STATUS[r.status] || [r.status || '', 'closed'];
-            const off = (r.declined_times || []).length && r.status !== 'declined' ? ` · can’t make ${uniqTimes((p.times || []).filter((t) => r.declined_times.includes(String(t.id)))).map((t) => tm(t.starts_at)).join(', ')}` : '';
-            return `<li class="${r.member_id === me().id ? 'me' : ''}">${badge(r.name)}<span><b>${esc(r.name)}</b><small>${esc(r.position || '')}${esc(off)}</small></span><span class="pill ${cls}">${label}</span></li>`;
+            // Their own serve times (the team is scheduled by time in Planning Center).
+            const when = r.status === 'declined' ? [] : myTimes(p, r);
+            return `<li class="${r.member_id === me().id ? 'me' : ''}">${badge(r.name)}<span><b>${esc(r.name)}</b><small>${esc(r.position || '')}</small>${when.length ? `<span class="sun-times small">${when.map((t) => `<span>${tm(t.starts_at)}</span>`).join('')}</span>` : ''}</span><span class="pill ${cls}">${label}</span></li>`;
           }).join('') || '<li class="muted">Nobody scheduled yet.</li>'}</ul></details>`;
       }).join('') : noPlans()}`;
     app.querySelector('#sun-sync')?.addEventListener('click', async (e) => {
