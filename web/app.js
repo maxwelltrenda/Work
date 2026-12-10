@@ -1012,16 +1012,22 @@ async function disablePush() {
 // iPhone / iPad: Apple doesn't allow a button, so we show the 3 taps.
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; document.querySelectorAll('[data-install-box]').forEach((b) => renderInstallBox(b)); });
-window.addEventListener('appinstalled', () => { installEvt = null; try { localStorage.setItem('mc-install-hidden', '1'); } catch {} document.querySelectorAll('[data-install-box]').forEach((b) => { b.hidden = true; }); });
+window.addEventListener('appinstalled', () => { installEvt = null; markInstallHidden(); document.querySelectorAll('[data-install-box]').forEach((b) => { b.hidden = true; }); });
+
+function markInstallHidden() {
+  if (!state.me || state.me.install_hidden_at) return;
+  state.me.install_hidden_at = new Date().toISOString();
+  if (!DEMO && !IN_CLAUDE) rpc('hide_install_card').catch(() => {});
+}
 
 function renderInstallBox(box) {
   if (!box) return;
   box.setAttribute('data-install-box', '');
   const iosSafari = isIOS && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
-  const KEY = 'mc-install-hidden';
-  const gone = () => { try { return !!localStorage.getItem(KEY); } catch { return false; } };
-  const hide = () => { try { localStorage.setItem(KEY, '1'); } catch {} box.hidden = true; };
-  if (isStandalone()) { try { localStorage.setItem(KEY, '1'); } catch {} } // opened from the home screen: done for good
+  // Remembered on their profile, so it stays gone on every device they sign in on.
+  const gone = () => !!state.me?.install_hidden_at;
+  const hide = () => { box.hidden = true; markInstallHidden(); };
+  if (isStandalone()) markInstallHidden(); // opened from the home screen: done for good
   if (DEMO_FORCE_INSTALL) { /* demo screenshots */ } else if (DEMO || IN_CLAUDE || isStandalone() || gone() || (!installEvt && !iosSafari)) { box.hidden = true; return; }
   box.hidden = false;
   const name = esc(SITES[SITE].name);
