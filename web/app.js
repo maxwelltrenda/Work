@@ -1012,19 +1012,24 @@ async function disablePush() {
 // iPhone / iPad: Apple doesn't allow a button, so we show the 3 taps.
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; document.querySelectorAll('[data-install-box]').forEach((b) => renderInstallBox(b)); });
-window.addEventListener('appinstalled', () => { installEvt = null; document.querySelectorAll('[data-install-box]').forEach((b) => { b.hidden = true; }); });
+window.addEventListener('appinstalled', () => { installEvt = null; try { localStorage.setItem('mc-install-hidden', '1'); } catch {} document.querySelectorAll('[data-install-box]').forEach((b) => { b.hidden = true; }); });
 
 function renderInstallBox(box) {
   if (!box) return;
   box.setAttribute('data-install-box', '');
   const iosSafari = isIOS && !/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
-  if (DEMO_FORCE_INSTALL) { /* demo screenshots */ } else if (DEMO || IN_CLAUDE || isStandalone() || (!installEvt && !iosSafari)) { box.hidden = true; return; }
+  const KEY = 'mc-install-hidden';
+  const gone = () => { try { return !!localStorage.getItem(KEY); } catch { return false; } };
+  const hide = () => { try { localStorage.setItem(KEY, '1'); } catch {} box.hidden = true; };
+  if (isStandalone()) { try { localStorage.setItem(KEY, '1'); } catch {} } // opened from the home screen: done for good
+  if (DEMO_FORCE_INSTALL) { /* demo screenshots */ } else if (DEMO || IN_CLAUDE || isStandalone() || gone() || (!installEvt && !iosSafari)) { box.hidden = true; return; }
   box.hidden = false;
   const name = esc(SITES[SITE].name);
   box.innerHTML = `<div class="install-box">
       <img src="${esc(document.querySelector('link[rel=apple-touch-icon]')?.getAttribute('href') || '/icons/facilities-192.png')}" alt="">
       <div><b>Put ${name} on your home screen</b><span>Opens like an app${isIOS ? ' and lets you get phone alerts' : ''}.</span></div>
       <button class="btn primary" type="button" id="install-go">Add to Home Screen</button>
+      <button class="install-x" type="button" aria-label="Hide this" title="Hide this">✕</button>
     </div>
     <ol class="install-steps" id="install-steps" hidden>
       <li>Tap the <b>Share</b> button <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Share"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg> at the bottom of Safari${/iPad/.test(navigator.userAgent) ? ' (top on iPad)' : ''}.</li>
@@ -1036,12 +1041,13 @@ function renderInstallBox(box) {
       installEvt.prompt();
       const { outcome } = await installEvt.userChoice.catch(() => ({}));
       installEvt = null;
-      if (outcome === 'accepted') { box.hidden = true; toast('Added to your home screen'); }
+      if (outcome === 'accepted') { hide(); toast('Added to your home screen'); }
       return;
     }
     const steps = box.querySelector('#install-steps');
     steps.hidden = !steps.hidden;
   });
+  box.querySelector('.install-x').addEventListener('click', hide);
 }
 const DEMO_FORCE_INSTALL = DEMO && new URLSearchParams(location.search).has('install');
 
