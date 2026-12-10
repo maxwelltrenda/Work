@@ -273,7 +273,7 @@ const NAV = {
     main: [['kiosk', 'Check In / Out'], ['events', 'Events'], ['toollist', 'Decor'], ['items', 'Stock']],
     more: [['out', 'Who Has What'], ['history', 'History'], ['labels', 'Labels'], ['categories', 'Categories'], ['people', 'People']],
   },
-  sunday: { main: [['sunday', 'Sunday'], ['sunchat', 'Chat'], ['sunschedule', 'Schedule'], ['suntasks', 'Tasks']], more: [] },
+  sunday: { main: [['sunday', 'Sunday'], ['sunchat', 'Chat'], ['sunschedule', 'Schedule'], ['suntasks', 'The day']], more: [] },
   media: {
     main: [['kiosk', 'Check In / Out'], ['toollist', 'Gear'], ['reservations', 'Reservations']],
     more: [['out', 'Who Has What'], ['history', 'History'], ['labels', 'Labels'], ['categories', 'Categories'], ['people', 'People']],

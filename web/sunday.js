@@ -15,6 +15,9 @@ const initials = (n) => String(n || '?').trim().split(/\s+/).map((w) => w[0]).sl
 const hue = (n) => [...String(n || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 const escA = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const badge = (n) => `<span class="sun-badge" style="background:hsl(${hue(n)} 55% 42%)" title="${escA(n)}">${escA(initials(n))}</span>`;
+const atLabel = (at) => { if (!at) return ''; const [h, m] = at.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+const nowCT = () => new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
+const byTime = (a, b) => (a.at || '99').localeCompare(b.at || '99') || (a.sort - b.sort) || (a.id - b.id);
 const isLead = (r) => /lead/i.test(r.position || '');
 const STATUS = { confirmed: ['Confirmed', 'in'], unconfirmed: ['Not confirmed yet', 'low'], declined: ['Can’t make it', 'closed'] };
 
@@ -37,9 +40,13 @@ export function sundayPages(ctx) {
       : '<p class="muted">No leads on the schedule yet.</p>';
   }
 
-  function taskRows(tasks, canTick) {
-    if (!tasks.length) return '<p class="muted">No tasks for this Sunday.</p>';
-    return `<ul class="sun-tasks">${tasks.map((t) => `<li class="${t.done ? 'done' : ''}">
+  function taskRows(tasks, canTick, today = false) {
+    if (!tasks.length) return '<p class="muted">Nothing on the list for this Sunday.</p>';
+    tasks = [...tasks].sort(byTime);
+    // On the day, mark what's happening now (the last item whose time has come).
+    const now = today ? tasks.filter((t) => t.at && t.at.slice(0, 5) <= nowCT()).at(-1) : null;
+    return `<ul class="sun-tasks">${tasks.map((t) => `<li class="${t.done ? 'done' : ''} ${t === now ? 'now' : ''}">
+      ${tasks.some((x) => x.at) ? `<span class="sun-at">${atLabel(t.at)}</span>` : ''}
       <button type="button" class="sun-tick" data-task="${t.id}" data-done="${t.done ? 1 : 0}" ${canTick ? '' : 'disabled'} aria-pressed="${t.done}" aria-label="${t.done ? 'Not done' : 'Done'}: ${esc(t.name)}">${t.done ? '✓' : ''}</button>
       <span class="sun-task-txt"><b>${esc(t.name)}</b>${t.note ? `<small>${esc(t.note)}</small>` : ''}</span>
       ${t.done && t.done_by ? badge(t.done_by) : ''}</li>`).join('')}</ul>`;
@@ -71,7 +78,7 @@ export function sundayPages(ctx) {
       <div class="card"><h3>Leads ${isToday ? 'today' : 'this Sunday'}</h3>${leadsList(roster)}</div>
       ${notes.length ? `<div class="card"><h3>Announcements</h3><ul class="sun-notes">${notes.map((n) => `<li><p>${esc(n.body)}</p><small>${esc(n.author_name || '')} · ${new Date(n.created_at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</small></li>`).join('')}</ul><a href="#/sunchat">Open the team chat →</a></div>`
         : (serving || isStaff()) ? '<div class="card"><a href="#/sunchat">Open the team chat →</a></div>' : ''}
-      <div class="card"><h3>Tasks</h3>${taskRows(tasks, serving || isStaff())}</div>
+      <div class="card"><h3>The day</h3>${taskRows(tasks, serving || isStaff(), isToday)}</div>
       <div class="card" id="push-box"></div>`;
     pushBox(app.querySelector('#push-box'));
     app.querySelectorAll('.sun-tick:not([disabled])').forEach((b) => b.addEventListener('click', async () => {
@@ -162,31 +169,25 @@ export function sundayPages(ctx) {
 
   // ---- Standard task list (leads) ----
   async function renderTasks() {
-    const tasks = await q(sb.from('sunday_tasks').select('*').is('plan_id', null).order('sort').order('id'));
-    app.innerHTML = `${pageHead('Sunday team', 'Task <span class="accent">list</span>', 'Each Sunday starts with this list. Changes show up on Sundays nobody has opened yet.')}
-      <div class="card"><ul class="sun-tasks edit">${tasks.map((t) => `<li><span class="sun-task-txt"><b>${esc(t.name)}</b>${t.note ? `<small>${esc(t.note)}</small>` : ''}</span>
-        <button class="btn small" data-up="${t.id}" aria-label="Move up">↑</button><button class="btn small bad" data-del="${t.id}">Remove</button></li>`).join('') || '<li class="muted">No tasks yet.</li>'}</ul></div>
-      <form class="card" id="sun-add"><h3>Add a task</h3><div class="row">
-        <label style="flex:2 1 220px">Task<input name="name" maxlength="200" required></label>
+    const tasks = (await q(sb.from('sunday_tasks').select('*').is('plan_id', null))).sort(byTime);
+    app.innerHTML = `${pageHead('Sunday team', 'The <span class="accent">day</span>', 'Every Sunday starts with this run of the day. Changes show up on Sundays nobody has opened yet.')}
+      <div class="card"><ul class="sun-tasks edit">${tasks.map((t) => `<li><span class="sun-at">${atLabel(t.at)}</span><span class="sun-task-txt"><b>${esc(t.name)}</b>${t.note ? `<small>${esc(t.note)}</small>` : ''}</span><button class="btn small bad" data-del="${t.id}">Remove</button></li>`).join('') || '<li class="muted">No tasks yet.</li>'}</ul></div>
+      <form class="card" id="sun-add"><h3>Add to the day</h3><div class="row">
+        <label style="flex:0 1 130px">Time<input name="at" type="time"></label>
+        <label style="flex:2 1 220px">What<input name="name" maxlength="200" required></label>
         <label style="flex:3 1 260px">Note (optional)<input name="note" maxlength="500"></label>
         <button class="btn primary">Add</button></div></form>`;
     const f = app.querySelector('#sun-add');
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
-        await q(sb.from('sunday_tasks').insert({ plan_id: null, name: f.name.value.trim(), note: f.note.value.trim() || null, sort: (tasks.at(-1)?.sort || 0) + 1 }));
+        await q(sb.from('sunday_tasks').insert({ plan_id: null, at: f.at.value || null, name: f.name.value.trim(), note: f.note.value.trim() || null, sort: (tasks.at(-1)?.sort || 0) + 1 }));
         renderTasks();
       } catch (err) { toast(errMsg(err), true); }
     });
     app.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
       if (!(await askConfirm('Remove this task?', { ok: 'Remove', danger: true }))) return;
       try { await q(sb.from('sunday_tasks').delete().eq('id', b.dataset.del)); renderTasks(); } catch (err) { toast(errMsg(err), true); }
-    }));
-    app.querySelectorAll('[data-up]').forEach((b) => b.addEventListener('click', async () => {
-      const i = tasks.findIndex((t) => String(t.id) === b.dataset.up);
-      if (i < 1) return;
-      const order = tasks.map((t) => t.id); [order[i - 1], order[i]] = [order[i], order[i - 1]];
-      try { await Promise.all(order.map((id, n) => q(sb.from('sunday_tasks').update({ sort: n + 1 }).eq('id', id)))); renderTasks(); } catch (err) { toast(errMsg(err), true); }
     }));
   }
 

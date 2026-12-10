@@ -45,6 +45,7 @@ create index if not exists sunday_roster_member on sunday_roster (member_id);
 create table if not exists sunday_tasks (
   id       bigint generated always as identity primary key,
   plan_id  text references sunday_plans(id) on delete cascade,
+  at       time,                                -- when in the day (6:30 Building Check)
   name     text not null check (length(name) between 1 and 200),
   note     text check (note is null or length(note) <= 500),
   done     boolean not null default false,
@@ -210,8 +211,8 @@ begin
   if not exists (select 1 from sunday_plans where id = p_plan) then return; end if;
   perform pg_advisory_xact_lock(hashtext('sunday_tasks:' || p_plan));
   if exists (select 1 from sunday_tasks where plan_id = p_plan) then return; end if;
-  insert into sunday_tasks (plan_id, name, note, sort)
-  select p_plan, name, note, sort from sunday_tasks where plan_id is null order by sort, id;
+  insert into sunday_tasks (plan_id, at, name, note, sort)
+  select p_plan, at, name, note, sort from sunday_tasks where plan_id is null order by at nulls last, sort, id;
 end $$;
 
 -- "Sync now": ask the pco-sync function to pull the schedule.
@@ -281,14 +282,18 @@ select cron.schedule('sunday-reminders', '*/10 * * * *', 'select public.sunday_r
 select cron.schedule('sunday-pco-sync', '7 * * * *',
   $$select net.http_post(url := 'https://cwuzlpgicxymezvghqgn.supabase.co/functions/v1/pco-sync', body := '{}'::jsonb, headers := '{"Content-Type": "application/json"}'::jsonb)$$);
 
--- A starter task list (leads can change it in the app).
-insert into sunday_tasks (plan_id, name, note, sort)
-select null, x.name, x.note, x.sort from (values
-  ('Unlock doors and turn on lights', 'Main entrances, lobby, sanctuary', 1),
-  ('Walk the parking lot', 'Pick up trash, check signs and cones', 2),
-  ('Restrooms stocked and clean', 'Paper, soap, quick wipe-down', 3),
-  ('Sanctuary ready', 'Chairs straight, aisles clear', 4),
-  ('Between services reset', 'Trash, restrooms, lobby', 5),
-  ('Final walk-through and lock up', 'Lights off, doors locked', 6)
-) as x(name, note, sort)
+-- The Sunday run of the day (Custodial: 1 main lead, 3 serve team). Leads can change it in the app.
+insert into sunday_tasks (plan_id, at, name, sort)
+select null, x.at::time, x.name, x.sort from (values
+  ('06:30', 'Building check', 1),
+  ('07:30', 'PSP', 2),
+  ('07:45', 'Build Culture', 3),
+  ('08:30', 'All worship', 4),
+  ('09:00', 'Building check', 5),
+  ('09:30', 'List', 6),
+  ('11:30', 'All lunch', 7),
+  ('11:45', 'Team huddle', 8),
+  ('13:00', 'South flip', 9),
+  ('14:00', 'Kids → North, lights out', 10)
+) as x(at, name, sort)
 where not exists (select 1 from sunday_tasks where plan_id is null);
