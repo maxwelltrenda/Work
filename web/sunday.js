@@ -39,7 +39,9 @@ export function sundayPages(ctx) {
 
   function leadsList(roster) {
     const leads = roster.filter((r) => isLead(r) && r.status !== 'declined');
-    return leads.length ? `<ul class="sun-people">${leads.map((r) => `<li>${badge(r.name)}<span><b>${esc(r.name)}</b><small>${esc(r.position)}</small></span></li>`).join('')}</ul>`
+    // Compact chips: first name + role, so all leads fit at a glance.
+    const short = (pos) => (/maint/i.test(pos || '') ? 'Maintenance' : '');
+    return leads.length ? `<ul class="sun-leads">${leads.map((r) => `<li title="${esc(r.name)} · ${esc(r.position || '')}">${badge(r.name)}<span><b>${esc(r.name.split(' ')[0])} ${esc((r.name.split(' ')[1] || '').slice(0, 1))}</b>${short(r.position) ? `<small>${short(r.position)}</small>` : ''}</span></li>`).join('')}</ul>`
       : '<p class="muted">No leads on the schedule yet.</p>';
   }
 
@@ -74,15 +76,12 @@ export function sundayPages(ctx) {
     app.innerHTML = `
       ${pageHead(isToday ? 'Today' : dayLong(plan.day), `${isToday ? 'Today' : 'This'} <span class="accent">Sunday</span>`)}
       <div class="card" id="install-box" hidden></div>
-      <div class="card sun-me">
-        ${serving ? `<div class="eyebrow">You’re serving</div>
+      ${serving ? `<div class="card sun-me"><div class="eyebrow">You’re serving</div>
           <div class="sun-times">${times.map((t) => `<span>${tm(t.starts_at)}</span>`).join('') || '<span class="muted">No service times</span>'}</div>
-          ${mine.status === 'unconfirmed' ? '<p class="muted">You haven’t confirmed yet. Confirm in Planning Center.</p>' : ''}`
-        : `<p class="muted">${mine ? 'You said you can’t make it this Sunday.' : 'You’re not on the schedule this Sunday.'} ${isStaff() ? '<a href="#/sunschedule">See the schedule</a>' : ''}</p>`}
-      </div>
+          ${mine.status === 'unconfirmed' ? '<p class="muted">You haven’t confirmed yet. Confirm in Planning Center.</p>' : ''}</div>`
+        : `<p class="sun-note">${mine ? 'You said you can’t make it this Sunday.' : 'You’re not on the schedule this Sunday.'}${isStaff() ? ' <a href="#/sunschedule">See the schedule</a>' : ''}</p>`}
       <div class="card"><h3>Leads ${isToday ? 'today' : 'this Sunday'}</h3>${leadsList(roster)}</div>
-      ${notes.length ? `<div class="card"><h3>Announcements</h3><ul class="sun-notes">${notes.map((n) => `<li><p>${esc(n.body)}</p><small>${esc(n.author_name || '')} · ${new Date(n.created_at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</small></li>`).join('')}</ul><a href="#/sunchat">Open the team chat →</a></div>`
-        : (serving || isStaff()) ? '<div class="card"><a href="#/sunchat">Open the team chat →</a></div>' : ''}
+      ${notes.length ? `<div class="card"><h3>Announcements</h3><ul class="sun-notes">${notes.map((n) => `<li><p>${esc(n.body)}</p><small>${esc(n.author_name || '')} · ${new Date(n.created_at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</small></li>`).join('')}</ul></div>` : ''}
       <div class="card"><h3>The day</h3>${taskRows(tasks, serving || isStaff(), isToday)}</div>
       <div class="card" id="push-box"></div>`;
     pushBox(app.querySelector('#push-box'));

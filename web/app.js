@@ -220,7 +220,7 @@ const canUseSite = (site) => ({
   facilities: () => state.me?.role !== 'none',
   events: () => canManageEvents() || state.me?.role === 'oversight',
   media: () => !!mediaRole() || state.me?.role === 'oversight',
-  sunday: () => isAdmin() || state.me?.sunday_role === 'lead' || (!!state.me?.sunday_role && !!state.me?.pco_person_id),
+  sunday: () => isAdmin() || state.me?.sunday_role === 'lead' || (!!state.me?.sunday_role && !!state.me?.pco_person_id) || ['fac_admin', 'member', 'maintenance', 'custodian'].includes(state.me?.role),
 }[site]());
 
 // The pages each site offers this person. Facilities keeps the role-based list.

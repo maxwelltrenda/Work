@@ -1,7 +1,7 @@
 // Pulls the Sunday team's schedule from Planning Center: the upcoming plans for
 // the Sunday service type, their service times, and who is serving on the Sunday
 // team (position, status, which times they declined). People are matched to app
-// profiles by email. It never makes a profile: people make their own by scanning
+// profiles by email, or by the same full name. It never makes a profile: people make their own by scanning
 // the QR code (sunday_join), using the email they have in Planning Center.
 // Runs every hour from pg_cron, and when a lead taps "Sync now".
 // Planning Center keys are Edge Function secrets: PCO_APP_ID and PCO_SECRET.
@@ -47,11 +47,15 @@ async function sync() {
   const teams = new Set(String(cfg?.team_id || '6021846').split(',').map((s) => s.trim()));
 
   const plans = (await getAll(`/services/v2/service_types/${st}/plans?filter=future&order=sort_date&per_page=8`, key)).data.slice(0, 8);
-  const { data: members } = await sb.from('team_members').select('id, email, pco_person_id, sunday_role');
-  const byPco = new Map<string, any>(), byEmail = new Map<string, any>();
+  const { data: members } = await sb.from('team_members').select('id, name, email, pco_person_id, sunday_role').eq('active', true);
+  const byPco = new Map<string, any>(), byEmail = new Map<string, any>(), byName = new Map<string, any>();
+  const norm = (n: string) => (n || '').toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
   for (const m of members || []) {
     if (m.pco_person_id) byPco.set(m.pco_person_id, m);
     if (m.email) byEmail.set(m.email.toLowerCase(), m);
+    // Same full name: connect too (only when exactly one profile has that name).
+    const k = norm(m.name);
+    if (k) byName.set(k, byName.has(k) ? null : m);
   }
   const emailCache = new Map<string, string | null>();
   async function personEmail(pid: string) {
@@ -66,8 +70,8 @@ async function sync() {
     let m = byPco.get(pid);
     if (!m) {
       const email = await personEmail(pid);
-      if (!email) return null;
-      m = byEmail.get(email);
+      m = (email && byEmail.get(email)) || byName.get(norm(name)) || null;
+      if (m && m.pco_person_id && m.pco_person_id !== pid) m = null; // already tied to someone else
       if (m) {
         const role = lead || m.sunday_role === 'lead' ? 'lead' : 'member';
         await sb.from('team_members').update({ pco_person_id: pid, sunday_role: role }).eq('id', m.id);
