@@ -137,7 +137,7 @@ export function sundayPages(ctx) {
       const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
       last = top;
       list.innerHTML = rows.length ? rows.map((m) => `<li class="${m.author_id === me().id ? 'me' : ''} ${m.kind}">
-        ${m.author_id === me().id ? '' : badge(m.author_name)}<div><small>${m.kind === 'announcement' ? '📣 Announcement · ' : ''}${esc(m.author_name || '')} · ${new Date(m.created_at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</small><p>${esc(m.body)}</p></div></li>`).join('')
+        ${m.author_id === me().id ? '' : badge(m.author_name)}<div><small>${m.kind === 'announcement' ? '📣 Announcement · ' : ''}${esc(m.author_name || '')}${m.source === 'slack' ? ' · via Slack' : ''} · ${new Date(m.created_at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</small><p>${esc(m.body)}</p></div></li>`).join('')
         : '<li class="muted">No messages yet. Say hi to the team.</li>';
       if (atEnd || !list.dataset.seen) { list.scrollTop = list.scrollHeight; list.dataset.seen = '1'; }
     }
@@ -167,6 +167,8 @@ export function sundayPages(ctx) {
     app.innerHTML = `${pageHead('Sunday team', 'The <span class="accent">schedule</span>', 'From Planning Center. Change who is serving there; it shows up here within the hour.')}
       ${isStaff() ? `<div class="card sun-sync"><span class="muted">${c?.last_sync ? `Last pulled from Planning Center ${new Date(c.last_sync).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}.` : 'Not pulled from Planning Center yet.'}
         ${c?.last_error ? `<br><b style="color:var(--bad)">Last try failed:</b> ${esc(c.last_error)}` : ''}</span><button class="btn" id="sun-sync">Sync now</button></div>` : ''}
+      ${isStaff() ? `<form class="card sun-slack" id="sun-slack"><span class="muted"><b>Slack</b> · Team chat and this Slack channel share messages both ways.${c?.slack_channel ? '' : ' Off for now.'}</span>
+        <label>Channel ID<input name="ch" value="${esc(c?.slack_channel || '')}" placeholder="C0123ABCD" maxlength="22" autocomplete="off" spellcheck="false"></label><button class="btn">Save</button></form>` : ''}
       ${plans.length ? plans.map((p) => {
         const people = roster.filter((r) => r.plan_id === p.id).sort((a, b) => (isLead(b) - isLead(a)) || a.name.localeCompare(b.name));
         return `<details class="card" data-keep="p${p.id}" ${p === plans[0] ? 'open' : ''}><summary><b>${esc(dayLong(p.day))}</b> <span class="muted">· ${people.filter((r) => r.status !== 'declined').length} serving</span></summary>
@@ -178,6 +180,12 @@ export function sundayPages(ctx) {
             return `<li class="${r.member_id === me().id ? 'me' : ''}">${badge(r.name)}<span><b>${esc(r.name)}</b><small>${esc(r.position || '')}</small>${when.length ? `<span class="sun-times small">${when.map((t) => `<span>${tm(t.starts_at)}</span>`).join('')}</span>` : ''}</span><span class="pill ${cls}">${label}</span></li>`;
           }).join('') || '<li class="muted">Nobody scheduled yet.</li>'}</ul></details>`;
       }).join('') : noPlans()}`;
+    app.querySelector('#sun-slack')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = e.currentTarget.ch.value.trim().toUpperCase();
+      if (v && !/^[CG][A-Z0-9]{6,20}$/.test(v)) return toast('That does not look like a channel ID. It starts with C, like C0123ABCD.', true);
+      try { await rpc('sunday_set_slack', { p_channel: v }); toast(v ? 'Slack channel saved' : 'Slack turned off'); renderSchedule(); } catch (err) { toast(errMsg(err), true); }
+    });
     app.querySelector('#sun-sync')?.addEventListener('click', async (e) => {
       const b = e.currentTarget; b.disabled = true; b.textContent = 'Syncing…';
       const before = `${c?.last_sync || ''}|${c?.last_error || ''}|${c?.last_try || ''}`;
