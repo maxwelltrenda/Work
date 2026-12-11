@@ -16,8 +16,13 @@
     // One app, four web addresses: pick this site's name, icons and colours before anything draws.
     (function () {
       var forced = new URLSearchParams(location.search).get('site');
+      // The Sunday app has its own address (/sunday), so a home-screen icon opens it, not Facilities.
+      if (forced === 'sunday' && !/^\/sunday/.test(location.pathname)) {
+        var q = new URLSearchParams(location.search); q.delete('site');
+        location.replace('/sunday' + (q.toString() ? '?' + q : '') + location.hash);
+      }
       var site = /^(facilities|events|media|sunday)$/.test(forced) ? forced
-        : /sunday/i.test(location.hostname) ? 'sunday' : /media/i.test(location.hostname) ? 'media' : /event/i.test(location.hostname) ? 'events' : 'facilities';
+        : /^\/sunday/.test(location.pathname) || /sunday/i.test(location.hostname) ? 'sunday' : /media/i.test(location.hostname) ? 'media' : /event/i.test(location.hostname) ? 'events' : 'facilities';
       var names = { facilities: 'Facilities', events: 'Events', media: 'Media Gear', sunday: 'Sunday Team' };
       var colors = { facilities: '#ffffff', events: '#11404b', media: '#0f0f0f', sunday: '#ffffff' };
       document.documentElement.setAttribute('data-site', site);

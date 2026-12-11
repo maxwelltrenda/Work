@@ -173,13 +173,13 @@ const SITES = {
   media: { name: 'Media Gear' },
   sunday: { name: 'Sunday Team' },
 };
-// This page's address without the hash, keeping ?site= (the Sunday app lives at ?site=sunday).
+// This page's address without the hash, keeping ?site= (the Sunday app lives at /sunday).
 const homePath = () => location.pathname + (new URLSearchParams(location.search).get('site') ? `?site=${SITE}` : '');
 const SITE = (() => {
   const forced = new URLSearchParams(location.search).get('site');
   if (SITES[forced]) return forced;
   const host = location.hostname;
-  return /sunday/i.test(host) ? 'sunday' : /media/i.test(host) ? 'media' : /event/i.test(host) ? 'events' : 'facilities';
+  return /^\/sunday/.test(location.pathname) || /sunday/i.test(host) ? 'sunday' : /media/i.test(host) ? 'media' : /event/i.test(host) ? 'events' : 'facilities';
 })();
 // Media gear and Events decor live with the tools, marked site = 'media' / 'events'.
 const TOOL_SITE = SITE === 'media' || SITE === 'events' ? SITE : 'facilities';

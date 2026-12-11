@@ -9,7 +9,7 @@ const SITE_URLS: Record<string, string> = {
   facilities: 'https://shop-inventory-one-omega.vercel.app',
   events: 'https://mercy-culture-events.vercel.app',
   media: 'https://mercy-culture-media-gear.vercel.app',
-  sunday: 'https://shop-inventory-one-omega.vercel.app/?site=sunday',
+  sunday: 'https://shop-inventory-one-omega.vercel.app/sunday',
 };
 
 const sb = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
