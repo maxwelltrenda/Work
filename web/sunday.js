@@ -51,9 +51,22 @@ export function sundayPages(ctx) {
   function taskRows(tasks, canTick, today = false, roster = null) {
     const people = roster ? [...new Map(roster.filter((r) => r.member_id && r.status !== 'declined').map((r) => [r.member_id, r.name])).entries()].sort((a, b) => a[1].localeCompare(b[1])) : [];
     const nameOf = (id) => (roster || []).find((r) => r.member_id === id)?.name || '';
-    const assigned = (t) => (t.assigned_to ? `<small class="sun-who ${t.assigned_to === me().id ? 'me' : ''}">${t.assigned_to === me().id ? 'You’re on this' : esc(nameOf(t.assigned_to) || 'Assigned')}</small>` : '');
-    const picker = (t) => (isStaff() && roster ? `<label class="sun-assign" title="Assign someone">${t.assigned_to ? badge(nameOf(t.assigned_to) || '?') : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="8" r="4"/><path d="M3 20c1-4 4-6 7-6s6 2 7 6M19 8v6M16 11h6"/></svg>'}
-      <select data-native data-assign="${t.id}" aria-label="Assign ${esc(t.name)}"><option value="">${t.assigned_to ? 'Nobody' : 'Assign…'}</option>${people.map(([id, n]) => `<option value="${esc(id)}" ${id === t.assigned_to ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>` : '');
+    const who = (t) => (t.assignees || []).filter((id) => id === me().id || nameOf(id));
+    // "You're on this" / "You + Sarina, Rick" / "Sarina, Rick"
+    const assigned = (t) => {
+      const ids = who(t); if (!ids.length) return '';
+      const mineToo = ids.includes(me().id);
+      const others = ids.filter((id) => id !== me().id).map((id) => esc(nameOf(id).split(' ')[0]));
+      return `<small class="sun-who ${mineToo ? 'me' : ''}">${mineToo ? (others.length ? `You + ${others.join(', ')}` : 'You’re on this') : others.join(', ')}</small>`;
+    };
+    const faces = (ids) => `<span class="sun-faces">${ids.slice(0, 3).map((id) => badge(nameOf(id) || me().name || '?')).join('')}${ids.length > 3 ? `<span class="sun-more">+${ids.length - 3}</span>` : ''}</span>`;
+    // Pick a name to add them; pick a ✓ name to take them off.
+    const picker = (t) => {
+      if (!isStaff() || !roster) return '';
+      const ids = who(t);
+      return `<label class="sun-assign ${ids.length ? 'has' : ''}" title="Assign people">${ids.length ? faces(ids) : '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="8" r="4"/><path d="M3 20c1-4 4-6 7-6s6 2 7 6M19 8v6M16 11h6"/></svg>'}
+      <select data-native data-assign="${t.id}" aria-label="Assign people to ${esc(t.name)}"><option value="" selected>${ids.length ? 'Add or remove people…' : 'Assign…'}</option>${people.map(([id, n]) => `<option value="${esc(id)}" data-on="${ids.includes(id) ? 1 : 0}">${ids.includes(id) ? '✓ ' : ''}${esc(n)}</option>`).join('')}${ids.length ? '<option value="*clear">Take everyone off</option>' : ''}</select></label>`;
+    };
     if (!tasks.length) return '<p class="muted">Nothing on the list for this Sunday.</p>';
     tasks = [...tasks].sort(byTime);
     // On the day, mark what's happening now (the last item whose time has come).
@@ -95,7 +108,13 @@ export function sundayPages(ctx) {
     pushBox(app.querySelector('#push-box'));
     installBox(app.querySelector('#install-box'));
     app.querySelectorAll('[data-assign]').forEach((sel) => sel.addEventListener('change', async () => {
-      try { await rpc('sunday_task_assign', { p_id: Number(sel.dataset.assign), p_member: sel.value || null }); toast(sel.value ? 'Assigned. They’ll get an alert.' : 'Unassigned'); } catch (e) { toast(errMsg(e), true); }
+      if (!sel.value) return;
+      const clear = sel.value === '*clear';
+      const on = !clear && sel.selectedOptions[0]?.dataset.on !== '1';
+      try {
+        await rpc('sunday_task_assign', { p_id: Number(sel.dataset.assign), p_member: clear ? null : sel.value, p_on: on });
+        toast(clear ? 'Everyone taken off' : on ? 'Added. They’ll get an alert.' : 'Taken off');
+      } catch (e) { toast(errMsg(e), true); }
       renderHome();
     }));
     app.querySelectorAll('.sun-tick:not([disabled])').forEach((b) => b.addEventListener('click', async () => {
