@@ -226,7 +226,7 @@ const canUseSite = (site) => ({
 // The pages each site offers this person. Facilities keeps the role-based list.
 function sitePages() {
   if (!canUseSite(SITE)) return [];
-  if (SITE === 'sunday') return ['sunday', 'sunchat', 'sundm', ...(isSundayStaff() ? ['sunschedule', 'suntasks'] : [])];
+  if (SITE === 'sunday') return ['sunday', 'sunchat', 'sundm', ...(isSundayStaff() ? ['sunschedule', 'suntasks', 'sunhistory'] : [])];
   if (SITE === 'events') {
     const scan = siteRole().scanTools;
     return [...(scan ? ['kiosk'] : []), 'events', 'event', 'toollist', 'tool', 'items/events', 'item', 'out', 'history',
@@ -263,6 +263,7 @@ Object.assign(NAV_ICON_PATHS, {
   sundm: '<path d="M4 6l8 6 8-6"/><rect x="3.5" y="5" width="17" height="14" rx="2"/>',
   sunschedule: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   suntasks: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>',
+  sunhistory: '<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>',
 });
 const navIcon = (k) => `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICON_PATHS[k] || NAV_ICON_PATHS.items}</svg>`;
 
@@ -276,7 +277,7 @@ const NAV = {
     main: [['kiosk', 'Check In / Out'], ['events', 'Events'], ['toollist', 'Decor'], ['items', 'Stock']],
     more: [['out', 'Who Has What'], ['history', 'History'], ['labels', 'Labels'], ['categories', 'Categories'], ['people', 'People']],
   },
-  sunday: { main: [['sunday', 'Sunday'], ['sunchat', 'Team chat'], ['sundm', 'Messages'], ['sunschedule', 'Schedule'], ['suntasks', 'The day']], more: [] },
+  sunday: { main: [['sunday', 'Sunday'], ['sunchat', 'Team chat'], ['sundm', 'Messages'], ['sunschedule', 'Schedule'], ['suntasks', 'The day'], ['sunhistory', 'History']], more: [] },
   media: {
     main: [['kiosk', 'Check In / Out'], ['toollist', 'Gear'], ['reservations', 'Reservations']],
     more: [['out', 'Who Has What'], ['history', 'History'], ['labels', 'Labels'], ['categories', 'Categories'], ['people', 'People']],
@@ -1115,10 +1116,10 @@ const routes = {
   overview: () => OVERVIEW.renderOverview(),
   myday: () => MYDAY.renderMyDay(),
   sunday: () => SUNDAY.renderHome(), sunchat: () => SUNDAY.renderChat(), sundm: (id) => SUNDAY.renderMessages(id),
-  sunschedule: () => SUNDAY.renderSchedule(), suntasks: () => SUNDAY.renderTasks(),
+  sunschedule: () => SUNDAY.renderSchedule(), suntasks: () => SUNDAY.renderTasks(), sunhistory: (id) => SUNDAY.renderHistory(id),
 };
 // Sunday Team app (sunday.js): the schedule from Planning Center, a chat per Sunday, tasks.
-const SUNDAY = sundayPages({ sb, q, rpc, esc, toast, errMsg, askConfirm, pageHead, me: () => state.me, isStaff: isSundayStaff, pushBox: (box) => renderPushBox(box, true), installBox: renderInstallBox });
+const SUNDAY = sundayPages({ sb, q, rpc, esc, toast, errMsg, askConfirm, pageHead, me: () => state.me, isStaff: isSundayStaff, isAdmin: () => state.me?.role === 'admin', pushBox: (box) => renderPushBox(box, true), installBox: renderInstallBox });
 
 // Maintenance Requests and the Weekly Checklist (boards.js). Editing: admin and
 // the Facilities team roles; Oversight can look.

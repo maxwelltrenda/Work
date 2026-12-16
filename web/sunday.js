@@ -25,7 +25,7 @@ const isLead = (r) => /lead/i.test(r.position || '');
 const STATUS = { confirmed: ['Confirmed', 'in'], unconfirmed: ['Pending', 'low'], declined: ['Declined', 'closed'] };
 
 export function sundayPages(ctx) {
-  const { sb, q, rpc, esc, toast, errMsg, askConfirm, pageHead, me, isStaff, pushBox, installBox } = ctx;
+  const { sb, q, rpc, esc, toast, errMsg, askConfirm, pageHead, me, isStaff, isAdmin, pushBox, installBox } = ctx;
   const app = document.getElementById('app');
   let poll = null;
   window.addEventListener('hashchange', () => { clearInterval(poll); poll = null; });
@@ -272,7 +272,7 @@ export function sundayPages(ctx) {
         convos.set(other, c);
       }
       const list = [...convos].filter(([id]) => byId.has(id));
-      app.innerHTML = `${pageHead('Sunday team', 'Direct <span class="accent">messages</span>', 'Message anyone on the Sunday team. Only the two of you can see it.')}
+      app.innerHTML = `${pageHead('Sunday team', 'Direct <span class="accent">messages</span>', 'Message anyone on the Sunday team. Messages are saved for the record, and admins can review them.')}
         <div class="card">
           <label class="sun-find">Message someone <input type="search" id="dm-find" placeholder="Type a name" autocomplete="off"></label>
           <ul class="sun-people" id="dm-pick" hidden></ul>
@@ -327,5 +327,68 @@ export function sundayPages(ctx) {
     });
   }
 
-  return { renderHome, renderChat, renderSchedule, renderTasks, renderMessages };
+
+  // ---- History: a lasting record of past Sundays (leads and admins) ----
+  const stamp = (t) => new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: TZ });
+  async function renderHistory(id) {
+    clearInterval(poll);
+    if (id) return renderRecord(id);
+    const plans = await q(sb.from('sunday_plans').select('id, day').lt('day', todayCT()).order('day', { ascending: false }).limit(104));
+    const roster = await loadRoster(plans.map((p) => p.id));
+    app.innerHTML = `${pageHead('Sunday team', 'The <span class="accent">record</span>', 'Every past Sunday: who served, the run of the day, and the team chat. Past Sundays are locked and messages are never deleted.')}
+      <div class="card"><h3>Past Sundays</h3><ul class="sun-people sun-convos">${plans.map((p) => {
+        const n = roster.filter((r) => r.plan_id === p.id && r.status !== 'declined').length;
+        return `<li><a class="sun-convo" href="#/sunhistory/${esc(p.id)}"><span><b>${esc(dayLong(p.day))}, ${p.day.slice(0, 4)}</b><small>${n} serving</small></span><small class="muted">Open →</small></a></li>`;
+      }).join('') || '<li class="muted">No past Sundays yet. They show up here the Monday after.</li>'}</ul></div>
+      ${isAdmin() ? `<div class="card"><h3>Direct messages</h3><p class="muted small">Admins only. Pick a person to see every direct message they sent or got.</p>
+        <label class="sun-find">Person<select id="hist-dm" data-native><option value="">Choose…</option></select></label>
+        <div id="hist-dm-out"></div></div>` : ''}`;
+    if (!isAdmin()) return;
+    const all = await q(sb.from('sunday_dms').select('*').order('id').limit(5000)).catch(() => []);
+    const names = new Map();
+    for (const m of all) { names.set(m.from_id || `n:${m.from_name}`, m.from_name || 'Removed profile'); names.set(m.to_id || `n:${m.to_name}`, m.to_name || 'Removed profile'); }
+    const sel = app.querySelector('#hist-dm'), out = app.querySelector('#hist-dm-out');
+    sel.insertAdjacentHTML('beforeend', [...names].sort((a, b) => a[1].localeCompare(b[1])).map(([k, n]) => `<option value="${esc(k)}">${esc(n)}</option>`).join(''));
+    if (!names.size) sel.closest('label').insertAdjacentHTML('afterend', '<p class="muted">No direct messages yet.</p>');
+    sel.addEventListener('change', () => {
+      const k = sel.value;
+      const key = (idv, nm) => idv || `n:${nm}`;
+      const rows = k ? all.filter((m) => key(m.from_id, m.from_name) === k || key(m.to_id, m.to_name) === k) : [];
+      out.innerHTML = rows.length ? `<ul class="sun-log">${rows.map((m) => `<li><small>${stamp(m.created_at)} · <b>${esc(m.from_name || '?')}</b> → ${esc(m.to_name || '?')}${m.read_at ? '' : ' · unread'}</small><p>${esc(m.body)}</p></li>`).join('')}</ul>` : '';
+    });
+  }
+
+  async function renderRecord(id) {
+    const [[plan], roster, tasks, msgs] = await Promise.all([
+      q(sb.from('sunday_plans').select('*').eq('id', id)),
+      loadRoster([id]),
+      q(sb.from('sunday_tasks').select('*').eq('plan_id', id)),
+      q(sb.from('sunday_messages').select('*').eq('plan_id', id).order('id').limit(2000)),
+    ]);
+    if (!plan) { app.innerHTML = pageHead('Sunday team', 'The <span class="accent">record</span>') + empty('That Sunday isn’t on file. <a href="#/sunhistory">Back</a>'); return; }
+    const nameOf = (mid) => roster.find((r) => r.member_id === mid)?.name || 'Someone';
+    const people = [...roster].sort((a, b) => (isLead(b) - isLead(a)) || a.name.localeCompare(b.name));
+    const past = plan.day < todayCT();
+    app.innerHTML = `${pageHead('Sunday record', esc(dayLong(plan.day)) + ', ' + plan.day.slice(0, 4))}
+      <p class="row" style="justify-content:space-between"><a href="#/sunhistory">← All Sundays</a><button class="btn" id="rec-print">Print / save PDF</button></p>
+      <div id="rec">
+      <p class="muted small">${past ? 'Locked record' : 'This Sunday isn’t over yet, so it can still change'} · Planning Center plan ${esc(plan.id)}${plan.synced_at ? ` · last synced ${stamp(plan.synced_at)}` : ''}</p>
+      <div class="card"><h3>Who served</h3><p class="sun-times small">${uniqTimes(plan.times || []).map((t) => `<span>${tm(t.starts_at)}</span>`).join('')}</p>
+        <ul class="sun-people">${people.map((r) => {
+          const [label, cls] = STATUS[r.status] || [r.status || '', 'closed'];
+          const when = r.status === 'declined' ? [] : myTimes(plan, r);
+          return `<li>${badge(r.name)}<span><b>${esc(r.name)}</b><small>${esc(r.position || '')}${when.length ? ' · ' + when.map((t) => tm(t.starts_at)).join(', ') : ''}</small></span><span class="pill ${cls}">${label}</span></li>`;
+        }).join('') || '<li class="muted">Nobody was scheduled.</li>'}</ul></div>
+      <div class="card"><h3>The day</h3><ul class="sun-log">${[...tasks].sort(byTime).map((t) => `<li><small>${t.at ? atLabel(t.at) + ' · ' : ''}${t.done ? `✓ Done${t.done_by ? ' by ' + esc(t.done_by) : t.auto ? ' (auto)' : ''}${t.done_at ? ' at ' + tm(t.done_at) : ''}` : '✗ Not checked off'}${(t.assignees || []).length ? ' · Assigned: ' + t.assignees.map((a) => esc(nameOf(a))).join(', ') : ''}</small><p>${esc(t.name)}${t.note ? ` <span class="muted">— ${esc(t.note)}</span>` : ''}</p></li>`).join('') || '<li class="muted">No run of the day was opened.</li>'}</ul></div>
+      <div class="card"><h3>Team chat</h3><ul class="sun-log">${msgs.map((m) => `<li><small>${stamp(m.created_at)} · <b>${esc(m.author_name || '?')}</b>${m.kind === 'announcement' ? ' · 📣 Announcement' : ''}${m.source === 'slack' ? ' · via Slack' : ''}</small><p>${esc(m.body)}</p></li>`).join('') || '<li class="muted">No messages.</li>'}</ul></div>
+      </div>`;
+    app.querySelector('#rec-print').addEventListener('click', () => {
+      const area = document.getElementById('print-area');
+      area.innerHTML = `<div class="rec-print"><h1>Sunday Team record — ${esc(dayLong(plan.day))}, ${plan.day.slice(0, 4)}</h1>${app.querySelector('#rec').innerHTML}<p class="small">Printed ${stamp(new Date())} by ${esc(me().name || '')}</p></div>`;
+      window.print();
+      setTimeout(() => { area.innerHTML = ''; }, 1000);
+    });
+  }
+
+  return { renderHome, renderChat, renderSchedule, renderTasks, renderMessages, renderHistory };
 }

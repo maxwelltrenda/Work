@@ -1734,3 +1734,22 @@ nav.subnav a.sub-site { margin-left: auto; color: var(--muted); font-size: 14px;
 .sun-assign select { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; font-size: 16px; }
 .sun-people .sun-times.small { margin: 4px 0 0; gap: 4px; }
 .sun-people .sun-times.small span { font-size: 12px; padding: 2px 8px; }
+
+/* Sunday record (History) */
+.sun-log { list-style: none; margin: 0; padding: 0; }
+.sun-log li { padding: 10px 0; border-top: 1px solid var(--line); }
+.sun-log li:first-child { border-top: 0; }
+.sun-log small { color: var(--muted); font-size: 12px; }
+.sun-log p { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rec-print { font: 12px/1.45 system-ui, sans-serif; color: #000; }
+.rec-print h1 { font-size: 18px; margin: 0 0 6px; }
+.rec-print .card { border: 0; box-shadow: none; padding: 0; margin: 14px 0; background: none; }
+.rec-print h3 { font-size: 14px; margin: 0 0 4px; border-bottom: 1px solid #000; }
+.rec-print .sun-badge { display: none; }
+.rec-print .sun-people { list-style: none; padding: 0; margin: 0; }
+.rec-print .sun-people li { display: flex; gap: 8px; justify-content: space-between; padding: 3px 0; border-bottom: 1px solid #ddd; }
+.rec-print .sun-people li > span:first-of-type { flex: 1; }
+.rec-print .sun-people small { margin-left: 6px; color: #444; }
+.rec-print .pill { border: 0; padding: 0; background: none; color: #000; font-weight: 600; }
+.rec-print .sun-times span { margin-right: 8px; }
+.rec-print .sun-log li { border-top: 1px solid #ddd; padding: 4px 0; break-inside: avoid; }
