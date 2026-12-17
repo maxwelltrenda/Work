@@ -15,7 +15,7 @@ import { mountAssistant } from './assistant.js?v=__V__';
 import { paintSpotPages } from './paintspots.js?v=__V__';
 import { myDayPages } from './myday.js?v=__V__';
 import { sundayPages } from './sunday.js?v=__V__';
-import { campusPages, CAMPUS_PAGES } from './campus.js?v=__V__';
+import { campusPages, CAMPUS_PAGES, CAMPUS_ADMIN_PAGES, isCampusPublic } from './campus.js?v=__V__';
 import { loadNotes, notesList, noteButton, bindNotes } from './notes.js?v=__V__';
 
 // Demo mode (?demo): the Facilities app with sample data, no login, nothing
@@ -139,7 +139,7 @@ const ALL_PAGES = [
 const ROLES = {
   admin: { label: 'Admin', act: true, home: 'overview', stock: ['facilities', 'maintenance', 'paint', 'events'], tools: true,
     scanStock: ['facilities', 'maintenance', 'paint', 'events'], scanTools: true,
-    pages: [...ALL_PAGES.map(([k]) => k), 'item', 'tool', 'event', 'request', ...CAMPUS_PAGES] },
+    pages: [...ALL_PAGES.map(([k]) => k), 'item', 'tool', 'event', 'request', ...CAMPUS_PAGES, ...CAMPUS_ADMIN_PAGES] },
   kiosk: { label: 'Kiosk (shared iPad)', act: true, home: 'kiosk', stock: ['facilities', 'maintenance', 'paint', 'events'], tools: true,
     scanStock: ['facilities', 'maintenance', 'paint', 'events'], scanTools: true,
     pages: ['kiosk', 'out', 'events', 'event'] },
@@ -230,7 +230,7 @@ function sitePages() {
   if (SITE === 'sunday') return ['sunday', 'sunchat', 'sundm', ...(isSundayStaff() ? ['sunschedule', 'suntasks', 'sunhistory'] : [])];
   if (SITE === 'events') {
     const scan = siteRole().scanTools;
-    return [...(scan ? ['kiosk'] : []), 'events', 'event', 'toollist', 'tool', 'items/events', 'item', 'out', 'history', ...CAMPUS_PAGES,
+    return [...(scan ? ['kiosk'] : []), 'events', 'event', 'toollist', 'tool', 'items/events', 'item', 'out', 'history', ...CAMPUS_PAGES, ...(isAdmin() ? CAMPUS_ADMIN_PAGES : []),
       ...(isSiteAdmin() ? ['labels', 'categories', 'people', 'notifications'] : [])];
   }
   if (SITE === 'media') {
@@ -277,8 +277,8 @@ const NAV = {
       ['people', 'People'], ['locations', 'Locations'], ['contractors', 'Contractors'], ['gameplan', 'Weekend plan'], ['categories', 'Categories']],
   },
   events: {
-    main: [['kiosk', 'Check In / Out'], ['events', 'Events'], ['campus', 'Calendar'], ['toollist', 'Decor'], ['items', 'Stock']],
-    more: [['cerooms', 'Rooms'], ['out', 'Who Has What'], ['history', 'History'], ['labels', 'Labels'], ['categories', 'Categories'], ['people', 'People']],
+    main: [['kiosk', 'Check In / Out'], ['events', 'Events'], ['campus', 'Calendar'], ['cerequest', 'Ask for a room'], ['toollist', 'Decor'], ['items', 'Stock']],
+    more: [['cemine', 'My requests'], ['cemeeting', 'Meeting'], ['cequeue', 'Team queues'], ['cepco', 'Planning Center'], ['ceguides', 'Guides'], ['cerooms', 'Rooms'], ['cesettings', 'Campus settings'], ['out', 'Who Has What'], ['history', 'History'], ['labels', 'Labels'], ['categories', 'Categories'], ['people', 'People']],
   },
   sunday: { main: [['sunday', 'Sunday'], ['sunchat', 'Team chat'], ['sundm', 'Messages'], ['sunschedule', 'Schedule'], ['suntasks', 'The day'], ['sunhistory', 'History']], more: [] },
   media: {
@@ -291,12 +291,12 @@ const NAV_GROUPS = [
   { key: 'home', label: 'Home', icon: 'overview', pages: [['myday', 'My day'], ['overview', 'Overview'], ['gameplan', 'Weekend plan']] },
   { key: 'work', label: 'Work', icon: 'checklist', pages: [['checklist', 'Custodial'], ['schedule', 'Maintenance'], ['requests', 'Requests'], ['contractors', 'Contractors']] },
   { key: 'inventory', label: 'Inventory', icon: 'items', pages: [['kiosk', 'Check In / Out'], ['items', 'Stock'], ['toollist', 'Tools'], ['out', 'Who Has What'], ['history', 'History'], ['stock', 'Scan Stock']] },
-  { key: 'campus', label: 'Campus', icon: 'campus', pages: [['campus', 'Calendar'], ['cerooms', 'Rooms']] },
+  { key: 'campus', label: 'Campus', icon: 'campus', pages: [['campus', 'Calendar'], ['cerequest', 'Ask for a room'], ['cemine', 'My requests'], ['cemeeting', 'Meeting'], ['cequeue', 'Queues'], ['cepco', 'Planning Center'], ['ceguides', 'Guides'], ['cerooms', 'Rooms'], ['cesettings', 'Settings']] },
   { key: 'team', label: 'Team', icon: 'team', pages: [['team', 'Schedule'], ['people', 'People']] },
   { key: 'setup', label: 'Setup', icon: 'more', pages: [['labels', 'Labels'], ['locations', 'Locations'], ['categories', 'Categories']] },
 ];
 // Pages opened from inside another page belong to that page's tab.
-const NAV_PARENT = { request: 'requests', item: 'items', tool: 'toollist', notifications: 'overview', ceevent: 'campus', ceroom: 'cerooms' };
+const NAV_PARENT = { request: 'requests', item: 'items', tool: 'toollist', notifications: 'overview', ceevent: 'campus', ceroom: 'cerooms', ceguide: 'ceguides' };
 const lastInGroup = (g) => { try { return sessionStorage.getItem(`nav-${g}`); } catch { return null; } };
 const rememberInGroup = (g, hash) => { try { sessionStorage.setItem(`nav-${g}`, hash); } catch { /* private mode */ } };
 
@@ -537,6 +537,9 @@ async function bootInner() {
   state.session = data.session;
   state.me = null;
   renderTopbar();
+  // The public room request pages need no login (a signed-in person's #/request opens their own form).
+  const campusPublic = !IN_CLAUDE && (SITE === 'events' || SITE === 'facilities') && isCampusPublic(location.hash);
+  if (campusPublic && (!state.session || location.hash.startsWith('#/r/'))) return CAMPUS.renderPublic(location.hash);
   if (!state.session) return renderLogin(SITE === 'sunday' && new URLSearchParams(location.search).has('join') ? 'signup' : 'signin');
   if (RECOVERY) return renderSetPassword();
 
@@ -1122,9 +1125,23 @@ const routes = {
   sunday: () => SUNDAY.renderHome(), sunchat: () => SUNDAY.renderChat(), sundm: (id) => SUNDAY.renderMessages(id),
   sunschedule: () => SUNDAY.renderSchedule(), suntasks: () => SUNDAY.renderTasks(), sunhistory: (id) => SUNDAY.renderHistory(id),
   campus: (m) => CAMPUS.renderCalendar(m), ceevent: (id) => CAMPUS.renderEvent(id), cerooms: () => CAMPUS.renderRooms(), ceroom: (id) => CAMPUS.renderRoom(id),
+  cerequest: () => CAMPUS.renderRequest(), cemine: () => CAMPUS.renderMine(), cequeue: (t) => CAMPUS.renderQueue(t), cemeeting: () => CAMPUS.renderMeeting(),
+  cepco: () => CAMPUS.renderPco(), ceguides: () => CAMPUS.renderGuides(), ceguide: (slug) => CAMPUS.renderGuide(slug), cesettings: () => CAMPUS.renderSettings(),
 };
 // Campus Events (campus.js): the campus calendar, the master calendar from Planning Center, room guides.
-const CAMPUS = campusPages({ sb, q, rpc, esc, toast, errMsg, pageHead, isAdmin: () => ['admin', 'fac_admin'].includes(state.me?.role) });
+// Anyone with the link can ask for a room (#/request) and follow it (#/r/<private link>) without a login, through ce-public.
+async function callCampusPublic(body) {
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/ce-public`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Something went wrong. Try again.');
+  return j;
+}
+const CAMPUS = campusPages({
+  sb, q, rpc, esc, toast, errMsg, pageHead, askText, askConfirm, me: () => state.me, callPublic: callCampusPublic,
+  isAdmin: () => ['admin', 'fac_admin'].includes(state.me?.role),
+  canView: () => ['admin', 'fac_admin', 'member', 'maintenance', 'custodian', 'oversight'].includes(state.me?.role) || !!state.me?.events_role,
+  siteUrl: SITE_URLS.events, supabaseUrl: SUPABASE_URL, inClaude: IN_CLAUDE,
+});
 // Sunday Team app (sunday.js): the schedule from Planning Center, a chat per Sunday, tasks.
 const SUNDAY = sundayPages({ sb, q, rpc, esc, toast, errMsg, askConfirm, pageHead, me: () => state.me, isStaff: isSundayStaff, isAdmin: () => state.me?.role === 'admin', pushBox: (box) => renderPushBox(box, true), installBox: renderInstallBox });
 
@@ -1165,7 +1182,7 @@ const SCHEDULE = schedulePages({ sb, q, rpc, esc, toast, askConfirm, errMsg, pag
 // Facilities only: admins (full and Facilities admins) set people's team, hours and anyone's time off.
 const TEAM = teamPages({ sb, q, rpc, esc, toast, askConfirm, errMsg, pageHead, me: () => state.me, canManage: () => isAdmin(), canEditPerson: () => isAdmin() });
 
-window.addEventListener('hashchange', () => state.me && route());
+window.addEventListener('hashchange', () => (state.me ? route() : (!IN_CLAUDE && isCampusPublic(location.hash) && (SITE === 'events' || SITE === 'facilities') ? CAMPUS.renderPublic(location.hash) : null)));
 
 // Sections a person opened (details[data-keep]) stay open when the page redraws after a change.
 const keptOpen = new Set();
@@ -1181,6 +1198,8 @@ new MutationObserver(() => {
 }).observe(app, { childList: true, subtree: true });
 
 async function route() {
+  if (location.hash === '#/request' && sitePages().includes('cerequest')) { location.hash = '#/cerequest'; return; }
+  if (!IN_CLAUDE && /^#\/r\/[0-9a-f]{48}\/?$/.test(location.hash)) { renderTopbar(); return CAMPUS.renderPublic(location.hash); }
   const [name, ...args] = location.hash.slice(2).split('/');
   const pages = sitePages();
   if (!pages.length) { renderTopbar(); return renderNoAccess(); }

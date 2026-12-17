@@ -27,8 +27,9 @@ const TABLES = new Set([
   "maint_time", "maint_updates", "notifications", "paint_cans", "paint_spots", "personal_tasks",
   "pm_runs", "pm_tasks", "pulled_work", "task_notes", "team_members", "time_off", "tool_checkouts",
   "tools", "work_sessions",
-  // Campus events (look only: the database lets the page read these, never change them).
-  "ce_config", "ce_departments", "ce_event_contacts", "ce_events", "ce_rooms", "ce_setups", "pco_bookings", "pco_rooms",
+  // Campus events. Read only: every change goes through the ce_* functions below, which check who is asking.
+  "ce_blockouts", "ce_config", "ce_departments", "ce_event_contacts", "ce_events", "ce_guide_requests", "ce_guides", "ce_log",
+  "ce_messages", "ce_resets", "ce_reviews", "ce_rooms", "ce_setups", "ce_teams", "pco_bookings", "pco_rooms",
 ]);
 const RPCS = new Set([
   "add_category", "add_location", "cancel_reservation", "ce_pco_refresh", "checklist_timer", "checkout_tool",
@@ -42,6 +43,10 @@ const RPCS = new Set([
   "return_tool", "return_tool_checkout", "scan_item", "set_gameplan_days", "set_member_schedule",
   "set_tool_status", "start_checklist_week", "team_add_person", "team_update_person",
   "time_off_add", "time_off_remove",
+  // Campus events (the private calendar link is never made through Claude).
+  "ce_ask_guide", "ce_blockout", "ce_cancel_mine", "ce_conflicts", "ce_decide", "ce_edit", "ce_guide_done", "ce_has_feed",
+  "ce_is_admin", "ce_mark_pco", "ce_people", "ce_post", "ce_request", "ce_reset", "ce_reset_review", "ce_review",
+  "ce_save_guide", "ce_set_config", "ce_set_fee", "ce_set_team",
 ]);
 // The first step says what to do; the rest narrow it down or shape the answer.
 const ACTIONS = new Set(["select", "insert", "update", "upsert", "delete"]);

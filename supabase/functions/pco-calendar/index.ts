@@ -117,7 +117,10 @@ async function sync() {
   }
   const counts = { rooms: roomRows.length, bookings: rows.length, complete, matched_rooms: roomRows.filter((r) => r.room_id).length };
   await sb.from('ce_config').update({ pco_last_sync: now, pco_error: null, pco_counts: counts }).eq('id', 1);
-  return counts;
+  // Approved campus events now in Planning Center get ticked off the hand-off list.
+  const { data: matched, error: mErr } = await sb.rpc('ce_match_pco');
+  if (mErr) console.error('match failed', mErr.message);
+  return { ...counts, matched_campus_events: matched ?? 0 };
 }
 
 Deno.serve(async (req) => {
