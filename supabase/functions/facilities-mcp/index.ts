@@ -27,9 +27,11 @@ const TABLES = new Set([
   "maint_time", "maint_updates", "notifications", "paint_cans", "paint_spots", "personal_tasks",
   "pm_runs", "pm_tasks", "pulled_work", "task_notes", "team_members", "time_off", "tool_checkouts",
   "tools", "work_sessions",
+  // Campus events (look only: the database lets the page read these, never change them).
+  "ce_config", "ce_departments", "ce_event_contacts", "ce_events", "ce_rooms", "ce_setups", "pco_bookings", "pco_rooms",
 ]);
 const RPCS = new Set([
-  "add_category", "add_location", "cancel_reservation", "checklist_timer", "checkout_tool",
+  "add_category", "add_location", "cancel_reservation", "ce_pco_refresh", "checklist_timer", "checkout_tool",
   "clear_notifications", "free_task_start", "get_gameplan", "lookup_code", "maint_send_reply",
   "maint_timer", "mark_checkout_lost", "mark_labels_printed", "mark_notifications_seen",
   "needs_first_admin", "nudge_member", "paint_move", "people_activity", "pm_mark", "pm_period_start", "pm_refresh", "pm_save_task",

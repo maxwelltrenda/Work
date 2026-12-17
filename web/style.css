@@ -1753,3 +1753,52 @@ nav.subnav a.sub-site { margin-left: auto; color: var(--muted); font-size: 14px;
 .rec-print .pill { border: 0; padding: 0; background: none; color: #000; font-weight: 600; }
 .rec-print .sun-times span { margin-right: 8px; }
 .rec-print .sun-log li { border-top: 1px solid #ddd; padding: 4px 0; break-inside: avoid; }
+
+/* ---- Campus events (campus.js) ---- */
+.ce-bar { display: grid; gap: 12px; }
+.ce-month { display: flex; gap: 8px; }
+.ce-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ce-filters .chip { font-size: 14px; padding: 5px 12px; }
+.ce-room { display: flex; flex-direction: row; align-items: center; gap: 8px; font-size: 14px; }
+.ce-room select { max-width: 220px; }
+.ce-sync { margin: 0; font-size: 13px; }
+.ce-day { margin: 18px 0 0; scroll-margin-top: 150px; }
+.ce-day h3 { font-size: 15px; margin: 0 0 6px; color: var(--muted); font-weight: 600; letter-spacing: .01em; }
+.ce-day.today h3 { color: var(--accent); }
+.ce-list { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.card .ce-list { border-radius: 10px; }
+.ce-item + .ce-item { border-top: 1px solid var(--line); }
+.ce-item > a, .ce-item > div { display: grid; grid-template-columns: 116px 1fr auto; gap: 10px; align-items: start; padding: 10px 12px; color: inherit; text-decoration: none; border-left: 4px solid transparent; }
+.ce-item > a:hover { background: var(--paper); }
+.ce-item.campus > a { border-left-color: var(--accent); }
+.ce-item.master > a { border-left-color: #5b4bb3; }
+.ce-item.pco > div { border-left-color: var(--line-strong); background: #fbfaf7; }
+.ce-item.closed { opacity: .6; }
+.ce-item.closed b { text-decoration: line-through; }
+.ce-when { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 2px; }
+.ce-what { display: grid; gap: 2px; min-width: 0; }
+.ce-what b { font-weight: 600; overflow-wrap: anywhere; }
+.ce-what small { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.ce-flag { font-size: 12.5px; font-weight: 600; }
+.ce-flag.bad { color: var(--bad); }
+.ce-flag.ok { color: var(--in); }
+.pill.pco { background: var(--paper-2); color: var(--muted); }
+.pill.planned { background: #ece8fb; color: #5b4bb3; }
+.ce-facts { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.ce-facts th { text-align: left; color: var(--muted); font-weight: 500; padding: 7px 12px 7px 0; vertical-align: top; width: 38%; text-transform: none; letter-spacing: 0; font-size: 13.5px; }
+.ce-facts td { padding: 7px 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.ce-facts tr + tr { border-top: 1px solid var(--line); }
+.ce-h { font-size: 16px; margin: 22px 0 8px; }
+.ce-rooms { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.ce-room-card { display: grid; gap: 3px; padding: 14px; background: #fff; border: 1px solid var(--line); border-radius: 12px; color: inherit; text-decoration: none; }
+.ce-room-card:hover { border-color: var(--line-strong); }
+.ce-room-card small { color: var(--muted); font-size: 13px; }
+.ce-guide h2, .ce-guide h3, .ce-guide h4 { margin: 18px 0 6px; }
+.ce-guide > :first-child { margin-top: 0; }
+.ce-guide li, .ce-steps li { margin: 3px 0; }
+.ce-setups { margin: 0; padding-left: 18px; }
+@media (max-width: 600px) {
+  .ce-item > a, .ce-item > div { grid-template-columns: 1fr auto; }
+  .ce-when { grid-column: 1 / -1; padding: 0; }
+  .ce-facts th { width: 42%; }
+}

@@ -15,6 +15,7 @@ import { mountAssistant } from './assistant.js?v=__V__';
 import { paintSpotPages } from './paintspots.js?v=__V__';
 import { myDayPages } from './myday.js?v=__V__';
 import { sundayPages } from './sunday.js?v=__V__';
+import { campusPages, CAMPUS_PAGES } from './campus.js?v=__V__';
 import { loadNotes, notesList, noteButton, bindNotes } from './notes.js?v=__V__';
 
 // Demo mode (?demo): the Facilities app with sample data, no login, nothing
@@ -138,23 +139,23 @@ const ALL_PAGES = [
 const ROLES = {
   admin: { label: 'Admin', act: true, home: 'overview', stock: ['facilities', 'maintenance', 'paint', 'events'], tools: true,
     scanStock: ['facilities', 'maintenance', 'paint', 'events'], scanTools: true,
-    pages: [...ALL_PAGES.map(([k]) => k), 'item', 'tool', 'event', 'request'] },
+    pages: [...ALL_PAGES.map(([k]) => k), 'item', 'tool', 'event', 'request', ...CAMPUS_PAGES] },
   kiosk: { label: 'Kiosk (shared iPad)', act: true, home: 'kiosk', stock: ['facilities', 'maintenance', 'paint', 'events'], tools: true,
     scanStock: ['facilities', 'maintenance', 'paint', 'events'], scanTools: true,
     pages: ['kiosk', 'out', 'events', 'event'] },
   // Team roles scan their own area from their own login (phone camera or scanner).
   member: { label: 'Facilities & Maintenance', act: false, home: 'myday', stock: ['facilities', 'maintenance', 'paint'], tools: true,
     scanStock: ['facilities', 'maintenance', 'paint'], scanTools: true,
-    pages: ['kiosk', 'requests', 'request', 'checklist', 'schedule', 'items/facilities', 'items/maintenance', 'items/paint', 'toollist', 'out', 'history', 'item', 'tool'] },
+    pages: ['kiosk', 'requests', 'request', 'checklist', 'schedule', 'items/facilities', 'items/maintenance', 'items/paint', 'toollist', 'out', 'history', 'item', 'tool', ...CAMPUS_PAGES] },
   maintenance: { label: 'Maintenance manager', act: false, home: 'myday', stock: ['maintenance', 'paint'], tools: true,
     scanStock: ['maintenance', 'paint'], scanTools: true,
-    pages: ['kiosk', 'requests', 'request', 'checklist', 'schedule', 'contractors', 'items/maintenance', 'items/paint', 'toollist', 'out', 'history', 'item', 'tool'] },
+    pages: ['kiosk', 'requests', 'request', 'checklist', 'schedule', 'contractors', 'items/maintenance', 'items/paint', 'toollist', 'out', 'history', 'item', 'tool', ...CAMPUS_PAGES] },
   custodian: { label: 'Custodian manager', act: false, home: 'myday', stock: ['facilities'], tools: false,
     scanStock: ['facilities'], scanTools: false,
-    pages: ['kiosk', 'checklist', 'requests', 'request', 'items/facilities', 'history', 'item'] },
+    pages: ['kiosk', 'checklist', 'requests', 'request', 'items/facilities', 'history', 'item', ...CAMPUS_PAGES] },
   oversight: { label: 'Oversight', act: false, home: 'out', stock: ['facilities', 'maintenance', 'paint', 'events'], tools: true,
     scanStock: [], scanTools: false,
-    pages: ['out', 'requests', 'request', 'checklist', 'events', 'items/facilities', 'items/maintenance', 'items/paint', 'items/events', 'toollist', 'history', 'locations', 'item', 'tool', 'event'] },
+    pages: ['out', 'requests', 'request', 'checklist', 'events', 'items/facilities', 'items/maintenance', 'items/paint', 'items/events', 'toollist', 'history', 'locations', 'item', 'tool', 'event', ...CAMPUS_PAGES] },
 };
 // Facilities admin: everything on the Facilities site, nothing on Events or Media.
 ROLES.fac_admin = { ...ROLES.admin, label: 'Facilities admin', stock: ['facilities', 'maintenance', 'paint'],
@@ -229,7 +230,7 @@ function sitePages() {
   if (SITE === 'sunday') return ['sunday', 'sunchat', 'sundm', ...(isSundayStaff() ? ['sunschedule', 'suntasks', 'sunhistory'] : [])];
   if (SITE === 'events') {
     const scan = siteRole().scanTools;
-    return [...(scan ? ['kiosk'] : []), 'events', 'event', 'toollist', 'tool', 'items/events', 'item', 'out', 'history',
+    return [...(scan ? ['kiosk'] : []), 'events', 'event', 'toollist', 'tool', 'items/events', 'item', 'out', 'history', ...CAMPUS_PAGES,
       ...(isSiteAdmin() ? ['labels', 'categories', 'people', 'notifications'] : [])];
   }
   if (SITE === 'media') {
@@ -258,6 +259,8 @@ const NAV_ICON_PATHS = {
   more: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
 };
 Object.assign(NAV_ICON_PATHS, {
+  campus: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.6"/>',
+  cerooms: '<path d="M4 20V6l8-3 8 3v14"/><path d="M9 20v-6h6v6M4 20h16"/>',
   sunday: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>',
   sunchat: '<path d="M4 5h16v11H9l-5 4z"/>',
   sundm: '<path d="M4 6l8 6 8-6"/><rect x="3.5" y="5" width="17" height="14" rx="2"/>',
@@ -274,8 +277,8 @@ const NAV = {
       ['people', 'People'], ['locations', 'Locations'], ['contractors', 'Contractors'], ['gameplan', 'Weekend plan'], ['categories', 'Categories']],
   },
   events: {
-    main: [['kiosk', 'Check In / Out'], ['events', 'Events'], ['toollist', 'Decor'], ['items', 'Stock']],
-    more: [['out', 'Who Has What'], ['history', 'History'], ['labels', 'Labels'], ['categories', 'Categories'], ['people', 'People']],
+    main: [['kiosk', 'Check In / Out'], ['events', 'Events'], ['campus', 'Calendar'], ['toollist', 'Decor'], ['items', 'Stock']],
+    more: [['cerooms', 'Rooms'], ['out', 'Who Has What'], ['history', 'History'], ['labels', 'Labels'], ['categories', 'Categories'], ['people', 'People']],
   },
   sunday: { main: [['sunday', 'Sunday'], ['sunchat', 'Team chat'], ['sundm', 'Messages'], ['sunschedule', 'Schedule'], ['suntasks', 'The day'], ['sunhistory', 'History']], more: [] },
   media: {
@@ -288,11 +291,12 @@ const NAV_GROUPS = [
   { key: 'home', label: 'Home', icon: 'overview', pages: [['myday', 'My day'], ['overview', 'Overview'], ['gameplan', 'Weekend plan']] },
   { key: 'work', label: 'Work', icon: 'checklist', pages: [['checklist', 'Custodial'], ['schedule', 'Maintenance'], ['requests', 'Requests'], ['contractors', 'Contractors']] },
   { key: 'inventory', label: 'Inventory', icon: 'items', pages: [['kiosk', 'Check In / Out'], ['items', 'Stock'], ['toollist', 'Tools'], ['out', 'Who Has What'], ['history', 'History'], ['stock', 'Scan Stock']] },
+  { key: 'campus', label: 'Campus', icon: 'campus', pages: [['campus', 'Calendar'], ['cerooms', 'Rooms']] },
   { key: 'team', label: 'Team', icon: 'team', pages: [['team', 'Schedule'], ['people', 'People']] },
   { key: 'setup', label: 'Setup', icon: 'more', pages: [['labels', 'Labels'], ['locations', 'Locations'], ['categories', 'Categories']] },
 ];
 // Pages opened from inside another page belong to that page's tab.
-const NAV_PARENT = { request: 'requests', item: 'items', tool: 'toollist', notifications: 'overview' };
+const NAV_PARENT = { request: 'requests', item: 'items', tool: 'toollist', notifications: 'overview', ceevent: 'campus', ceroom: 'cerooms' };
 const lastInGroup = (g) => { try { return sessionStorage.getItem(`nav-${g}`); } catch { return null; } };
 const rememberInGroup = (g, hash) => { try { sessionStorage.setItem(`nav-${g}`, hash); } catch { /* private mode */ } };
 
@@ -1117,7 +1121,10 @@ const routes = {
   myday: () => MYDAY.renderMyDay(),
   sunday: () => SUNDAY.renderHome(), sunchat: () => SUNDAY.renderChat(), sundm: (id) => SUNDAY.renderMessages(id),
   sunschedule: () => SUNDAY.renderSchedule(), suntasks: () => SUNDAY.renderTasks(), sunhistory: (id) => SUNDAY.renderHistory(id),
+  campus: (m) => CAMPUS.renderCalendar(m), ceevent: (id) => CAMPUS.renderEvent(id), cerooms: () => CAMPUS.renderRooms(), ceroom: (id) => CAMPUS.renderRoom(id),
 };
+// Campus Events (campus.js): the campus calendar, the master calendar from Planning Center, room guides.
+const CAMPUS = campusPages({ sb, q, rpc, esc, toast, errMsg, pageHead, isAdmin: () => ['admin', 'fac_admin'].includes(state.me?.role) });
 // Sunday Team app (sunday.js): the schedule from Planning Center, a chat per Sunday, tasks.
 const SUNDAY = sundayPages({ sb, q, rpc, esc, toast, errMsg, askConfirm, pageHead, me: () => state.me, isStaff: isSundayStaff, isAdmin: () => state.me?.role === 'admin', pushBox: (box) => renderPushBox(box, true), installBox: renderInstallBox });
 
