@@ -587,57 +587,183 @@ export function campusPages(ctx) {
 
   // ---- the request form (signed in and public) ------------------------------
   // data: { rooms, setups, departments, blockouts }; opts: { publicForm, check(dates...), send(form) }
+  // Every question from the old Notion form. Team questions show only when that team is ticked.
+  const REQ_TYPES = [['Event', 'Event'], ['Meeting/Recording', 'Meeting or recording'], ['Setup/Rehearsal', 'Setup or rehearsal'], ['Funeral/Wedding', 'Funeral or wedding']];
+  const PROD_ITEMS = ['Microphones for speakers', 'TV screen (one slide, not LED)', 'LED screen', 'Video playback', 'Live streaming', 'Spotify or music', 'Podiums', 'Speaker chairs', 'Tracking'];
+  const SPOTS = ['Pastor\'s Green Room', 'South Hall', 'East Awning', 'West Awning', 'Will contact day of'];
+  const YN = [['yes', 'Yes'], ['no', 'No']];
+  const ICON = {
+    facilities: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18M5 9v10M19 9v10M8 9V6a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v3M9 14h6"/></svg>',
+    production: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></svg>',
+    hospitality: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3"/></svg>',
+    security: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>',
+  };
+  const seg = (name, list, { multi = false, cls = '', on = null } = {}) => `<div class="ce-seg ${cls}" role="group">${list.map(([v, t]) => `<label><input type="${multi ? 'checkbox' : 'radio'}" name="${name}" value="${esc(v)}"${v === on ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>`;
+  const q1 = (label, inner, { hint = '', show = '', cls = '' } = {}) => `<div class="ce-q ${cls}"${show ? ` data-show="${show}" hidden` : ''}><div class="ce-qlabel">${label}${hint ? `<small>${hint}</small>` : ''}</div>${inner}</div>`;
+  const stepper = (name, label, max) => `<div class="ce-num"><span>${label}</span><div class="ce-stepper"><button type="button" data-dn aria-label="Fewer">−</button><input type="number" name="${name}" min="0" max="${max}" value="0" inputmode="numeric" aria-label="${label}"><button type="button" data-up aria-label="More">+</button></div><small>up to ${max}</small></div>`;
+  const spotSel = (name, label) => `<label>${label}<select name="${name}" data-native><option value="">Pick…</option>${SPOTS.map((s) => `<option>${esc(s)}</option>`).join('')}</select></label>`;
+
+  function teamPanel(k, t) {
+    const free = (ph) => `<label class="ce-free"><span class="ce-lt">Anything else ${t} should know? <span class="muted">(optional)</span></span><textarea name="ans-${k}" rows="2" maxlength="1500" placeholder="${ph}"></textarea></label>`;
+    const body = {
+      facilities: `
+        ${q1('Do you need tables?', seg('fac_tables', YN))}
+        <div class="ce-sub" data-show="fac_tables=yes" hidden>
+          <div class="ce-nums">${stepper('fac_round', '6ft round', 28)}${stepper('fac_rect', '6ft rectangle', 20)}${stepper('fac_skinny', '6ft skinny', 40)}${stepper('fac_bistro', 'Bistro', 8)}</div>
+          ${q1('Tablecloths?', seg('fac_cloths', YN))}
+        </div>
+        ${q1('Do you need more chairs?', seg('fac_chairs', YN), { hint: 'Rooms already have some: Central about 60, Family Center about 140, Chapel about 100.' })}
+        <div class="ce-sub" data-show="fac_chairs=yes" hidden><div class="ce-nums">${stepper('fac_chair_count', 'Chairs needed', 500)}</div></div>
+        <label data-show="fac_tables=yes|fac_chairs=yes" hidden>Where should the tables and chairs go?<textarea name="fac_place" rows="2" maxlength="1000" placeholder="e.g. Rounds in rows facing the stage, one long table at the back for food"></textarea></label>
+        <label><span class="ce-lt">Setup picture or drawing <span class="muted">(optional link: Google Drive, Dropbox, Canva…)</span></span><input type="url" name="fac_pics" maxlength="400" placeholder="https://"></label>
+        ${free('e.g. Need the closet opened, extra trash cans')}`,
+      production: `
+        ${q1('What do you need?', seg('prod_items', PROD_ITEMS.map((x) => [x, x]), { multi: true, cls: 'wrap' }), { hint: 'Pick all that apply. Not every ask can be staffed; Production will follow up.' })}
+        ${q1('Who will run it?', seg('prod_runs', [['team', 'Ask the Production team'], ['us', 'Our own trained people']]))}
+        <label><span class="ce-lt">Slides, videos or run sheet <span class="muted">(optional link)</span></span><input type="url" name="prod_files" maxlength="400" placeholder="https://"></label>
+        ${free('e.g. Two handheld mics, walk-in song at 6:58, slides on the side TVs')}`,
+      hospitality: `
+        ${q1('What do you need?', seg('hosp_what', [['coffee', 'Coffee and water'], ['food', 'Food'], ['both', 'Both'], ['self', 'We’re doing it ourselves']], { cls: 'wrap' }))}
+        ${q1('Do you have serve team to help?', seg('hosp_serve', YN), { show: 'hosp_what=food|hosp_what=both' })}
+        ${q1('Will you use a kitchen?', seg('hosp_kitchens', [['main', 'Main kitchen'], ['coffee', 'Coffee kitchen']], { multi: true }), { hint: 'Using a kitchen? Please also talk to Hope.' })}
+        ${q1('What are you trained on in the main kitchen?', seg('hosp_main_trained', ['Oven', 'Stovetop', 'Griddle', 'None'].map((x) => [x, x]), { multi: true }), { show: 'hosp_kitchens=main|hosp_what=food|hosp_what=both' })}
+        ${q1('Has Hospitality trained you on the coffee makers?', seg('hosp_coffee_trained', YN), { show: 'hosp_kitchens=coffee|hosp_what=coffee|hosp_what=both' })}
+        ${free('e.g. Coffee for 40 at 6:30, lunch for the team at noon')}`,
+      security: `
+        <p class="ce-note">Doors don’t open on their own for private events. Your team watches the doors and doesn’t prop them open.</p>
+        ${q1('Do you need executive protection?', seg('sec_ep', YN), { hint: 'For a guest speaker or pastor who needs an escort.' })}
+        <div class="ce-sub" data-show="sec_ep=yes" hidden>
+          <label>Speaker or pastor’s full name<input name="sec_speaker" maxlength="120"></label>
+          ${[1, 2, 3].map((i) => `<fieldset class="ce-cover" data-cover="${i}" ${i > 1 ? 'hidden' : ''}><legend>Coverage time ${i}</legend><div class="row">
+            <label class="grow">When<input type="datetime-local" name="sec_at${i}"></label>${spotSel(`sec_pick${i}`, 'Pick up at')}${spotSel(`sec_drop${i}`, 'Drop off at')}</div></fieldset>`).join('')}
+          <button type="button" class="btn small" data-addcover>+ Add another time</button>
+        </div>
+        ${q1('Do you need the medical team?', seg('sec_medical', YN))}
+        ${free('e.g. Need the east doors unlocked 5–7 PM')}`,
+    }[k];
+    return `<div class="ce-panel t-${k}" data-show="support=${k}" hidden><div class="ce-panel-head"><span class="ce-ticon">${ICON[k]}</span><b>${t}</b></div>${body}</div>`;
+  }
+
   function requestForm(box, data, opts) {
     const rooms = data.rooms.filter((r) => r.requestable !== false && (r.campus || 'Fort Worth') === 'Fort Worth' && r.kind !== 'storage');
     const min = todayCT();
-    box.innerHTML = `<form class="ce-form" novalidate>
+    const STEPS = [['who', 'The event'], ['when', 'When'], ['where', 'Where'], ['help', 'Support'], ['send', 'Send']];
+    const head = (n, id, title, sub) => `<header class="ce-sec-head"><span class="ce-n">${n}</span><div><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div></header>`;
+    box.innerHTML = `<form class="ce-form ce-form2" novalidate>
       <input type="text" name="website" class="ce-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <div class="card"><h2>The event</h2>
-        <label>Event name<input name="title" maxlength="120" required placeholder="e.g. Young Adults Night"></label>
+      <div class="ce-steps" role="navigation" aria-label="Form steps">${STEPS.map(([id, t], i) => `<a href="#" data-step="${id}"><span>${i + 1}</span><em>${t}</em></a>`).join('')}<i class="ce-steps-bar"><b></b></i></div>
+
+      <section class="card ce-sec" id="sec-who">${head(1, 'who', 'The event', 'What it is and who to talk to.')}
+        <label>Event name<input name="title" maxlength="120" required placeholder="e.g. Young Adults Night"><small class="ce-hint">Use the name you’d want on the Planning Center calendar.</small></label>
+        ${q1('Type of request', seg('type', REQ_TYPES, { multi: true, cls: 'wrap' }), { hint: 'Pick all that fit.' })}
         <div class="row"><label class="grow">Department<select name="department_id" data-native required><option value="">Pick one…</option>${data.departments.map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join('')}<option value="other">Other / not listed</option></select></label>
           <label class="grow ce-other" hidden>Department name<input name="department_name" maxlength="80"></label></div>
         ${opts.publicForm ? `<div class="row"><label class="grow">Your name<input name="name" maxlength="80" required autocomplete="name"></label>
           <label class="grow">Email<input type="email" name="email" maxlength="200" required autocomplete="email"></label>
-          <label>Phone (optional)<input type="tel" name="phone" maxlength="25" autocomplete="tel"></label></div>` : ''}
-      </div>
-      <div class="card"><h2>When</h2>
+          <label><span class="ce-lt">Phone <span class="muted">(optional)</span></span><input type="tel" name="phone" maxlength="25" autocomplete="tel"></label></div>
+          <small class="ce-hint">We send updates and questions here.</small>` : ''}
+        ${q1('Are you the stakeholder?', seg('stakeholder', YN), { hint: 'The person who can make the call if something needs to change. Not sure? Ask your oversight.' })}
+        <label data-show="stakeholder=no" hidden>Who is the stakeholder?<input name="stakeholder_name" maxlength="80" placeholder="Their full name"></label>
+        <div class="row"><label>People coming<input type="number" name="attendance" min="1" max="20000" required inputmode="numeric" placeholder="e.g. 60"></label>
+          ${q1('Open to the public?', seg('open_to_public', [['false', 'No, invite only'], ['true', 'Yes, anyone can come']], { on: 'false' }), { hint: 'Public means anyone can find it and sign up.', cls: 'grow' })}</div>
+        <label><span class="ce-lt">Planning Center Services link <span class="muted">(optional)</span></span><input type="url" name="pco_link" maxlength="400" placeholder="https://services.planningcenteronline.com/…"></label>
+      </section>
+
+      <section class="card ce-sec" id="sec-when">${head(2, 'when', 'When', 'Central time.')}
         <div class="row"><label>Day<input type="date" name="day" min="${min}" required></label>
           <label>Starts<input type="time" name="start" required value="18:00"></label>
           <label>Ends<input type="time" name="end" required value="20:00"></label>
-          <label class="grow">Setup or access time (optional)<input name="setup_time" maxlength="60" placeholder="e.g. Need in at 4:30 PM"></label></div>
+          <label class="grow"><span class="ce-lt">Need in early for setup? <span class="muted">(optional)</span></span><input name="setup_time" maxlength="60" placeholder="e.g. In at 4:30 PM"></label></div>
         <div class="row"><label>Repeats<select name="repeat" data-native>${REPEAT.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
           <label class="ce-count" hidden>How many times<input type="number" name="count" min="2" max="26" value="4"></label></div>
-        ${data.blockouts?.length ? `<p class="muted">Blockout dates (no campus events): ${data.blockouts.map((b) => `${esc(dayShort(b.starts_on))}${b.ends_on !== b.starts_on ? `–${esc(dayShort(b.ends_on))}` : ''} (${esc(b.reason)})`).join('; ')}</p>` : ''}
-      </div>
-      <div class="card"><h2>Where</h2>
-        <p class="muted">Pick every room you need. Open a room’s guide to see what’s there and how to leave it.</p>
+        ${data.blockouts?.length ? `<p class="ce-note">No campus events on blockout dates: ${data.blockouts.map((b) => `<b>${esc(dayShort(b.starts_on))}${b.ends_on !== b.starts_on ? `–${esc(dayShort(b.ends_on))}` : ''}</b> (${esc(b.reason)})`).join(', ')}</p>` : ''}
+      </section>
+
+      <section class="card ce-sec" id="sec-where">${head(3, 'where', 'Where', 'Pick every room you need. Open a guide to see what’s there.')}
         ${KINDS.map(([k, t]) => {
           const list = rooms.filter((r) => r.kind === k);
           return list.length ? `<h3 class="ce-h">${esc(t)}</h3><ul class="ce-pickrooms">${list.map((r) => `<li><label class="ce-tick"><input type="checkbox" name="room" value="${r.id}">
             <span><b>${esc(r.name)}</b><small>${esc([r.capacity_text ? `Holds ${r.capacity_text}` : '', r.fee != null ? `Fee ${money(r.fee)}` : '', r.fee_note || ''].filter(Boolean).join(' · '))}</small></span></label>
             ${r.guide_md || r.has_guide ? (opts.publicForm ? `<button type="button" class="btn small" data-guide="${r.id}">Guide</button>` : `<a class="btn small" href="#/ceroom/${r.id}" target="_blank" rel="noopener">Guide</a>`) : ''}</li>`).join('')}</ul>` : '';
         }).join('')}
-        <label class="ce-setup" hidden>Setup<select name="setup_id" data-native><option value="">No preference</option></select></label>
+        <label class="ce-setup" hidden>Room setup<select name="setup_id" data-native><option value="">No preference</option></select></label>
         <div class="ce-guidebox" hidden></div>
-      </div>
-      <div class="card"><h2>People and support</h2>
-        <div class="row"><label>People attending<input type="number" name="attendance" min="1" max="20000" required></label>
-          <label>Open to the public?<select name="open_to_public" data-native><option value="false">No</option><option value="true">Yes</option></select></label></div>
-        <p class="muted">Which teams do you need? Each team answers before the Thursday meeting.</p>
-        ${TEAMS.map(([k, t]) => `<div class="ce-support"><label class="ce-tick"><input type="checkbox" name="support" value="${k}"> <span><b>${t}</b><small>${esc(TEAM_HINT[k])}</small></span></label>
-          <label class="ce-support-q" hidden>What do you need from ${t}?<textarea name="ans-${k}" rows="2" maxlength="1500"></textarea></label></div>`).join('')}
-        <label>Anything else? (optional)<textarea name="notes" rows="3" maxlength="2000"></textarea></label>
-      </div>
-      <div class="card ce-check"><h2>Check and send</h2><div class="ce-conflicts"><p class="muted">Pick a day, times and rooms to check what else is booked.</p></div>
+        <div class="ce-conflicts" aria-live="polite"></div>
+      </section>
+
+      <section class="card ce-sec" id="sec-help">${head(4, 'help', 'Support', 'Which teams do you need? Tick a team to answer its questions. Each team replies before the Thursday meeting.')}
+        <div class="ce-teams">${TEAMS.map(([k, t]) => `<label class="ce-team-tile t-${k}"><input type="checkbox" name="support" value="${k}"><span class="ce-ticon">${ICON[k]}</span><b>${t}</b><small>${esc(TEAM_HINT[k])}</small><i class="ce-tcheck" aria-hidden="true"></i></label>`).join('')}</div>
+        ${TEAMS.map(([k, t]) => teamPanel(k, t)).join('')}
+      </section>
+
+      <section class="card ce-sec" id="sec-send">${head(5, 'send', 'Check and send', '')}
+        <label><span class="ce-lt">Anything else? <span class="muted">(optional)</span></span><textarea name="notes" rows="3" maxlength="2000"></textarea></label>
+        <div class="ce-glance"></div>
+        <div class="ce-conflicts" aria-live="polite"></div>
         <p class="ce-fee"></p>
-        <p class="muted">Approval reserves the date and room. Staffing isn’t promised unless a team says so. Requests are decided at the Thursday 1 PM meeting or sooner.</p>
-        <button class="btn primary big" type="submit">Send request</button></div>
+        <p class="muted small">Approval reserves the date and room. Staffing isn’t promised unless a team says so. Requests are decided at the Thursday 1 PM meeting or sooner.</p>
+        <button class="btn primary big" type="submit">Send request</button>
+      </section>
     </form>`;
     const form = box.querySelector('form');
     const $ = (n) => form.querySelector(`[name="${n}"]`);
-    $('department_id').addEventListener('change', () => { form.querySelector('.ce-other').hidden = $('department_id').value !== 'other'; });
-    $('repeat').addEventListener('change', () => { form.querySelector('.ce-count').hidden = $('repeat').value === 'none'; check(); });
-    form.querySelectorAll('[name=support]').forEach((c) => c.addEventListener('change', () => { c.closest('.ce-support').querySelector('.ce-support-q').hidden = !c.checked; }));
+    const vals = (n) => [...form.querySelectorAll(`[name="${n}"]:checked`)].map((x) => x.value);
+    const one = (n) => vals(n)[0] || '';
+    const val = (n) => ($(n)?.value || '').trim();
+
+    // Show a question when any "name=value" in its data-show matches.
+    const sync = () => {
+      form.querySelectorAll('[data-show]').forEach((el) => {
+        const on = el.dataset.show.split('|').some((c) => { const [n, v] = c.split('='); return vals(n).includes(v); });
+        if (el.hidden === on) { el.hidden = !on; if (on) el.classList.add('ce-in'); }
+      });
+      form.querySelector('.ce-other').hidden = $('department_id').value !== 'other';
+      form.querySelector('.ce-count').hidden = $('repeat').value === 'none';
+      progress();
+    };
+    form.querySelectorAll('[data-up],[data-dn]').forEach((b) => b.addEventListener('click', () => {
+      const i = b.parentElement.querySelector('input'); const n = Math.max(0, Math.min(Number(i.max), (Number(i.value) || 0) + (b.hasAttribute('data-up') ? 1 : -1)));
+      i.value = n; i.dispatchEvent(new Event('input', { bubbles: true }));
+    }));
+    form.querySelector('[data-addcover]').addEventListener('click', (e) => {
+      const next = form.querySelector('.ce-cover[hidden]'); if (next) { next.hidden = false; next.classList.add('ce-in'); }
+      if (!form.querySelector('.ce-cover[hidden]')) e.currentTarget.hidden = true;
+    });
+
+    // Steps along the top: tick a step when its part is filled in.
+    const done = {
+      who: () => val('title').length >= 3 && vals('type').length && $('department_id').value && ($('department_id').value !== 'other' || val('department_name'))
+        && (!opts.publicForm || (val('name').length >= 2 && /^\S+@\S+\.\S+$/.test(val('email')))) && one('stakeholder') && (one('stakeholder') === 'yes' || val('stakeholder_name').length >= 2)
+        && /^\d+$/.test(val('attendance')) && Number(val('attendance')) > 0,
+      when: () => !!(val('day') && val('start') && val('end') && val('end') > val('start')),
+      where: () => picked().length > 0,
+      help: () => teamMissing() === '',
+    };
+    done.send = () => done.who() && done.when() && done.where() && done.help();
+    function progress() {
+      let n = 0;
+      form.querySelectorAll('[data-step]').forEach((a) => { const ok = done[a.dataset.step](); a.classList.toggle('ok', ok); if (ok) n += 1; });
+      form.querySelector('.ce-steps-bar b').style.width = `${(n / STEPS.length) * 100}%`;
+      glance();
+    }
+    form.querySelectorAll('[data-step]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); form.querySelector(`#sec-${a.dataset.step}`).scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
+    const io = 'IntersectionObserver' in window ? new IntersectionObserver((ents) => ents.forEach((en) => {
+      if (en.isIntersecting) form.querySelectorAll('[data-step]').forEach((a) => a.classList.toggle('now', `sec-${a.dataset.step}` === en.target.id));
+    }), { rootMargin: '-40% 0px -55% 0px' }) : null;
+    form.querySelectorAll('.ce-sec').forEach((s) => io?.observe(s));
+
+    // What each ticked team still needs.
+    function teamMissing() {
+      const s = vals('support');
+      if (s.includes('facilities') && (!one('fac_tables') || !one('fac_chairs'))) return ['facilities', 'Answer the Facilities questions about tables and chairs'];
+      if (s.includes('production') && !vals('prod_items').length && !val('ans-production')) return ['production', 'Tell Production what you need'];
+      if (s.includes('production') && !one('prod_runs')) return ['production', 'Say who will run Production'];
+      if (s.includes('hospitality') && !one('hosp_what')) return ['hospitality', 'Tell Hospitality what you need'];
+      if (s.includes('security') && (!one('sec_ep') || !one('sec_medical'))) return ['security', 'Answer the Security questions'];
+      if (s.includes('security') && one('sec_ep') === 'yes' && val('sec_speaker').length < 2) return ['security', 'Add the speaker or pastor’s name'];
+      return '';
+    }
+
     const picked = () => [...form.querySelectorAll('[name=room]:checked')].map((x) => Number(x.value));
     const setups = () => {
       const ids = picked(); const list = data.setups.filter((s) => ids.includes(s.room_id));
@@ -647,50 +773,111 @@ export function campusPages(ctx) {
       const fee = rooms.filter((r) => ids.includes(r.id)).reduce((a, r) => a + Number(r.fee || 0), 0) + Number(data.setups.find((s) => String(s.id) === sel.value)?.fee || 0);
       form.querySelector('.ce-fee').innerHTML = fee ? `<b>Room fee: ${money(fee)}</b>${$('repeat').value !== 'none' ? ' per date' : ''}` : '';
     };
+
+    // A short summary above the Send button.
+    function glance() {
+      const ids = picked(); const day = val('day');
+      const names = rooms.filter((r) => ids.includes(r.id)).map((r) => r.name);
+      const teams = TEAMS.filter(([k]) => vals('support').includes(k)).map(([, t]) => t);
+      const rep = $('repeat').value !== 'none' ? ` · ${REPEAT.find(([k]) => k === $('repeat').value)[1].toLowerCase()}, ${Number(val('count')) || 1} times` : '';
+      const t12 = (hm) => { if (!hm) return ''; const [h, m] = hm.split(':').map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+      const line = (k, v) => `<div><dt>${k}</dt><dd>${v ? esc(v) : '<span class="muted">Not yet</span>'}</dd></div>`;
+      form.querySelector('.ce-glance').innerHTML = `<h3>At a glance</h3><dl>
+        ${line('Event', val('title'))}
+        ${line('Type', vals('type').map((x) => REQ_TYPES.find(([k]) => k === x)[1]).join(' · '))}
+        ${line('When', day ? `${dayMid(day)}, ${t12(val('start'))}–${t12(val('end'))}${rep}` : '')}
+        ${line('Rooms', names.join(', '))}
+        ${line('People', val('attendance') ? `${val('attendance')} · ${one('open_to_public') === 'true' ? 'open to the public' : 'invite only'}` : '')}
+        ${line('Support', teams.length ? teams.join(', ') : vals('support').length === 0 ? 'None' : '')}</dl>`;
+    }
+
+    const unmiss = (e) => e.target.closest('.ce-miss')?.classList.remove('ce-miss');
+    form.addEventListener('input', (e) => { unmiss(e); sync(); });
+    form.addEventListener('change', unmiss);
+    form.addEventListener('change', sync);
     form.querySelectorAll('[name=room]').forEach((c) => c.addEventListener('change', () => { setups(); check(); }));
     $('setup_id').addEventListener('change', setups);
+    $('repeat').addEventListener('change', () => { setups(); check(); });
     ['day', 'start', 'end', 'count'].forEach((n) => $(n).addEventListener('change', check));
     form.querySelectorAll('[data-guide]').forEach((b) => b.addEventListener('click', async () => {
       const g = form.querySelector('.ce-guidebox'); g.hidden = false; g.innerHTML = '<p class="muted">Loading the guide…</p>';
       try { const r = await opts.guide(Number(b.dataset.guide)); g.innerHTML = `<div class="ce-guide"><h3>${esc(r.room.name)}</h3>${r.room.guide_md ? md(r.room.guide_md) : '<p class="muted">No guide yet.</p>'}</div><button type="button" class="btn small" id="g-close">Close the guide</button>`; g.querySelector('#g-close').addEventListener('click', () => { g.hidden = true; }); g.scrollIntoView({ block: 'nearest' }); } catch (e) { g.innerHTML = `<p class="muted">${esc(errMsg(e))}</p>`; }
     }));
+
+    // Is anything else booked then? Say what it is, and that they can still send it.
+    const clashItem = (c) => {
+      const st = c.type === 'campus' && STATUS[c.status] ? STATUS[c.status][0] : c.type === 'pco' ? 'On the master calendar' : '';
+      return `<li class="${c.type === 'blockout' ? 'block' : ''}"><b>${esc(c.title)}</b><span>${esc(c.type === 'blockout' ? 'Blockout: no campus events' : `${tm(c.starts_at)}–${tm(c.ends_at)}`)}${c.rooms?.length ? ` · ${esc(c.rooms.join(', '))}` : ''}${st ? ` · ${esc(st)}` : ''}</span></li>`;
+    };
     let seq = 0;
     async function check() {
-      const out = form.querySelector('.ce-conflicts');
-      const ids = picked(), day = $('day').value, s = $('start').value, e = $('end').value;
-      if (!ids.length || !day || !s || !e) return;
-      if (e <= s) { out.innerHTML = '<p class="ce-flag bad">The end time must be after the start time.</p>'; return; }
+      const outs = form.querySelectorAll('.ce-conflicts');
+      const put = (h) => outs.forEach((o) => { o.innerHTML = h; });
+      const ids = picked(), day = val('day'), s = val('start'), e = val('end');
+      if (!ids.length || !day || !s || !e) { put(''); return; }
+      if (e <= s) { put('<div class="ce-clash bad"><b>The end time must be after the start time.</b></div>'); return; }
       const my = ++seq;
-      out.innerHTML = '<p class="muted">Checking…</p>';
+      put('<div class="ce-clash wait">Checking the calendar…</div>');
       try {
-        const res = await opts.check({ rooms: ids, day, start: s, end: e, repeat: $('repeat').value, count: Number($('count').value) || 1 });
+        const res = await opts.check({ rooms: ids, day, start: s, end: e, repeat: $('repeat').value, count: Number(val('count')) || 1 });
         if (my !== seq) return;
         const bad = res.filter((d) => d.items.length);
-        out.innerHTML = !bad.length ? `<p class="ce-flag ok">✓ Nothing else booked in ${ids.length > 1 ? 'those rooms' : 'that room'} ${res.length > 1 ? `on all ${res.length} dates` : 'then'}.</p>`
-          : `<p class="ce-flag bad">⚠ ${bad.length === res.length && res.length === 1 ? 'Something else is booked then' : `${bad.length} of ${res.length} dates have something else booked`}. You can still send it; Facilities will sort it out with you.</p>
-            <ul class="ce-conf">${bad.map((d) => `<li><b>${esc(dayMid(d.day))}</b><ul>${conflictList(d.items)}</ul></li>`).join('')}</ul>`;
-      } catch (err) { if (my === seq) out.innerHTML = `<p class="muted">Couldn’t check: ${esc(errMsg(err))}</p>`; }
+        const block = bad.some((d) => d.items.some((c) => c.type === 'blockout'));
+        put(!bad.length ? `<div class="ce-clash ok"><b>✓ Looks open.</b> Nothing else is booked in ${ids.length > 1 ? 'those rooms' : 'that room'} ${res.length > 1 ? `on all ${res.length} dates` : 'then'}.</div>`
+          : `<div class="ce-clash warn"><b>⚠ Heads up: ${bad.length === 1 && res.length === 1 ? 'something is already booked then' : `${bad.length} of ${res.length} dates already have a booking`}.</b>
+            <p>It may get in the way of your event. ${block ? 'One date falls in a blockout week. ' : ''}You can still send your request, and we’ll talk it through with you.</p>
+            ${bad.map((d) => `${res.length > 1 ? `<h4>${esc(dayMid(d.day))}</h4>` : ''}<ul>${d.items.map(clashItem).join('')}</ul>`).join('')}</div>`);
+      } catch (err) { if (my === seq) put(`<div class="ce-clash wait">Couldn’t check the calendar: ${esc(errMsg(err))}</div>`); }
     }
+
     form.addEventListener('submit', (ev) => {
       ev.preventDefault();
       const fd = new FormData(form);
       const support = fd.getAll('support');
       const dep = fd.get('department_id');
+      const num = (n) => Number(val(n)) || 0;
+      const cover = [1, 2, 3].map((i) => ({ at: val(`sec_at${i}`), pickup: val(`sec_pick${i}`), dropoff: val(`sec_drop${i}`) })).filter((c) => c.at || c.pickup || c.dropoff);
       const f = {
         title: fd.get('title'), department_id: dep && dep !== 'other' ? Number(dep) : null, department_name: dep === 'other' ? fd.get('department_name') : null,
         rooms: picked(), setup_id: fd.get('setup_id') ? Number(fd.get('setup_id')) : null,
         day: fd.get('day'), start: fd.get('start'), end: fd.get('end'), setup_time: fd.get('setup_time'),
         repeat: fd.get('repeat'), count: Number(fd.get('count')) || 1,
-        attendance: String(fd.get('attendance') || ''), open_to_public: fd.get('open_to_public') === 'true',
+        attendance: String(fd.get('attendance') || ''), open_to_public: one('open_to_public') === 'true',
         support, answers: Object.fromEntries(support.map((k) => [k, fd.get(`ans-${k}`) || ''])), notes: fd.get('notes'),
+        extra: {
+          type: vals('type'), stakeholder: one('stakeholder'), stakeholder_name: val('stakeholder_name'), pco_link: val('pco_link'),
+          fac: { tables: one('fac_tables'), round: num('fac_round'), rect: num('fac_rect'), skinny: num('fac_skinny'), bistro: num('fac_bistro'), cloths: one('fac_cloths'),
+            chairs: one('fac_chairs'), chair_count: num('fac_chair_count'), place: val('fac_place'), pics: val('fac_pics') },
+          prod: { items: vals('prod_items'), runs: one('prod_runs'), files: val('prod_files') },
+          hosp: { what: one('hosp_what'), serve: one('hosp_serve'), kitchens: vals('hosp_kitchens'), main_trained: vals('hosp_main_trained'), coffee_trained: one('hosp_coffee_trained') },
+          sec: { ep: one('sec_ep'), speaker: val('sec_speaker'), cover: one('sec_ep') === 'yes' ? cover : [], medical: one('sec_medical') },
+        },
       };
       if (opts.publicForm) Object.assign(f, { name: fd.get('name'), email: fd.get('email'), phone: fd.get('phone') });
-      const miss = !f.title?.trim() ? 'Give the event a name' : !dep ? 'Pick your department' : dep === 'other' && !f.department_name?.trim() ? 'Add your department' : (opts.publicForm && (!f.name?.trim() || !/^\S+@\S+\.\S+$/.test(f.email || ''))) ? 'Add your name and email'
-        : !f.day ? 'Pick the day' : !f.rooms.length ? 'Pick at least one room' : !/^\d+$/.test(f.attendance) ? 'How many people are coming?' : '';
-      if (miss) { toast(miss, true); return; }
+      const link = (v) => !v || /^https?:\/\/\S{3,}$/.test(v);
+      const tm2 = teamMissing();
+      const miss = !f.title?.trim() || f.title.trim().length < 3 ? ['title', 'Give the event a name'] : !vals('type').length ? ['type', 'Pick the type of request']
+        : !dep ? ['department_id', 'Pick your department'] : dep === 'other' && !f.department_name?.trim() ? ['department_name', 'Add your department']
+        : opts.publicForm && (!f.name?.trim()) ? ['name', 'Add your name'] : opts.publicForm && !/^\S+@\S+\.\S+$/.test(f.email || '') ? ['email', 'Add a good email address']
+        : !one('stakeholder') ? ['stakeholder', 'Say if you’re the stakeholder'] : one('stakeholder') === 'no' && val('stakeholder_name').length < 2 ? ['stakeholder_name', 'Who is the stakeholder?']
+        : !/^\d+$/.test(f.attendance) || !Number(f.attendance) ? ['attendance', 'How many people are coming?'] : !link(f.extra.pco_link) ? ['pco_link', 'Check the Planning Center link (starts with https://)']
+        : !f.day ? ['day', 'Pick the day'] : !f.rooms.length ? ['room', 'Pick at least one room']
+        : tm2 ? [tm2[0] === 'facilities' ? 'fac_tables' : tm2[0] === 'production' ? 'prod_runs' : tm2[0] === 'hospitality' ? 'hosp_what' : 'sec_ep', tm2[1]]
+        : ![f.extra.fac.pics, f.extra.prod.files].every(link) ? ['fac_pics', 'Check the link (starts with https://)'] : null;
+      form.querySelectorAll('.ce-miss').forEach((x) => x.classList.remove('ce-miss'));
+      if (miss) {
+        const el = form.querySelector(`[name="${miss[0]}"]`);
+        const box2 = el?.closest('.ce-q, label, .ce-pickrooms') || el;
+        box2?.classList.add('ce-miss'); box2?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => el?.focus?.({ preventScroll: true }), 350);
+        toast(miss[1], true); return;
+      }
       const btn = form.querySelector('button[type=submit]');
       busy(btn, () => opts.send(f, fd.get('website')));
     });
+    const pin = () => { form.querySelector('.ce-steps').style.top = `${(document.querySelector('.topbar')?.offsetHeight || 0) + 8}px`; };
+    pin(); window.addEventListener('resize', pin, { passive: true });
+    setups(); sync();
   }
 
   async function renderRequest() {
@@ -757,7 +944,7 @@ export function campusPages(ctx) {
       const r = rv.get(e.id); const need = e.details?.[`${label} needs`];
       return `<li class="card ce-qcard ce-review" data-team="${team}" data-ev="${e.id}"><div class="ce-qhead"><a href="#/ceevent/${e.id}"><b>${esc(e.title)}</b></a> ${pill(e.status)}</div>
         <p class="muted">${esc(dayMid(e.day))}${e.starts_at ? `, ${esc(tm(e.starts_at))}–${esc(tm(e.ends_at))}` : ''} · ${esc((e.room_names || []).join(', '))}${e.department_name ? ` · ${esc(e.department_name)}` : ''}${e.attendance ? ` · ${esc(e.attendance)} people` : ''}</p>
-        ${need ? `<p><b>They need:</b> ${esc(need)}</p>` : ''}
+        ${need ? `<p class="ce-need"><b>They need</b>${esc(need)}</p>` : ''}
         <p>${answerPill(r.answer)}${r.steward ? ` <span class="muted">Steward: ${esc(r.steward)}</span>` : ''}${r.note ? ` <span class="muted">· ${esc(r.note)}</span>` : ''}</p>
         ${can ? `<div class="row">${Object.entries(ANSWER).map(([k, [txt]]) => `<label class="chip"><input type="radio" name="a-${team}-${e.id}" value="${k}" ${r.answer === k ? 'checked' : ''}> ${esc(txt)}</label>`).join('')}</div>
           <div class="row"><label>Steward<input name="steward" maxlength="80" value="${esc(r.steward || '')}"></label><label class="grow">Note<input name="note" maxlength="1000" value="${esc(r.note || '')}"></label><button class="btn primary" data-q="${e.id}">Save</button></div>` : ''}</li>`;

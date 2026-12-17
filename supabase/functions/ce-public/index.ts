@@ -106,8 +106,9 @@ async function conflicts(body: Record<string, unknown>) {
   for (const d of dates(day, repeat, count)) {
     const { data, error } = await sb.rpc('ce_conflicts_core', { p_rooms: rooms, p_start: ct(d, start), p_end: ct(d, end), p_skip: null, p_skip_id: null });
     if (error) throw error;
-    // The public sees that it's taken, not what it is (blockouts say why).
-    out.push({ day: d, items: (data || []).map((c: Record<string, unknown>) => ({ type: c.type, starts_at: c.starts_at, ends_at: c.ends_at, title: c.type === 'blockout' ? c.title : 'Already booked' })) });
+    // The public sees what is booked (name, time, room, status), never who booked it.
+    out.push({ day: d, items: (data || []).map((c: Record<string, unknown>) => ({ type: c.type, status: c.type === 'campus' ? c.status : null, starts_at: c.starts_at, ends_at: c.ends_at,
+      title: String(c.title || 'Already booked').slice(0, 140), rooms: Array.isArray(c.rooms) ? c.rooms.slice(0, 6) : [] })) });
   }
   return { dates: out };
 }
