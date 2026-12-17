@@ -174,10 +174,14 @@ export function campusPages(ctx) {
     for (const b of blockouts) for (let d = b.starts_on, n = 0; d <= b.ends_on && n < 70; d = addDays(d, 1), n++) put(d, { type: 'block', b, at: null });
     const order = (x) => (x.type === 'block' ? -1 : x.at ? new Date(x.at).getTime() : 0);
     const today = todayCT();
-    const dayHtml = [...days.keys()].sort().map((d) => {
-      const items = days.get(d).sort((a, b) => order(a) - order(b));
-      return `<section class="ce-day ${d === today ? 'today' : ''}" ${d === today ? 'id="ce-today"' : ''}><h3>${esc(dayLong(d))}${d === today ? ' <span class="pill planned">Today</span>' : ''}</h3><ul class="ce-list">${items.map((x) => (x.type === 'ev' ? evRow(x, roomById) : x.type === 'pco' ? pcoRow(x.p) : blockRow(x.b))).join('')}</ul></section>`;
-    }).join('');
+    for (const list of days.values()) list.sort((a, b) => order(a) - order(b));
+    const rowOf = (x) => (x.type === 'ev' ? evRow(x, roomById) : x.type === 'pco' ? pcoRow(x.p) : blockRow(x.b));
+    const daySection = (d) => `<section class="ce-day ${d === today ? 'today' : ''}" ${d === today ? 'id="ce-today"' : ''}><h3>${esc(dayLong(d))}${d === today ? ' <span class="pill planned">Today</span>' : ''}</h3>${
+      days.has(d) ? `<ul class="ce-list">${days.get(d).map(rowOf).join('')}</ul>` : '<div class="card muted">Nothing on this day.</div>'}</section>`;
+    const view = f.view === 'list' ? 'list' : 'month';
+    let picked = calPick && calPick.startsWith(month) ? calPick : month === today.slice(0, 7) ? today : ([...days.keys()].sort()[0] || start);
+    const dayHtml = view === 'list' ? [...days.keys()].sort().map(daySection).join('') : '';
+    const gridHtml = view === 'month' ? monthGrid(month, days, today) : '';
     const sync = cfg?.pco_last_sync ? `Planning Center copied ${new Date(cfg.pco_last_sync).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : 'Planning Center not copied yet';
     const box = (k, t) => `<label class="chip"><input type="checkbox" data-f="${k}" ${f[k] ? 'checked' : ''}> ${t}</label>`;
     app.innerHTML = `
@@ -187,7 +191,8 @@ export function campusPages(ctx) {
         <div class="ce-month"><a class="btn small" href="#/campus/${addMonths(month, -1)}" aria-label="Previous month">‹</a>
           <a class="btn small" href="#/campus/${today.slice(0, 7)}">Today</a>
           <a class="btn small" href="#/campus/${addMonths(month, 1)}" aria-label="Next month">›</a>
-          <a class="btn small primary" href="#/cerequest">Ask for a room</a></div>
+          <a class="btn small primary" href="#/cerequest">Ask for a room</a>
+          <span class="ce-view" role="group" aria-label="View"><button class="btn small ${view === 'month' ? 'on' : ''}" data-view="month">Month</button><button class="btn small ${view === 'list' ? 'on' : ''}" data-view="list">List</button></span></div>
         <div class="ce-filters">${box('campus', 'Campus events')}${box('master', 'Master events')}${box('pco', 'Planning Center')}${box('closed', 'Cancelled & declined')}
           <label class="ce-room">Room <select id="ce-room" data-native><option value="">All rooms</option>${KINDS.map(([k, t]) => {
             const list = rooms.filter((r) => r.kind === k && r.campus === 'Fort Worth');
@@ -195,16 +200,27 @@ export function campusPages(ctx) {
           }).join('')}</select></label></div>
         <p class="muted ce-sync">${esc(sync)}${cfg?.pco_error ? ' · <span class="pill lost">Last copy failed</span>' : ''}${isAdmin() ? ' <button class="btn small" id="ce-refresh">Refresh</button>' : ''}</p>
       </div>
-      ${dayHtml || '<div class="card muted">Nothing on the calendar this month with these filters.</div>'}
+      ${view === 'month' ? `${gridHtml}<div id="ce-picked">${daySection(picked)}</div>` : dayHtml || '<div class="card muted">Nothing on the calendar this month with these filters.</div>'}
       ${ctx.inClaude ? '' : `<details class="card" id="ce-feed-card"><summary><b>Add this calendar to your phone or computer</b></summary><div id="ce-feed"></div></details>`}`;
     app.querySelectorAll('[data-f]').forEach((c) => c.addEventListener('change', () => { saveFilters({ ...filters(), [c.dataset.f]: c.checked }); renderCalendar(month); }));
+    app.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { saveFilters({ ...filters(), view: b.dataset.view }); renderCalendar(month); }));
+    const pick = (d) => {
+      calPick = d; picked = d;
+      app.querySelectorAll('.ce-cell[data-day]').forEach((c) => { c.classList.toggle('picked', c.dataset.day === d); c.setAttribute('aria-pressed', c.dataset.day === d ? 'true' : 'false'); });
+      app.querySelector('#ce-picked').innerHTML = daySection(d);
+    };
+    app.querySelectorAll('.ce-cell[data-day]').forEach((c) => c.addEventListener('click', () => {
+      pick(c.dataset.day);
+      const box = app.querySelector('#ce-picked'); if (box.getBoundingClientRect().top > innerHeight - 120) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
+    if (view === 'month') pick(picked);
     app.querySelector('#ce-room').addEventListener('change', (e) => { saveFilters({ ...filters(), room: e.target.value }); renderCalendar(month); });
     app.querySelector('#ce-refresh')?.addEventListener('click', async (e) => {
       e.target.disabled = true;
       try { await rpc('ce_pco_refresh'); toast('Copying Planning Center… give it a minute, then reopen this page'); } catch (err) { toast(errMsg(err), true); e.target.disabled = false; }
     });
     if (app.querySelector('#ce-feed')) feedBox(app.querySelector('#ce-feed'), hasFeed);
-    if (month === today.slice(0, 7) && app.querySelector('#ce-today')) app.querySelector('#ce-today').scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0);
+    if (view === 'list' && month === today.slice(0, 7) && app.querySelector('#ce-today')) app.querySelector('#ce-today').scrollIntoView({ block: 'start' }); else window.scrollTo(0, 0);
   }
 
   // The personal calendar link is shown once, right after it's made, and never again.
@@ -222,6 +238,33 @@ export function campusPages(ctx) {
       box.querySelector('#feed-copy').addEventListener('click', () => navigator.clipboard.writeText(url).then(() => toast('Copied'), () => toast('Copy it by hand', true)));
     }));
     box.querySelector('#feed-off')?.addEventListener('click', (e) => busy(e.currentTarget, async () => { await rpc('ce_feed_off'); toast('Calendar link turned off'); feedBox(box, false); }));
+  }
+
+  let calPick = null;
+  const tmShort = (iso) => tm(iso).replace(':00', '').replace(/\s?AM$/i, 'a').replace(/\s?PM$/i, 'p');
+  // A real month grid (Sunday first). Each day shows a few events; tap a day to see all of it below.
+  function monthGrid(month, days, today) {
+    const first = `${month}-01`, last = lastDay(month);
+    const lead = new Date(`${first}T12:00:00Z`).getUTCDay();
+    const cells = [];
+    for (let i = 0; i < lead; i++) cells.push('<div class="ce-cell out" aria-hidden="true"></div>');
+    for (let d = first; d <= last; d = addDays(d, 1)) {
+      const items = days.get(d) || [];
+      const chips = items.slice(0, 3).map((x) => {
+        if (x.type === 'block') return `<span class="ce-chip block">⛔ ${esc(x.b.reason)}</span>`;
+        if (x.type === 'pco') return `<span class="ce-chip pco"><i>${esc(tmShort(x.p.starts_at))}</i> ${esc(x.p.name)}</span>`;
+        const ev = x.ev, t = ev.all_day || !ev.starts_at || x.cont ? '' : `<i>${esc(tmShort(x.at || ev.starts_at))}</i> `;
+        return `<span class="ce-chip ${ev.kind} ${CLOSED.has(ev.status) ? 'closed' : ''} ${ev.status === 'waiting' || ev.status === 'info' ? 'wait' : ''}">${t}${esc(ev.title)}</span>`;
+      }).join('');
+      const more = items.length > 3 ? `<span class="ce-more">+${items.length - 3} more</span>` : '';
+      const n = Number(d.slice(8));
+      cells.push(`<button type="button" class="ce-cell ${d === today ? 'today' : ''} ${d < today ? 'past' : ''}" data-day="${d}" aria-pressed="false" aria-label="${esc(dayLong(d))}, ${items.length} ${items.length === 1 ? 'item' : 'items'}">
+        <span class="ce-num">${n}</span>${items.length ? `<span class="ce-count">${items.length}</span>` : ''}<span class="ce-chips">${chips}${more}</span></button>`);
+    }
+    while (cells.length % 7) cells.push('<div class="ce-cell out" aria-hidden="true"></div>');
+    return `<div class="card ce-grid-card"><div class="ce-grid ce-wk">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((w) => `<span>${w}</span>`).join('')}</div>
+      <div class="ce-grid">${cells.join('')}</div>
+      <p class="ce-key muted"><span class="ce-chip campus">Campus</span><span class="ce-chip campus wait">Waiting</span><span class="ce-chip master">Master</span><span class="ce-chip pco">Planning Center</span><span class="ce-chip block">Blockout</span></p></div>`;
   }
 
   function evRow({ ev, m, at, cont }, roomById) {
