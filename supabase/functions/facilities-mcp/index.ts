@@ -45,7 +45,7 @@ const RPCS = new Set([
   "time_off_add", "time_off_remove",
   // Campus events (the private calendar link is never made through Claude).
   "ce_ask_guide", "ce_blockout", "ce_cancel_mine", "ce_conflicts", "ce_decide", "ce_edit", "ce_guide_done", "ce_has_feed",
-  "ce_is_admin", "ce_mark_pco", "ce_people", "ce_post", "ce_request", "ce_reset", "ce_reset_review", "ce_review",
+  "ce_is_admin", "ce_mark_duplicate", "ce_mark_pco", "ce_people", "ce_post", "ce_request", "ce_reset", "ce_reset_review", "ce_review",
   "ce_save_guide", "ce_set_config", "ce_set_fee", "ce_set_team",
 ]);
 // The first step says what to do; the rest narrow it down or shape the answer.
