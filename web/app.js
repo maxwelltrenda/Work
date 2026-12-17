@@ -291,7 +291,7 @@ const NAV_GROUPS = [
   { key: 'home', label: 'Home', icon: 'overview', pages: [['myday', 'My day'], ['overview', 'Overview'], ['gameplan', 'Weekend plan']] },
   { key: 'work', label: 'Work', icon: 'checklist', pages: [['checklist', 'Custodial'], ['schedule', 'Maintenance'], ['requests', 'Requests'], ['contractors', 'Contractors']] },
   { key: 'inventory', label: 'Inventory', icon: 'items', pages: [['kiosk', 'Check In / Out'], ['items', 'Stock'], ['toollist', 'Tools'], ['out', 'Who Has What'], ['history', 'History'], ['stock', 'Scan Stock']] },
-  { key: 'campus', label: 'Campus', icon: 'campus', pages: [['campus', 'Calendar'], ['cerequest', 'Ask for a room'], ['cemine', 'My requests'], ['cemeeting', 'Meeting'], ['cequeue', 'Queues'], ['cepco', 'Planning Center'], ['ceguides', 'Guides'], ['cerooms', 'Rooms'], ['cesettings', 'Settings']] },
+  { key: 'campus', label: 'Campus Events', icon: 'campus', pages: [['campus', 'Calendar'], ['cerequest', 'Ask for a room'], ['cemine', 'My requests'], ['cemeeting', 'Meeting'], ['cequeue', 'Queues'], ['cepco', 'Planning Center'], ['ceguides', 'Guides'], ['cerooms', 'Rooms'], ['cesettings', 'Settings']] },
   { key: 'team', label: 'Team', icon: 'team', pages: [['team', 'Schedule'], ['people', 'People']] },
   { key: 'setup', label: 'Setup', icon: 'more', pages: [['labels', 'Labels'], ['locations', 'Locations'], ['categories', 'Categories']] },
 ];

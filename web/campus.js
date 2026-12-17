@@ -264,7 +264,7 @@ export function campusPages(ctx) {
     while (cells.length % 7) cells.push('<div class="ce-cell out" aria-hidden="true"></div>');
     return `<div class="card ce-grid-card"><div class="ce-grid ce-wk">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((w) => `<span>${w}</span>`).join('')}</div>
       <div class="ce-grid">${cells.join('')}</div>
-      <p class="ce-key muted"><span class="ce-chip campus">Campus</span><span class="ce-chip campus wait">Waiting</span><span class="ce-chip master">Master</span><span class="ce-chip pco">Planning Center</span><span class="ce-chip block">Blockout</span></p></div>`;
+      <p class="ce-key muted"><span class="ce-chip campus">Campus event</span><span class="ce-chip campus wait">Waiting</span><span class="ce-chip master">Master</span><span class="ce-chip pco">Planning Center</span><span class="ce-chip block">Blockout</span></p></div>`;
   }
 
   function evRow({ ev, m, at, cont }, roomById) {
