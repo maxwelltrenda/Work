@@ -217,7 +217,7 @@ export function campusPages(ctx) {
           <a class="btn small primary" href="#/cerequest">Ask for a room</a>
           <span class="ce-view" role="group" aria-label="View"><button class="btn small ${view === 'month' ? 'on' : ''}" data-view="month">Month</button><button class="btn small ${view === 'list' ? 'on' : ''}" data-view="list">List</button></span></div>
         <div class="ce-filters">${box('campus', 'Campus events')}${box('master', 'Master events')}${box('pco', 'Planning Center')}${box('closed', 'Cancelled & declined')}
-          <label class="ce-room">Room <select id="ce-room" data-native><option value="">All rooms</option>${KINDS.map(([k, t]) => {
+          <label class="ce-room">Room <select id="ce-room"><option value="">All rooms</option>${KINDS.map(([k, t]) => {
             const list = rooms.filter((r) => r.kind === k && r.campus === 'Fort Worth');
             return list.length ? `<optgroup label="${esc(t)}">${list.map((r) => `<option value="${r.id}" ${String(r.id) === String(f.room) ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</optgroup>` : '';
           }).join('')}</select></label></div>
@@ -601,7 +601,7 @@ export function campusPages(ctx) {
   const seg = (name, list, { multi = false, cls = '', on = null } = {}) => `<div class="ce-seg ${cls}" role="group">${list.map(([v, t]) => `<label><input type="${multi ? 'checkbox' : 'radio'}" name="${name}" value="${esc(v)}"${v === on ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>`;
   const q1 = (label, inner, { hint = '', show = '', cls = '' } = {}) => `<div class="ce-q ${cls}"${show ? ` data-show="${show}" hidden` : ''}><div class="ce-qlabel">${label}${hint ? `<small>${hint}</small>` : ''}</div>${inner}</div>`;
   const stepper = (name, label, max) => `<div class="ce-num"><span>${label}</span><div class="ce-stepper"><button type="button" data-dn aria-label="Fewer">−</button><input type="number" name="${name}" min="0" max="${max}" value="0" inputmode="numeric" aria-label="${label}"><button type="button" data-up aria-label="More">+</button></div><small>up to ${max}</small></div>`;
-  const spotSel = (name, label) => `<label>${label}<select name="${name}" data-native><option value="">Pick…</option>${SPOTS.map((s) => `<option>${esc(s)}</option>`).join('')}</select></label>`;
+  const spotSel = (name, label) => `<label>${label}<select name="${name}"><option value="">Pick…</option>${SPOTS.map((s) => `<option>${esc(s)}</option>`).join('')}</select></label>`;
 
   function teamPanel(k, t) {
     const free = (ph) => `<label class="ce-free"><span class="ce-lt">Anything else ${t} should know? <span class="muted">(optional)</span></span><textarea name="ans-${k}" rows="2" maxlength="1500" placeholder="${ph}"></textarea></label>`;
@@ -656,7 +656,7 @@ export function campusPages(ctx) {
       <section class="card ce-sec" id="sec-who">${head(1, 'who', 'The event', 'What it is and who to talk to.')}
         <label>Event name<input name="title" maxlength="120" required placeholder="e.g. Young Adults Night"><small class="ce-hint">Use the name you’d want on the Planning Center calendar.</small></label>
         ${q1('Type of request', seg('type', REQ_TYPES, { multi: true, cls: 'wrap' }), { hint: 'Pick all that fit.' })}
-        <div class="row"><label class="grow">Department<select name="department_id" data-native required><option value="">Pick one…</option>${data.departments.map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join('')}<option value="other">Other / not listed</option></select></label>
+        <div class="row"><label class="grow">Department<select name="department_id" required><option value="">Pick one…</option>${data.departments.map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join('')}<option value="other">Other / not listed</option></select></label>
           <label class="grow ce-other" hidden>Department name<input name="department_name" maxlength="80"></label></div>
         ${opts.publicForm ? `<div class="row"><label class="grow">Your name<input name="name" maxlength="80" required autocomplete="name"></label>
           <label class="grow">Email<input type="email" name="email" maxlength="200" required autocomplete="email"></label>
@@ -674,7 +674,7 @@ export function campusPages(ctx) {
           <label>Starts<input type="time" name="start" required value="18:00"></label>
           <label>Ends<input type="time" name="end" required value="20:00"></label>
           <label class="grow"><span class="ce-lt">Need in early for setup? <span class="muted">(optional)</span></span><input name="setup_time" maxlength="60" placeholder="e.g. In at 4:30 PM"></label></div>
-        <div class="row"><label>Repeats<select name="repeat" data-native>${REPEAT.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
+        <div class="row"><label>Repeats<select name="repeat">${REPEAT.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
           <label class="ce-count" hidden>How many times<input type="number" name="count" min="2" max="26" value="4"></label></div>
         ${data.blockouts?.length ? `<p class="ce-note">No campus events on blockout dates: ${data.blockouts.map((b) => `<b>${esc(dayShort(b.starts_on))}${b.ends_on !== b.starts_on ? `–${esc(dayShort(b.ends_on))}` : ''}</b> (${esc(b.reason)})`).join(', ')}</p>` : ''}
       </section>
@@ -686,7 +686,7 @@ export function campusPages(ctx) {
             <span><b>${esc(r.name)}</b><small>${esc([r.capacity_text ? `Holds ${r.capacity_text}` : '', r.fee != null ? `Fee ${money(r.fee)}` : '', r.fee_note || ''].filter(Boolean).join(' · '))}</small></span></label>
             ${r.guide_md || r.has_guide ? (opts.publicForm ? `<button type="button" class="btn small" data-guide="${r.id}">Guide</button>` : `<a class="btn small" href="#/ceroom/${r.id}" target="_blank" rel="noopener">Guide</a>`) : ''}</li>`).join('')}</ul>` : '';
         }).join('')}
-        <label class="ce-setup" hidden>Room setup<select name="setup_id" data-native><option value="">No preference</option></select></label>
+        <label class="ce-setup" hidden>Room setup<select name="setup_id"><option value="">No preference</option></select></label>
         <div class="ce-guidebox" hidden></div>
         <div class="ce-conflicts" aria-live="polite"></div>
       </section>
@@ -737,7 +737,7 @@ export function campusPages(ctx) {
         && /^\d+$/.test(val('attendance')) && Number(val('attendance')) > 0,
       when: () => !!(val('day') && val('start') && val('end') && val('end') > val('start')),
       where: () => picked().length > 0,
-      help: () => teamMissing() === '',
+      help: () => teamMissing() === '' && (vals('support').length > 0 || picked().length > 0),
     };
     done.send = () => done.who() && done.when() && done.where() && done.help();
     function progress() {
@@ -1209,7 +1209,7 @@ export function campusPages(ctx) {
           <div class="ce-pick">${people.map((p) => `<label class="chip"><input type="checkbox" value="${p.id}" ${(t.member_ids || []).includes(p.id) ? 'checked' : ''}> ${esc(p.name)}</label>`).join('')}</div>
           <button class="btn primary small" data-team-save="${t.team}">Save ${esc(t.label)}</button></details>`).join('')}</div>
       <div class="card"><h2>Alerts</h2>
-        <div class="row"><label class="grow">Who enters events in Planning Center<select id="s-pco" data-native><option value="">No one</option>${people.map((p) => `<option value="${p.id}" ${cfg?.pco_member === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+        <div class="row"><label class="grow">Who enters events in Planning Center<select id="s-pco"><option value="">No one</option>${people.map((p) => `<option value="${p.id}" ${cfg?.pco_member === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
           <label class="grow">Slack channel ID (optional)<input id="s-slack" maxlength="20" value="${esc(cfg?.slack_channel || '')}" placeholder="C0123ABCD"></label></div>
         <p class="muted">Admins get a phone alert for every new request, reply and reset. Email to requesters starts once email sending is set up; Slack once the Slack bot key is added in Supabase.</p>
         <button class="btn primary" id="s-save">Save</button></div>
