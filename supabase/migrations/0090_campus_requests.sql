@@ -880,3 +880,8 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function ce_people() from public, anon;
 grant execute on function ce_people() to authenticated;
+
+-- ---- tighten (from the security check) ---------------------------------------
+revoke execute on function ce_outbox_kick() from public, anon, authenticated;
+alter function ce_norm(text) set search_path = public;
+alter function ce_site_url() set search_path = public;
