@@ -270,7 +270,7 @@ export function campusPages(ctx) {
       staff && ev.room_ids.length && ev.day >= addDays(todayCT(), -31) ? q(sb.from('pco_bookings').select('id, instance_id, name, resource_id, starts_at, ends_at, approval')
         .gte('ends_at', `${addDays(ev.day, -1)}T00:00:00Z`).lte('starts_at', `${addDays(ev.end_day || ev.day, 1)}T23:59:59Z`).limit(1000)) : [],
       ev.kind === 'campus' && ev.starts_at && ev.ends_at && !CLOSED.has(ev.status) && ev.day >= todayCT()
-        ? rpc('ce_conflicts', { p_rooms: ev.room_ids, p_start: ev.starts_at, p_end: ev.ends_at, p_event: eid }).catch(() => []) : [],
+        ? rpc('ce_conflicts', { p_rooms: ev.room_ids, p_start: ev.starts_at, p_end: ev.ends_at, p_event: eid }).then((x) => x || [], () => []) : [],
       ev.series_id ? q(sb.from('ce_events').select('id, day, status, title').eq('series_id', ev.series_id).order('day')) : [],
     ]);
     const m = matchPco(ev, pcoEntries(bookings, pcoRooms));
@@ -613,12 +613,13 @@ export function campusPages(ctx) {
     window.scrollTo(0, 0);
     requestForm(app.querySelector('#ce-form'), { rooms, setups, departments, blockouts }, {
       check: async ({ rooms: ids, day, start, end, repeat, count }) => Promise.all(repeatDates(day, repeat, count).map(async (d) => ({
-        day: d, items: await rpc('ce_conflicts', { p_rooms: ids, p_start: ctIso(d, start), p_end: ctIso(d, end), p_event: null }),
+        day: d, items: (await rpc('ce_conflicts', { p_rooms: ids, p_start: ctIso(d, start), p_end: ctIso(d, end), p_event: null })) || [],
       }))),
       send: async (f) => {
         const r = await rpc('ce_request', { p: f });
-        toast(r.ids.length > 1 ? `Sent: ${r.ids.length} dates` : 'Sent. Facilities has been told.');
-        location.hash = `#/ceevent/${r.ids[0]}`;
+        const ids = r?.ids || [];
+        toast(ids.length > 1 ? `Sent: ${ids.length} dates` : 'Sent. Facilities has been told.');
+        location.hash = ids.length ? `#/ceevent/${ids[0]}` : '#/cemine';
       },
     });
   }
@@ -707,7 +708,7 @@ export function campusPages(ctx) {
       q(sb.from('ce_messages').select('event_id, from_team, kind, created_at').in('event_id', ids).order('created_at')),
     ]) : [[], []];
     const conf = new Map(await Promise.all(items.filter((e) => e.starts_at && e.ends_at && e.day >= todayCT()).slice(0, 60)
-      .map(async (e) => [e.id, await rpc('ce_conflicts', { p_rooms: e.room_ids, p_start: e.starts_at, p_end: e.ends_at, p_event: e.id }).catch(() => [])])));
+      .map(async (e) => [e.id, await rpc('ce_conflicts', { p_rooms: e.room_ids, p_start: e.starts_at, p_end: e.ends_at, p_event: e.id }).then((x) => x || [], () => [])])));
     const lastMsg = new Map(); for (const m of msgs) lastMsg.set(m.event_id, m);
     const roomById = new Map(rooms.map((r) => [r.id, r]));
     const past = items.filter((e) => e.day < todayCT());
@@ -895,8 +896,8 @@ export function campusPages(ctx) {
   async function renderSettings() {
     if (!isAdmin()) { app.innerHTML = '<div class="card muted">Admins only.</div>'; return; }
     const [teams, people, cfg, blockouts] = await Promise.all([
-      loadTeams(), rpc('ce_people'), q(sb.from('ce_config').select('*').eq('id', 1).maybeSingle()),
-      q(sb.from('ce_blockouts').select('*').gte('ends_on', addDays(todayCT(), -30)).order('starts_on')),
+      loadTeams().then((x) => x || []), rpc('ce_people').then((x) => x || []), q(sb.from('ce_config').select('*').eq('id', 1).maybeSingle()),
+      q(sb.from('ce_blockouts').select('*').gte('ends_on', addDays(todayCT(), -30)).order('starts_on')).then((x) => x || []),
     ]);
     const publicUrl = `${ctx.siteUrl}/#/request`;
     app.innerHTML = `${pageHead('Campus events', 'Settings', 'Who answers for each team, blockout dates, alerts and the public form.')}
@@ -904,8 +905,8 @@ export function campusPages(ctx) {
       <div class="card"><h2>Public request form</h2><p class="muted">Anyone with this link can ask for a room without logging in. They get a private link to follow their request.</p>
         <p class="ce-secret"><code>${esc(publicUrl)}</code></p><button class="btn" id="s-copy">Copy link</button></div>
       <div class="card"><h2>Teams</h2><p class="muted">These people see their team’s queue, can answer for it, and get alerts for new requests that need them.</p>
-        ${teams.map((t) => `<details class="ce-team" data-team="${t.team}"><summary><b>${esc(t.label)}</b> <span class="muted">${esc(people.filter((p) => t.member_ids.includes(p.id)).map((p) => p.name).join(', ') || 'No one yet')}</span></summary>
-          <div class="ce-pick">${people.map((p) => `<label class="chip"><input type="checkbox" value="${p.id}" ${t.member_ids.includes(p.id) ? 'checked' : ''}> ${esc(p.name)}</label>`).join('')}</div>
+        ${teams.map((t) => `<details class="ce-team" data-team="${t.team}"><summary><b>${esc(t.label)}</b> <span class="muted">${esc(people.filter((p) => (t.member_ids || []).includes(p.id)).map((p) => p.name).join(', ') || 'No one yet')}</span></summary>
+          <div class="ce-pick">${people.map((p) => `<label class="chip"><input type="checkbox" value="${p.id}" ${(t.member_ids || []).includes(p.id) ? 'checked' : ''}> ${esc(p.name)}</label>`).join('')}</div>
           <button class="btn primary small" data-team-save="${t.team}">Save ${esc(t.label)}</button></details>`).join('')}</div>
       <div class="card"><h2>Alerts</h2>
         <div class="row"><label class="grow">Who enters events in Planning Center<select id="s-pco" data-native><option value="">No one</option>${people.map((p) => `<option value="${p.id}" ${cfg?.pco_member === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
