@@ -803,12 +803,19 @@ export function campusPages(ctx) {
     const lastMsg = new Map(); for (const m of msgs) lastMsg.set(m.event_id, m);
     const roomById = new Map(rooms.map((r) => [r.id, r]));
     const past = items.filter((e) => e.day < todayCT());
+    // Two waiting requests with the same name, start and a shared room are almost always the same request sent twice.
+    const repeatOf = new Map();
+    items.forEach((e, i) => {
+      const first = items.slice(0, i).find((o) => !repeatOf.has(o.id) && o.starts_at && o.starts_at === e.starts_at && norm(o.title) === norm(e.title) && o.room_ids.some((id) => e.room_ids.includes(id)));
+      if (first) repeatOf.set(e.id, first.id);
+    });
     const card = (e) => {
       const rv = reviews.filter((r) => r.event_id === e.id);
       const c = conf.get(e.id) || [];
       const lm = lastMsg.get(e.id);
       return `<li class="card ce-meet" data-ev="${e.id}">
-        <div class="ce-qhead"><a href="#/ceevent/${e.id}"><b>${esc(e.title)}</b></a>${e.more ? ` <span class="pill planned">+${e.more} more date${e.more > 1 ? 's' : ''}</span>` : ''}</div>
+        <div class="ce-qhead"><a href="#/ceevent/${e.id}"><b>${esc(e.title)}</b></a>${e.more ? ` <span class="pill planned">+${e.more} more date${e.more > 1 ? 's' : ''}</span>` : ''}${repeatOf.has(e.id) ? ' <span class="pill lost">Looks like a repeat</span>' : ''}</div>
+        ${repeatOf.has(e.id) ? `<p class="ce-flag bad">Same name, time and room as the request above. ${isAdmin() ? `<button class="btn small" data-dup="${e.id}" data-of="${repeatOf.get(e.id)}">Remove this copy</button>` : ''}</p>` : ''}
         <p class="muted">${esc(dayLong(e.day))}${e.starts_at ? `, ${esc(tm(e.starts_at))}–${esc(tm(e.ends_at))}` : ''} · ${esc(e.room_ids.map((id) => roomById.get(id)?.name).filter(Boolean).join(', ') || (e.room_names || []).join(', '))}</p>
         <p class="muted">${esc([e.department_name, e.attendance ? `${e.attendance} people` : '', e.open_to_public === 'Yes' ? 'Open to the public' : '', e.fee != null ? `Fee ${money(e.fee)}` : ''].filter(Boolean).join(' · '))}</p>
         ${rv.length ? `<p class="ce-answers">${rv.map((r) => `<span>${esc(TEAMS.find(([k]) => k === r.team)?.[1] || r.team)}: ${answerPill(r.answer)}</span>`).join(' ')}</p>` : '<p class="muted">No team support asked for.</p>'}
@@ -824,6 +831,9 @@ export function campusPages(ctx) {
       ${coming.length ? `<ul class="ce-qlist">${coming.map(card).join('')}</ul>` : '<div class="card muted">Nothing is waiting. 🎉</div>'}
       ${past.length ? `<details class="card"><summary><b>Past dates still waiting (${past.length})</b></summary><p class="muted">These dates have passed. Mark them cancelled or approved so the record is right.</p><ul class="ce-qlist">${past.map(card).join('')}</ul></details>` : ''}`;
     window.scrollTo(0, 0);
+    app.querySelectorAll('[data-dup]').forEach((b) => b.addEventListener('click', () => busy(b, async () => {
+      await rpc('ce_mark_duplicate', { p_event: Number(b.dataset.dup), p_of: Number(b.dataset.of) }); toast('Copy removed'); renderMeeting();
+    })));
     app.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', async () => {
       const id = Number(b.closest('.ce-meet').dataset.ev); const st = b.dataset.d;
       let note = '';
