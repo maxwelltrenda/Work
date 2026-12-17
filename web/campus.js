@@ -355,7 +355,7 @@ export function campusPages(ctx) {
     wireReviews(app, eid, teams, again);
     app.querySelector('#ce-pco-done')?.addEventListener('click', (e) => busy(e.currentTarget, async () => { await rpc('ce_mark_pco', { p_event: eid, p_done: true }); toast('Marked entered'); again(); }));
     app.querySelector('#ce-pco-undo')?.addEventListener('click', (e) => busy(e.currentTarget, async () => { await rpc('ce_mark_pco', { p_event: eid, p_done: false }); again(); }));
-    app.querySelector('#ce-pco-copy')?.addEventListener('click', () => copyText(pcoText(ev, evRooms, pcoRooms)));
+    wirePcoButtons(app, [ev], () => pcoText(ev, evRooms, pcoRooms));
     wireEdit(app, ev, again);
     const rb = app.querySelector('.ce-reset-body');
     if (rb) resetBox(rb, { ev, reset, rooms: evRooms, canSubmit: staff || mine, canReview: isAdmin() || canAnswer(teams, 'facilities'), again });
@@ -412,12 +412,25 @@ export function campusPages(ctx) {
       ev.attendance ? `People: ${ev.attendance}` : '', ev.support?.length ? `Support: ${ev.support.join(', ')}` : '', ev.notes ? `Notes: ${ev.notes}` : '',
       `Campus event: ${ctx.siteUrl}/#/ceevent/${ev.id}`].filter(Boolean).join('\n');
   };
-  const copyText = (t) => navigator.clipboard.writeText(t).then(() => toast('Copied. Paste it into Planning Center.'), () => toast('Couldn’t copy. Select the text by hand.', true));
+  const copyText = (t, what = 'Copied') => navigator.clipboard.writeText(t).then(() => toast(`${what}. Paste it into Planning Center.`), () => toast('Couldn’t copy. Select the text by hand.', true));
+  const PCO_NEW = 'https://calendar.planningcenteronline.com/events/new';
+  // The description box in Planning Center: everything except name, date, time and rooms (those have their own boxes).
+  const pcoDesc = (ev) => [ev.department_name ? `Department: ${ev.department_name}` : '', ev.setup_time ? `Setup: ${ev.setup_time}` : '',
+    ev.attendance ? `People: ${ev.attendance}` : '', ev.support?.length ? `Support: ${ev.support.join(', ')}` : '', ev.notes ? `Notes: ${ev.notes}` : '',
+    `Campus event: ${ctx.siteUrl}/#/ceevent/${ev.id}`].filter(Boolean).join('\n');
+  const pcoButtons = (id) => `<div class="row ce-pco-btns"><a class="btn primary" href="${PCO_NEW}" target="_blank" rel="noopener" data-open="${id}">Open Planning Center</a>
+    <button class="btn" data-copyname="${id}">Copy name</button><button class="btn" data-copydesc="${id}">Copy description</button><button class="btn" data-copy="${id}">Copy all</button></div>`;
+  function wirePcoButtons(root, events, allText) {
+    const byId = new Map(events.map((e) => [String(e.id), e]));
+    root.querySelectorAll('[data-copyname]').forEach((b) => b.addEventListener('click', () => copyText(byId.get(b.dataset.copyname).title, 'Name copied')));
+    root.querySelectorAll('[data-copydesc]').forEach((b) => b.addEventListener('click', () => copyText(pcoDesc(byId.get(b.dataset.copydesc)), 'Description copied')));
+    root.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => copyText(allText(b.dataset.copy))));
+  }
   function pcoCard(ev) {
     return `<div class="card"><h2>Planning Center</h2>
       ${ev.pco_entered === true ? `<p><span class="pill good">In Planning Center</span>${ev.pco_name ? ` as “${esc(ev.pco_name)}” (found by the hourly check)` : ''}</p><button class="btn small" id="ce-pco-undo">It needs updating</button>`
         : `<p class="muted">Not in Planning Center yet${ev.pco_entered === false ? ' (or it changed since it was entered)' : ''}. The hourly check ticks it once it finds a booking with the same name, room and time.</p>
-          <div class="row"><button class="btn" id="ce-pco-copy">Copy details</button><button class="btn primary" id="ce-pco-done">Mark entered</button></div>`}</div>`;
+          ${pcoButtons(ev.id)}<div class="row"><button class="btn" id="ce-pco-done">Mark entered</button></div>`}</div>`;
   }
 
   function editCard(ev, rooms) {
@@ -757,17 +770,18 @@ export function campusPages(ctx) {
     const card = (e) => {
       const evRooms = e.room_ids.map((id) => roomById.get(id)).filter(Boolean);
       return `<li class="card ce-qcard" data-ev="${e.id}"><div class="ce-qhead"><a href="#/ceevent/${e.id}"><b>${esc(e.title)}</b></a> ${e.pco_entered === false ? '<span class="pill low">Changed since entered</span>' : ''}</div>
-        <pre class="ce-copy">${esc(pcoText(e, evRooms, pcoRooms))}</pre>
-        ${canMark ? `<div class="row"><button class="btn" data-copy="${e.id}">Copy</button><button class="btn primary" data-done="${e.id}">Mark entered</button></div>` : ''}</li>`;
+        <pre class="ce-copy" data-for="${e.id}">${esc(pcoText(e, evRooms, pcoRooms))}</pre>
+        ${canMark ? `${pcoButtons(e.id)}<div class="row"><button class="btn" data-done="${e.id}">Mark entered</button></div>` : ''}</li>`;
     };
     app.innerHTML = `${pageHead('Campus events', 'Planning Center', 'Approved campus events that still need entering in Planning Center (the master calendar). The hourly check ticks them by itself once it finds them there.')}
       ${campusTabs('cepco')}
       <p class="muted">${cfg?.pco_matched_at ? `Last checked ${esc(when(cfg.pco_matched_at))}.` : 'Not checked yet.'} Planning Center doesn’t let apps add events, so entering stays by hand.</p>
+      <div class="card muted"><b>Fast way:</b> 1) Open Planning Center. 2) Copy name, paste. 3) Set the date, time and rooms shown below. 4) Copy description, paste. Save. The hourly check ticks it off.</div>
       <h2 class="ce-h">To enter (${need.length})</h2>
       ${need.length ? `<ul class="ce-qlist">${need.map(card).join('')}</ul>` : '<div class="card muted">Everything approved is in Planning Center.</div>'}
       ${done.length ? `<details class="card"><summary><b>In Planning Center (${done.length})</b></summary><ul class="ce-list">${done.map((e) => `<li class="ce-item campus"><a href="#/ceevent/${e.id}"><span class="ce-when">${esc(dayMid(e.day))}</span><span class="ce-what"><b>${esc(e.title)}</b>${e.pco_name ? `<small>Found as “${esc(e.pco_name)}”</small>` : '<small>Marked by hand</small>'}</span><span class="pill good">Entered</span></a></li>`).join('')}</ul></details>` : ''}`;
     window.scrollTo(0, 0);
-    app.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => copyText(b.closest('.ce-qcard').querySelector('.ce-copy').textContent)));
+    wirePcoButtons(app, need, (id) => app.querySelector(`.ce-copy[data-for="${id}"]`).textContent);
     app.querySelectorAll('[data-done]').forEach((b) => b.addEventListener('click', () => busy(b, async () => { await rpc('ce_mark_pco', { p_event: Number(b.dataset.done), p_done: true }); toast('Marked entered'); renderPco(); })));
   }
 
