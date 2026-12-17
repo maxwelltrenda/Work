@@ -1211,14 +1211,24 @@ async function route() {
   const fn = routes[name] || renderKiosk;
   if (name !== 'kiosk') clearTimeout(state.kiosk.idle);
   renderTopbar();
+  const seq = ++routeNow.seq;
+  routeNow.done = false;
   app.innerHTML = LOADER;
+  if (routeNow.hash !== location.hash) { routeNow.hash = location.hash; window.scrollTo(0, 0); }
   try {
     await fn(...args);
   } catch (e) {
-    if (!IN_CLAUDE && /JWT|session/i.test(errMsg(e))) return signOut(true);
-    app.innerHTML = `<div class="big-status err">${esc(errMsg(e))}</div>`;
+    if (seq === routeNow.seq) {
+      if (!IN_CLAUDE && /JWT|session/i.test(errMsg(e))) return signOut(true);
+      app.innerHTML = `<div class="big-status err">${esc(errMsg(e))}</div>`;
+    }
   }
+  if (seq === routeNow.seq) { routeNow.done = true; return; }
+  // A page that finished after the person had already moved on may have drawn over the new page.
+  // Put the loading screen back while the new page loads, or draw the new page again if it already finished.
+  if (routeNow.done) route(); else app.innerHTML = LOADER;
 }
+const routeNow = { seq: 0, done: false, hash: '' };
 
 // ---------------------------------------------------------------------------
 // Scan Stock
