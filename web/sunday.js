@@ -234,7 +234,7 @@ export function sundayPages(ctx) {
       <form class="card" id="sun-add"><h3>Add to the day</h3><div class="row">
         <label style="flex:0 1 130px">Time<input name="at" type="time"></label>
         <label style="flex:2 1 220px">What<input name="name" maxlength="200" required></label>
-        <label style="flex:3 1 260px">Note (optional)<input name="note" maxlength="500"></label>
+        <label style="flex:3 1 260px">Note (optional)<textarea name="note" maxlength="500" rows="2" placeholder="Press Enter for a new line"></textarea></label>
         <label class="chip"><input type="checkbox" name="auto"> Checks off by itself at its time</label>
         <button class="btn primary">Add</button></div></form>
       <p class="muted">“Auto” items check themselves off when their time passes on Sunday (for things everyone does together, like worship and lunch).</p>`;
@@ -258,7 +258,7 @@ export function sundayPages(ctx) {
       li.innerHTML = `<form class="sun-edit row">
         <label style="flex:0 1 130px">Time<input name="at" type="time" value="${t.at ? escA(t.at.slice(0, 5)) : ''}"></label>
         <label style="flex:2 1 200px">What<input name="name" maxlength="200" required value="${escA(t.name)}"></label>
-        <label style="flex:3 1 240px">Note (optional)<input name="note" maxlength="500" value="${escA(t.note || '')}"></label>
+        <label style="flex:3 1 240px">Note (optional)<textarea name="note" maxlength="500" rows="3">${esc(t.note || '')}</textarea></label>
         <div class="sun-edit-btns"><button class="btn primary small">Save</button><button type="button" class="btn small" data-cancel>Cancel</button></div></form>`;
       const ef = li.querySelector('form');
       ef.name.focus();

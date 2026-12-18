@@ -1646,6 +1646,7 @@ nav.subnav a.sub-site { margin-left: auto; color: var(--muted); font-size: 14px;
 .sun-people li:last-child { border-bottom: 0; }
 .sun-people li > span:not(.sun-badge):not(.pill) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .sun-people small, .sun-task-txt small, .sun-notes small { color: var(--muted); font-size: 13px; }
+.sun-task-txt small { white-space: pre-line; }
 .sun-people li.me b::after { content: ' (you)'; color: var(--muted); font-weight: 400; }
 .sun-notes { list-style: none; margin: 0 0 10px; padding: 0; }
 .sun-notes li { padding: 8px 0 8px 12px; border-left: 3px solid var(--accent); margin-bottom: 8px; }
