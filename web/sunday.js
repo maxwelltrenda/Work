@@ -89,10 +89,11 @@ export function sundayPages(ctx) {
     const plan = plans[0];
     if (!plan) { app.innerHTML = `${pageHead('Sunday team', 'This <span class="accent">Sunday</span>')}${noPlans()}<div class="card" id="push-box"></div>`; return pushBox(app.querySelector('#push-box')); }
     await rpc('sunday_ensure_tasks', { p_plan: plan.id }).catch(() => {});
-    const [roster, tasks, notes] = await Promise.all([
+    const [roster, tasks, notes, blist] = await Promise.all([
       loadRoster([plan.id]),
       q(sb.from('sunday_tasks').select('*').eq('plan_id', plan.id).order('sort').order('id')),
       q(sb.from('sunday_messages').select('*').eq('plan_id', plan.id).eq('kind', 'announcement').order('id', { ascending: false }).limit(3)),
+      q(sb.from('sunday_list').select('*').is('done_at', null).order('created_at').order('id')),
     ]);
     const mine = myRow(roster);
     const serving = mine && mine.status !== 'declined';
@@ -108,9 +109,11 @@ export function sundayPages(ctx) {
       <div class="card"><h3>Leads ${isToday ? 'today' : 'this Sunday'}</h3>${leadsList(roster)}</div>
       ${notes.length ? `<div class="card"><h3>Announcements</h3><ul class="sun-notes">${notes.map((n) => `<li><p>${esc(n.body)}</p><small>${esc(n.author_name || '')} · ${new Date(n.created_at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</small></li>`).join('')}</ul></div>` : ''}
       <div class="card"><h3>The day</h3>${taskRows(tasks, serving || isStaff(), isToday, roster)}</div>
+      <div class="card" id="blist">${buildingList(blist)}</div>
       <div class="card" id="push-box"></div>`;
     pushBox(app.querySelector('#push-box'));
     installBox(app.querySelector('#install-box'));
+    bindBuildingList(app.querySelector('#blist'));
     app.querySelectorAll('[data-assign]').forEach((sel) => sel.addEventListener('change', async () => {
       if (!sel.value) return;
       const clear = sel.value === '*clear';
@@ -127,6 +130,60 @@ export function sundayPages(ctx) {
       b.closest('li').classList.toggle('done', done); b.textContent = done ? '✓' : '';
       try { await rpc('sunday_task_done', { p_id: Number(b.dataset.task), p_done: done }); } catch (e) { toast(errMsg(e), true); }
       renderHome();
+    }));
+  }
+
+  // ---- Building list: one running list across Sundays. Anyone adds; it stays on every Sunday
+  // until someone checks it off, then it goes away.
+  function buildingList(items) {
+    const ago = (iso) => {
+      const days = Math.floor((Date.now() - new Date(iso)) / 86400000);
+      const sundays = Math.floor(days / 7);
+      return sundays >= 1 ? `on the list ${sundays + 1} Sundays` : `added ${dayShort(String(iso).slice(0, 10))}`;
+    };
+    return `<h3>Building list</h3>
+      <p class="muted sun-bl-help">Things to take care of in the building. Check one off when it’s done; anything left carries over to next Sunday.</p>
+      ${items.length ? `<ul class="sun-tasks sun-bl">${items.map((t) => `<li data-li="${t.id}">
+        <button type="button" class="sun-tick" data-bl="${t.id}" aria-label="Done: ${esc(t.body)}"></button>
+        <span class="sun-task-txt"><b>${esc(t.body)}</b><small>${esc(t.added_name ? t.added_name.split(' ')[0] : 'Someone')} · ${ago(t.created_at)}</small></span>
+        ${isStaff() || t.added_by === me().id ? `<button type="button" class="btn small sun-del" data-bl-del="${t.id}" aria-label="Remove ${esc(t.body)}" title="Remove">✕</button>` : ''}</li>`).join('')}</ul>`
+        : '<p class="muted">All clear. Nothing on the list.</p>'}
+      <form class="row sun-bl-add"><input name="body" maxlength="300" placeholder="Add something that needs doing…" aria-label="Add to the building list" required><button class="btn">Add</button></form>`;
+  }
+  function bindBuildingList(box) {
+    if (!box) return;
+    const reload = async () => {
+      const items = await q(sb.from('sunday_list').select('*').is('done_at', null).order('created_at').order('id'));
+      box.innerHTML = buildingList(items); bindBuildingList(box);
+    };
+    box.querySelector('.sun-bl-add').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.currentTarget; const v = f.body.value.trim(); if (!v) return;
+      f.querySelector('button').disabled = true;
+      try { await rpc('sunday_list_add', { p_body: v }); await reload(); box.querySelector('.sun-bl-add input').focus(); }
+      catch (err) { toast(errMsg(err), true); f.querySelector('button').disabled = false; }
+    });
+    box.querySelectorAll('[data-bl]').forEach((b) => b.addEventListener('click', async () => {
+      const li = b.closest('li'); const id = Number(b.dataset.bl);
+      b.disabled = true;
+      try {
+        await rpc('sunday_list_done', { p_id: id, p_done: true });
+        // Checked off: it leaves the list. A moment to undo first.
+        li.classList.add('done'); b.textContent = '✓';
+        const undo = document.createElement('button');
+        undo.type = 'button'; undo.className = 'btn small'; undo.textContent = 'Undo';
+        li.querySelector('.sun-del')?.remove(); li.appendChild(undo);
+        const t = setTimeout(() => { li.classList.add('gone'); setTimeout(() => li.isConnected && reload(), 300); }, 5000);
+        undo.addEventListener('click', async () => {
+          clearTimeout(t); undo.disabled = true;
+          try { await rpc('sunday_list_done', { p_id: id, p_done: false }); } catch (err) { toast(errMsg(err), true); }
+          reload();
+        });
+      } catch (err) { toast(errMsg(err), true); b.disabled = false; }
+    }));
+    box.querySelectorAll('[data-bl-del]').forEach((b) => b.addEventListener('click', async () => {
+      if (!(await askConfirm('Remove this from the list?', { message: 'Use this for things added by mistake. If it got done, check it off instead.', ok: 'Remove', danger: true }))) return;
+      try { await rpc('sunday_list_remove', { p_id: Number(b.dataset.blDel) }); reload(); } catch (err) { toast(errMsg(err), true); }
     }));
   }
 

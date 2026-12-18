@@ -31,7 +31,7 @@ const TABLES = new Set([
   "ce_blockouts", "ce_config", "ce_departments", "ce_event_contacts", "ce_events", "ce_guide_requests", "ce_guides", "ce_log",
   "ce_messages", "ce_resets", "ce_reviews", "ce_rooms", "ce_setups", "ce_teams", "pco_bookings", "pco_rooms",
   // Sunday Team app (row-level security decides who sees and changes what, as on the website).
-  "sunday_config", "sunday_dms", "sunday_feedback", "sunday_guides", "sunday_messages", "sunday_plans", "sunday_roster", "sunday_tasks",
+  "sunday_config", "sunday_dms", "sunday_feedback", "sunday_guides", "sunday_list", "sunday_messages", "sunday_plans", "sunday_roster", "sunday_tasks",
 ]);
 const RPCS = new Set([
   "add_category", "add_location", "cancel_reservation", "ce_pco_refresh", "checklist_timer", "checkout_tool",
@@ -50,7 +50,7 @@ const RPCS = new Set([
   "ce_is_admin", "ce_mark_duplicate", "ce_mark_pco", "ce_people", "ce_post", "ce_request", "ce_reset", "ce_reset_review", "ce_review",
   "ce_save_guide", "ce_set_config", "ce_set_fee", "ce_set_team",
   // Sunday Team app (joining with ?join stays on the website).
-  "sunday_dm_read", "sunday_dm_send", "sunday_ensure_tasks", "sunday_feedback_answer", "sunday_feedback_send", "sunday_people", "sunday_post", "sunday_set_slack",
+  "sunday_dm_read", "sunday_dm_send", "sunday_ensure_tasks", "sunday_feedback_answer", "sunday_feedback_send", "sunday_list_add", "sunday_list_done", "sunday_list_remove", "sunday_people", "sunday_post", "sunday_set_slack",
   "sunday_sync_now", "sunday_task_assign", "sunday_task_done",
 ]);
 // The first step says what to do; the rest narrow it down or shape the answer.

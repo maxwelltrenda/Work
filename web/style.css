@@ -2210,3 +2210,8 @@ html.capturing *, html.capturing *::before, html.capturing *::after { animation:
 .sun-fb-trail li { margin: 2px 0; word-break: break-word; }
 .sun-fb-trail li.bad { color: var(--bad); }
 .sun-fb-trail small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.sun-bl-help { margin: -4px 0 6px; font-size: 14px; }
+.sun-bl li { transition: opacity .3s; }
+.sun-bl li.gone { opacity: 0; }
+.sun-bl-add { margin-top: 10px; gap: 8px; flex-wrap: nowrap; }
+.sun-bl-add input { flex: 1; min-width: 0; }
