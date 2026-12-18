@@ -2136,3 +2136,7 @@ nav.subnav a.sub-site { margin-left: auto; color: var(--muted); font-size: 14px;
   /* Four number boxes: two by two. */
   .stats:has(> .stat:nth-child(4):last-child) { grid-template-columns: 1fr 1fr; }
 }
+/* Phones: pages just appear. The little fade-and-slide on each page change read as a zoom. */
+@media (max-width: 760px), (hover: none) {
+  main > * { animation: none; }
+}
