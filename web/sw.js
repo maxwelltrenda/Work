@@ -18,13 +18,21 @@ self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const url = new URL((e.notification.data && e.notification.data.url) || '/', self.location.origin);
   // Stay on this app's own address.
-  const target = url.origin === self.location.origin ? url.href : self.location.origin + '/' + url.hash;
+  const target = url.origin === self.location.origin ? url : new URL('/' + url.hash, self.location.origin);
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (list) => {
-    for (const c of list) {
-      if (new URL(c.url).origin !== self.location.origin) continue;
-      try { await c.navigate(target); } catch { /* not controlled yet */ }
-      return c.focus();
+    const same = list.filter((c) => new URL(c.url).origin === self.location.origin);
+    // The app is already open on the same app (same path): bring it forward and tell it which page to show.
+    // (Navigating an open window doesn't work on every phone, so the page changes its own address.)
+    const open = same.find((c) => new URL(c.url).pathname === target.pathname);
+    if (open) {
+      await open.focus().catch(() => null);
+      open.postMessage({ type: 'open', hash: target.hash || '#/' });
+      return;
     }
-    return self.clients.openWindow(target);
+    // Open on another app at this address (e.g. the Sunday app): try moving it there.
+    for (const c of same) {
+      try { const w = await c.navigate(target.href); if (w) return w.focus(); } catch { /* not allowed here */ }
+    }
+    return self.clients.openWindow(target.href);
   }));
 });

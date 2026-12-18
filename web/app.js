@@ -996,6 +996,16 @@ async function renderNotifications() {
 const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
+// Tapping a phone alert while the app is open: the service worker says which page to show.
+if (!DEMO && !IN_CLAUDE && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    const h = e.data && e.data.type === 'open' && e.data.hash;
+    if (!h || !/^#\/[\w\/-]*$/.test(h)) return;
+    if (location.hash === h) route(); else location.hash = h;
+  });
+  navigator.serviceWorker.startMessages?.();
+}
+
 function registerSw() {
   if (DEMO || IN_CLAUDE || !('serviceWorker' in navigator)) return Promise.resolve(null);
   return navigator.serviceWorker.register('/sw.js').catch(() => null);

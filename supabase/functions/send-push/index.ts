@@ -38,7 +38,9 @@ Deno.serve(async () => {
     // Sunday team alerts open the Sunday app on the page they're about (the chat, the day).
     const url = n.site === 'sunday'
       ? `${SITE_URLS.sunday}${/^#\/[a-z]+$/.test(n.link || '') ? n.link : '#/sunday'}`
-      : `${(s.site !== 'sunday' && SITE_URLS[s.site]) || SITE_URLS.facilities}/#/notifications`;
+      : `${(s.site !== 'sunday' && SITE_URLS[s.site]) || SITE_URLS.facilities}/${
+        // Open the page the alert is about (the task list, the request...) when this device is on that app.
+        n.site === (s.site === 'sunday' ? 'facilities' : s.site) && /^#\/[a-z]+(\/[\w-]+)*$/.test(n.link || '') ? n.link : '#/notifications'}`;
     try {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
         JSON.stringify({ title: n.title, body: n.body || '', url, tag: `n${n.id}` }), { TTL: 86400, urgency: 'normal' });
