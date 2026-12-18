@@ -2215,3 +2215,25 @@ html.capturing *, html.capturing *::before, html.capturing *::after { animation:
 .sun-bl li.gone { opacity: 0; }
 .sun-bl-add { margin-top: 10px; gap: 8px; flex-wrap: nowrap; }
 .sun-bl-add input { flex: 1; min-width: 0; }
+/* Serve team list: opens from the "Serve Team List" item; big rows, one tap to check off. */
+.sun-sl { margin-top: 8px; }
+.sun-sl > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 16px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; list-style: none; }
+.sun-sl > summary::-webkit-details-marker { display: none; }
+.sun-sl-n { font-weight: 600; opacity: .8; }
+.sun-sl-n::before { content: '· '; }
+.sun-sl-help { margin: 8px 0 4px; font-size: 14px; color: var(--muted); }
+.sun-sl-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.sun-sl-items li { display: flex; align-items: center; gap: 8px; transition: opacity .3s; }
+.sun-sl-items li.gone { opacity: 0; }
+.sun-sl-row { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: inherit; font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
+.sun-sl-row:active { transform: scale(.99); }
+.sun-sl-box { flex: none; width: 28px; height: 28px; border-radius: 8px; border: 2px solid var(--accent); display: grid; place-items: center; }
+.sun-sl-row.done .sun-sl-box { background: var(--accent); }
+.sun-sl-row.done .sun-sl-box::after { content: '✓'; color: #fff; font-weight: 800; }
+.sun-sl-row.done .sun-sl-txt { text-decoration: line-through; opacity: .6; }
+.sun-sl-txt { flex: 1; line-height: 1.35; }
+.sun-sl-edit { display: inline-block; margin-top: 8px; font-size: 13px; }
+.sun-sl-hide, .sun-sl[open] .sun-sl-open { display: none; }
+.sun-sl[open] .sun-sl-hide { display: inline; }
+.sun-tasks li.has-sl { align-items: flex-start; }
+.sun-tasks .sun-sl-items li { border: 0; padding: 0; background: none; }
