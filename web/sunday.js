@@ -49,6 +49,9 @@ export function sundayPages(ctx) {
       : '<p class="muted">No leads on the schedule yet.</p>';
   }
 
+  // A task can point to a guide (Building Check → Open Up): one tap opens it.
+  const guideBtn = (t) => (t.guide_id ? `<a class="sun-guide-btn" href="#/sunguides/${Number(t.guide_id)}">📖 Open the guide</a>` : '');
+
   function taskRows(tasks, canTick, today = false, roster = null) {
     const people = roster ? [...new Map(roster.filter((r) => r.member_id && r.status !== 'declined').map((r) => [r.member_id, r.name])).entries()].sort((a, b) => a[1].localeCompare(b[1])) : [];
     const nameOf = (id) => (roster || []).find((r) => r.member_id === id)?.name || '';
@@ -76,7 +79,7 @@ export function sundayPages(ctx) {
     tasks = tasks.map((t) => (t.auto && !t.done && today && t.at && t.at.slice(0, 5) <= nowCT() ? { ...t, done: true, done_by: null } : t));
     return `<ul class="sun-tasks">${tasks.map((t) => `<li class="${t.done ? 'done' : ''} ${t === now ? 'now' : ''}">
       <button type="button" class="sun-tick" data-task="${t.id}" data-done="${t.done ? 1 : 0}" ${canTick ? '' : 'disabled'} aria-pressed="${t.done}" aria-label="${t.done ? 'Not done' : 'Done'}: ${esc(t.name)}">${t.done ? '✓' : ''}</button>
-      <span class="sun-task-txt">${t.at ? `<span class="sun-at">${atLabel(t.at)}${t === now ? ' · NOW' : ''}</span>` : ''}<b>${esc(t.name)}</b>${t.note ? `<small>${esc(t.note)}</small>` : ''}${t.auto && !t.done && t.at ? `<small>Checks off by itself at ${atLabel(t.at)}</small>` : ''}${assigned(t)}</span>
+      <span class="sun-task-txt">${t.at ? `<span class="sun-at">${atLabel(t.at)}${t === now ? ' · NOW' : ''}</span>` : ''}<b>${esc(t.name)}</b>${t.note ? `<small>${esc(t.note)}</small>` : ''}${t.auto && !t.done && t.at ? `<small>Checks off by itself at ${atLabel(t.at)}</small>` : ''}${assigned(t)}${guideBtn(t)}</span>
       ${t.done && t.done_by ? badge(t.done_by) : t.done && t.auto ? '<span class="sun-auto">Auto</span>' : ''}${t.done ? '' : picker(t)}</li>`).join('')}</ul>`;
   }
 
@@ -229,13 +232,18 @@ export function sundayPages(ctx) {
 
   // ---- Standard task list (leads) ----
   async function renderTasks() {
-    const tasks = (await q(sb.from('sunday_tasks').select('*').is('plan_id', null))).sort(byTime);
+    const [tasks, guides] = await Promise.all([
+      q(sb.from('sunday_tasks').select('*').is('plan_id', null)).then((r) => r.sort(byTime)),
+      q(sb.from('sunday_guides').select('id, title, icon').order('sort').order('id'))]);
+    const guideOpts = (sel) => `<option value="">No guide</option>${guides.map((g) => `<option value="${g.id}" ${Number(sel) === g.id ? 'selected' : ''}>${esc(`${g.icon ? `${g.icon} ` : ''}${g.title}`)}</option>`).join('')}`;
+    const guideName = (id) => guides.find((g) => g.id === Number(id))?.title;
     app.innerHTML = `${pageHead('Sunday team', 'The <span class="accent">day</span>', 'Every Sunday starts with this run of the day. Changes show up on Sundays nobody has opened yet.')}
-      <div class="card"><ul class="sun-tasks edit">${tasks.map((t) => `<li><span class="sun-task-txt">${t.at ? `<span class="sun-at">${atLabel(t.at)}</span>` : ''}<b>${esc(t.name)}</b>${t.note ? `<small>${esc(t.note)}</small>` : ''}</span><label class="chip sun-autochip" title="Checks itself off when its time passes"><input type="checkbox" data-auto="${t.id}" ${t.auto ? 'checked' : ''} ${t.at ? '' : 'disabled'}> Auto</label><button class="btn small" data-edit="${t.id}" aria-label="Edit ${esc(t.name)}">Edit</button><button class="btn small bad sun-del" data-del="${t.id}" aria-label="Remove ${esc(t.name)}" title="Remove">✕</button></li>`).join('') || '<li class="muted">No tasks yet.</li>'}</ul></div>
+      <div class="card"><ul class="sun-tasks edit">${tasks.map((t) => `<li><span class="sun-task-txt">${t.at ? `<span class="sun-at">${atLabel(t.at)}</span>` : ''}<b>${esc(t.name)}</b>${t.note ? `<small>${esc(t.note)}</small>` : ''}${guideName(t.guide_id) ? `<small class="sun-guide-tag">📖 ${esc(guideName(t.guide_id))}</small>` : ''}</span><label class="chip sun-autochip" title="Checks itself off when its time passes"><input type="checkbox" data-auto="${t.id}" ${t.auto ? 'checked' : ''} ${t.at ? '' : 'disabled'}> Auto</label><button class="btn small" data-edit="${t.id}" aria-label="Edit ${esc(t.name)}">Edit</button><button class="btn small bad sun-del" data-del="${t.id}" aria-label="Remove ${esc(t.name)}" title="Remove">✕</button></li>`).join('') || '<li class="muted">No tasks yet.</li>'}</ul></div>
       <form class="card" id="sun-add"><h3>Add to the day</h3><div class="row">
         <label style="flex:0 1 130px">Time<input name="at" type="time"></label>
         <label style="flex:2 1 220px">What<input name="name" maxlength="200" required></label>
         <label style="flex:3 1 260px">Note (optional)<textarea name="note" maxlength="500" rows="2" placeholder="Press Enter for a new line"></textarea></label>
+        <label style="flex:1 1 200px">Guide (optional)<select name="guide">${guideOpts(null)}</select></label>
         <label class="chip"><input type="checkbox" name="auto"> Checks off by itself at its time</label>
         <button class="btn primary">Add</button></div></form>
       <p class="muted">“Auto” items check themselves off when their time passes on Sunday (for things everyone does together, like worship and lunch).</p>`;
@@ -243,7 +251,7 @@ export function sundayPages(ctx) {
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
-        await q(sb.from('sunday_tasks').insert({ plan_id: null, at: f.at.value || null, auto: !!(f.auto.checked && f.at.value), name: f.name.value.trim(), note: f.note.value.trim() || null, sort: (tasks.at(-1)?.sort || 0) + 1 }));
+        await q(sb.from('sunday_tasks').insert({ plan_id: null, at: f.at.value || null, auto: !!(f.auto.checked && f.at.value), name: f.name.value.trim(), note: f.note.value.trim() || null, guide_id: Number(f.guide.value) || null, sort: (tasks.at(-1)?.sort || 0) + 1 }));
         renderTasks();
       } catch (err) { toast(errMsg(err), true); }
     });
@@ -260,6 +268,7 @@ export function sundayPages(ctx) {
         <label style="flex:0 1 130px">Time<input name="at" type="time" value="${t.at ? escA(t.at.slice(0, 5)) : ''}"></label>
         <label style="flex:2 1 200px">What<input name="name" maxlength="200" required value="${escA(t.name)}"></label>
         <label style="flex:3 1 240px">Note (optional)<textarea name="note" maxlength="500" rows="3">${esc(t.note || '')}</textarea></label>
+        <label style="flex:1 1 200px">Guide (optional)<select name="guide">${guideOpts(t.guide_id)}</select></label>
         <div class="sun-edit-btns"><button class="btn primary small">Save</button><button type="button" class="btn small" data-cancel>Cancel</button></div></form>`;
       const ef = li.querySelector('form');
       ef.name.focus();
@@ -268,7 +277,7 @@ export function sundayPages(ctx) {
         e.preventDefault();
         const at = ef.at.value || null;
         try {
-          await q(sb.from('sunday_tasks').update({ at, name: ef.name.value.trim(), note: ef.note.value.trim() || null, ...(at ? {} : { auto: false }) }).eq('id', t.id));
+          await q(sb.from('sunday_tasks').update({ at, name: ef.name.value.trim(), note: ef.note.value.trim() || null, guide_id: Number(ef.guide.value) || null, ...(at ? {} : { auto: false }) }).eq('id', t.id));
           toast('Saved');
           renderTasks();
         } catch (err) { toast(errMsg(err), true); }
@@ -446,6 +455,17 @@ export function sundayPages(ctx) {
     return out.join('');
   }
 
+  // A line that says [[The day]] shows the run of the day from the app (leads change it on The day page),
+  // so the guide and the app never disagree.
+  const DAY_TAG = /^\s*\[\[\s*the day\s*\]\]\s*$/im;
+  async function guideBody(text) {
+    if (!DAY_TAG.test(text)) return guideHtml(text);
+    const tasks = (await q(sb.from('sunday_tasks').select('at, name, note, sort, id, guide_id').is('plan_id', null))).sort(byTime);
+    const day = tasks.length ? `<ul class="sun-tasks sun-guide-day">${tasks.map((t) => `<li><span class="sun-task-txt">${t.at ? `<span class="sun-at">${atLabel(t.at)}</span>` : ''}<b>${esc(t.name)}</b>${t.note ? `<small>${esc(t.note)}</small>` : ''}${guideBtn(t)}</span></li>`).join('')}</ul>`
+      : '<p class="muted">The day has nothing on it yet.</p>';
+    return String(text).split(new RegExp(DAY_TAG.source, 'im')).map(guideHtml).join(day);
+  }
+
   async function renderGuides(id) {
     if (id) return renderGuide(id);
     const guides = await q(sb.from('sunday_guides').select('id, title, icon, sort, updated_at').order('sort').order('id'));
@@ -472,9 +492,9 @@ export function sundayPages(ctx) {
     window.scrollTo(0, 0);
     app.innerHTML = `${pageHead('Guide', `${g.icon ? `${esc(g.icon)} ` : ''}${esc(g.title)}`, esc(`Updated ${dayShort(String(g.updated_at).slice(0, 10))}${g.updated_by ? ` by ${g.updated_by}` : ''}`))}
       <p><a href="#/sunguides">‹ All guides</a></p>
-      <div class="card sun-guide">${g.body_md.trim() ? guideHtml(g.body_md) : '<p class="muted">Nothing written yet.</p>'}</div>
+      <div class="card sun-guide">${g.body_md.trim() ? await guideBody(g.body_md) : '<p class="muted">Nothing written yet.</p>'}</div>
       ${isStaff() ? `<details class="card" id="g-edit" ${g.body_md.trim() ? '' : 'open'}><summary><b>Edit this guide</b></summary>
-        <p class="muted">Simple text: <code>## Heading</code>, <code>- bullet</code> (two spaces before it for a sub-bullet), <code>1. step</code>, <code>**bold**</code>. A blank line starts a new paragraph.</p>
+        <p class="muted">Simple text: <code>## Heading</code>, <code>- bullet</code> (two spaces before it for a sub-bullet), <code>1. step</code>, <code>**bold**</code>. A blank line starts a new paragraph. A line with just <code>[[The day]]</code> shows the run of the day from the app.</p>
         <div class="row"><label style="flex:0 1 90px">Icon<input id="g-icon" maxlength="8" value="${escA(g.icon || '')}"></label>
         <label style="flex:1 1 200px">Title<input id="g-title" maxlength="100" value="${escA(g.title)}"></label>
         <label style="flex:0 1 110px">Order<input id="g-sort" type="number" step="1" value="${Number(g.sort) || 0}"></label></div>

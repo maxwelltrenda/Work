@@ -2155,3 +2155,10 @@ nav.subnav a.sub-site { margin-left: auto; color: var(--muted); font-size: 14px;
 .sun-guide li { margin: 4px 0; }
 .sun-guide li > ul, .sun-guide li > ol { margin: 4px 0; }
 .sun-guide p { margin: 8px 0; }
+
+.sun-guide .sun-guide-day { padding-left: 0; margin: 6px 0 16px; }
+.sun-guide .sun-guide-day li { margin: 0; }
+.sun-guide-btn { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 6px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 700; text-decoration: none; }
+.sun-guide-btn:hover { filter: brightness(.96); }
+.sun-tasks li.done .sun-guide-btn { opacity: .7; }
+.sun-guide-tag { color: var(--accent) !important; }
