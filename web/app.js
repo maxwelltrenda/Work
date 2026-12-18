@@ -15,6 +15,7 @@ import { mountAssistant } from './assistant.js?v=__V__';
 import { paintSpotPages } from './paintspots.js?v=__V__';
 import { myDayPages } from './myday.js?v=__V__';
 import { sundayPages } from './sunday.js?v=__V__';
+import { reportKit } from './report.js?v=__V__';
 import { campusPages, CAMPUS_PAGES, CAMPUS_ADMIN_PAGES, isCampusPublic } from './campus.js?v=__V__';
 import { loadNotes, notesList, noteButton, bindNotes } from './notes.js?v=__V__';
 
@@ -1156,6 +1157,8 @@ const CAMPUS = campusPages({
 });
 // Sunday Team app (sunday.js): the schedule from Planning Center, a chat per Sunday, tasks.
 const SUNDAY = sundayPages({ sb, q, rpc, esc, toast, errMsg, askConfirm, pageHead, me: () => state.me, isStaff: isSundayStaff, isAdmin: () => state.me?.role === 'admin', pushBox: (box) => renderPushBox(box, true), installBox: renderInstallBox });
+// "Report a problem" tab on every Sunday app screen (like TrendaRS).
+const REPORT = reportKit({ sb, rpc, toast, errMsg, enabled: () => SITE === 'sunday' && !!state.me && sitePages().includes('sunfeedback'), canUpload: () => !IN_CLAUDE && !!sb.storage });
 
 // Maintenance Requests and the Weekly Checklist (boards.js). Editing: admin and
 // the Facilities team roles; Oversight can look.
@@ -1252,6 +1255,7 @@ async function route() {
   const fn = routes[name] || renderKiosk;
   if (name !== 'kiosk') clearTimeout(state.kiosk.idle);
   renderTopbar();
+  REPORT.refresh();
   const seq = ++routeNow.seq;
   routeNow.done = false;
   app.innerHTML = LOADER;
