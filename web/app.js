@@ -1197,6 +1197,35 @@ new MutationObserver(() => {
   app.querySelectorAll('details[data-keep]:not([open])').forEach((el) => { if (keptOpen.has(keepKey(el))) el.open = true; });
 }).observe(app, { childList: true, subtree: true });
 
+// On a phone, wide tables turn into one card per row (see .table-wrap.stack in style.css).
+// Each cell gets its column name, and the main column (the item, tool, place...) becomes the card's title.
+const MAIN_COL = /^(item|tool|gear|decor|color|location|category|event|who|person)/i;
+function stackTables() {
+  app.querySelectorAll('.table-wrap:not(.wk-wrap) > table').forEach((t) => {
+    const head = t.rows[0];
+    if (!head || !head.querySelector('th')) return;
+    const names = [...head.cells].map((c) => c.textContent.trim());
+    if (!names[0]) return; // tick-box lists (Labels) already fit a phone as a table
+    const main = Math.max(0, names.findIndex((n) => MAIN_COL.test(n)));
+    t.parentElement.classList.add('stack');
+    [...t.rows].slice(1).forEach((r) => {
+      if (r.dataset.st === '1' || r.cells.length !== names.length) return;
+      r.dataset.st = '1';
+      [...r.cells].forEach((c, i) => {
+        if (i === main) c.classList.add('st-main');
+        else if (names[i]) c.dataset.label = names[i];
+        else c.classList.add('st-act');
+      });
+    });
+  });
+}
+let stackQueued = false;
+new MutationObserver(() => {
+  if (stackQueued) return;
+  stackQueued = true;
+  requestAnimationFrame(() => { stackQueued = false; stackTables(); });
+}).observe(app, { childList: true, subtree: true });
+
 async function route() {
   if (location.hash === '#/request' && sitePages().includes('cerequest')) { location.hash = '#/cerequest'; return; }
   if (!IN_CLAUDE && /^#\/r\/[0-9a-f]{48}\/?$/.test(location.hash)) { renderTopbar(); return CAMPUS.renderPublic(location.hash); }
@@ -3392,9 +3421,11 @@ async function renderPeople() {
   }
   function activityLine(m) {
     const a = act[m.id] || {};
-    const seen = a.last_seen_at && daysSince(a.last_seen_at) < 5 / 1440 ? '<b class="on">Online now</b>' : `Last online <b>${ago(a.last_seen_at)}</b>`;
-    const did = `last used it <b>${ago(a.last_action_at)}</b>`;
-    return `<div class="person-act ${m.role !== 'none' && daysSince(a.last_action_at) > QUIET_DAYS ? 'stale' : ''}">${seen} · ${did}${a.has_push ? '' : ' · <span title="They haven\'t turned on phone alerts">no phone alerts</span>'}</div>`;
+    // One short line: never opened it / online now / last opened..., then whether phone alerts are on.
+    const seen = !a.last_seen_at && !a.last_action_at ? '<b>Hasn’t opened the app yet</b>'
+      : a.last_seen_at && daysSince(a.last_seen_at) < 5 / 1440 ? '<b class="on">Online now</b>'
+      : `Last opened <b>${ago(a.last_seen_at || a.last_action_at)}</b>`;
+    return `<div class="person-act ${m.role !== 'none' && daysSince(a.last_action_at) > QUIET_DAYS ? 'stale' : ''}">${seen}${a.has_push ? '' : ' · <span title="They haven\'t turned on phone alerts">phone alerts off</span>'}</div>`;
   }
   async function nudge(m, btn) {
     const first = m.name.split(' ')[0];
