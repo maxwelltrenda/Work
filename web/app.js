@@ -3995,3 +3995,37 @@ if (!IN_CLAUDE) setTimeout(checkForUpdate, 4000);
 setInterval(() => { if (document.visibilityState === 'visible') checkForUpdate(); }, 2 * 60000);
 window.addEventListener('focus', checkForUpdate);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
+
+// Sunday app: keep the page fresh without a click. When the window comes back after a while
+// (and every minute while it's open) draw the current page again with the latest data,
+// unless someone is typing, editing or has a box open. Chat and messages refresh themselves.
+let lastShown = Date.now();
+function freshNow() {
+  if (SITE !== 'sunday' || !state.me || !routeNow.done) return;
+  const name = location.hash.slice(2).split('/')[0];
+  if (['sunchat', 'sundm'].includes(name)) return;
+  const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+  const busy = document.querySelector('.modal-back, .sun-editing, #app details[open], #update-bar')
+    || [...document.querySelectorAll('#app input:not([type=checkbox]):not([type=radio]), #app textarea')].some((x) => x.value && x.defaultValue !== x.value);
+  if (typing || busy) return;
+  const y = window.scrollY;
+  const seq = ++routeNow.seq;
+  const [n, ...args] = location.hash.slice(2).split('/');
+  const fn = routes[n];
+  if (!fn) return;
+  const keep = window.scrollTo;
+  window.scrollTo = () => {};   // pages jump to the top when drawn; stay where the person was
+  Promise.resolve(fn(...args)).catch(() => {}).finally(() => {
+    window.scrollTo = keep;
+    if (seq === routeNow.seq) window.scrollTo(0, y);
+  });
+}
+{
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') lastShown = Date.now();
+    else if (Date.now() - lastShown > 20000) freshNow();
+  });
+  window.addEventListener('blur', () => { lastShown = Date.now(); });
+  window.addEventListener('focus', () => { if (Date.now() - lastShown > 20000) freshNow(); });
+  setInterval(() => { if (document.visibilityState === 'visible') freshNow(); }, 60000);
+}
