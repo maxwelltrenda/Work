@@ -2140,3 +2140,7 @@ nav.subnav a.sub-site { margin-left: auto; color: var(--muted); font-size: 14px;
 @media (max-width: 760px), (hover: none) {
   main > * { animation: none; }
 }
+/* Sunday "The day": editing one task in place */
+.sun-tasks li.sun-editing { display: block; }
+.sun-edit { align-items: flex-end; width: 100%; }
+.sun-edit-btns { display: flex; gap: 6px; }

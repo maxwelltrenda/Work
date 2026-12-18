@@ -230,7 +230,7 @@ export function sundayPages(ctx) {
   async function renderTasks() {
     const tasks = (await q(sb.from('sunday_tasks').select('*').is('plan_id', null))).sort(byTime);
     app.innerHTML = `${pageHead('Sunday team', 'The <span class="accent">day</span>', 'Every Sunday starts with this run of the day. Changes show up on Sundays nobody has opened yet.')}
-      <div class="card"><ul class="sun-tasks edit">${tasks.map((t) => `<li><span class="sun-task-txt">${t.at ? `<span class="sun-at">${atLabel(t.at)}</span>` : ''}<b>${esc(t.name)}</b>${t.note ? `<small>${esc(t.note)}</small>` : ''}</span><label class="chip sun-autochip" title="Checks itself off when its time passes"><input type="checkbox" data-auto="${t.id}" ${t.auto ? 'checked' : ''} ${t.at ? '' : 'disabled'}> Auto</label><button class="btn small bad sun-del" data-del="${t.id}" aria-label="Remove ${esc(t.name)}" title="Remove">✕</button></li>`).join('') || '<li class="muted">No tasks yet.</li>'}</ul></div>
+      <div class="card"><ul class="sun-tasks edit">${tasks.map((t) => `<li><span class="sun-task-txt">${t.at ? `<span class="sun-at">${atLabel(t.at)}</span>` : ''}<b>${esc(t.name)}</b>${t.note ? `<small>${esc(t.note)}</small>` : ''}</span><label class="chip sun-autochip" title="Checks itself off when its time passes"><input type="checkbox" data-auto="${t.id}" ${t.auto ? 'checked' : ''} ${t.at ? '' : 'disabled'}> Auto</label><button class="btn small" data-edit="${t.id}" aria-label="Edit ${esc(t.name)}">Edit</button><button class="btn small bad sun-del" data-del="${t.id}" aria-label="Remove ${esc(t.name)}" title="Remove">✕</button></li>`).join('') || '<li class="muted">No tasks yet.</li>'}</ul></div>
       <form class="card" id="sun-add"><h3>Add to the day</h3><div class="row">
         <label style="flex:0 1 130px">Time<input name="at" type="time"></label>
         <label style="flex:2 1 220px">What<input name="name" maxlength="200" required></label>
@@ -249,6 +249,29 @@ export function sundayPages(ctx) {
     app.querySelectorAll('[data-auto]').forEach((c) => c.addEventListener('change', async () => {
       try { await q(sb.from('sunday_tasks').update({ auto: c.checked }).eq('id', c.dataset.auto)); toast(c.checked ? 'Checks off by itself now' : 'Checked off by hand now'); }
       catch (err) { toast(errMsg(err), true); c.checked = !c.checked; }
+    }));
+    // Edit a task in place: time, what, note.
+    app.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => {
+      const t = tasks.find((x) => String(x.id) === b.dataset.edit);
+      const li = b.closest('li');
+      li.classList.add('sun-editing');
+      li.innerHTML = `<form class="sun-edit row">
+        <label style="flex:0 1 130px">Time<input name="at" type="time" value="${t.at ? escA(t.at.slice(0, 5)) : ''}"></label>
+        <label style="flex:2 1 200px">What<input name="name" maxlength="200" required value="${escA(t.name)}"></label>
+        <label style="flex:3 1 240px">Note (optional)<input name="note" maxlength="500" value="${escA(t.note || '')}"></label>
+        <div class="sun-edit-btns"><button class="btn primary small">Save</button><button type="button" class="btn small" data-cancel>Cancel</button></div></form>`;
+      const ef = li.querySelector('form');
+      ef.name.focus();
+      ef.querySelector('[data-cancel]').addEventListener('click', () => renderTasks());
+      ef.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const at = ef.at.value || null;
+        try {
+          await q(sb.from('sunday_tasks').update({ at, name: ef.name.value.trim(), note: ef.note.value.trim() || null, ...(at ? {} : { auto: false }) }).eq('id', t.id));
+          toast('Saved');
+          renderTasks();
+        } catch (err) { toast(errMsg(err), true); }
+      });
     }));
     app.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
       if (!(await askConfirm('Remove this task?', { ok: 'Remove', danger: true }))) return;
