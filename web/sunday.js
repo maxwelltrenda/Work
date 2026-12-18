@@ -108,6 +108,7 @@ export function sundayPages(ctx) {
       <div class="card"><h3>Leads ${isToday ? 'today' : 'this Sunday'}</h3>${leadsList(roster)}</div>
       ${notes.length ? `<div class="card"><h3>Announcements</h3><ul class="sun-notes">${notes.map((n) => `<li><p>${esc(n.body)}</p><small>${esc(n.author_name || '')} · ${new Date(n.created_at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}</small></li>`).join('')}</ul></div>` : ''}
       <div class="card"><h3>The day</h3>${taskRows(tasks, serving || isStaff(), isToday, roster)}</div>
+      ${isToday && serving && nowCT() >= '12:00' ? '<a class="card sun-fb-ask" href="#/sunfeedback"><b>How was today?</b><span>Tell the leads what went well and what could be better →</span></a>' : ''}
       <div class="card" id="push-box"></div>`;
     pushBox(app.querySelector('#push-box'));
     installBox(app.querySelector('#install-box'));
@@ -514,5 +515,59 @@ export function sundayPages(ctx) {
     });
   }
 
-  return { renderHome, renderChat, renderSchedule, renderTasks, renderMessages, renderHistory, renderGuides };
+  // ---- Feedback: anyone tells the leads how Sunday went or what's not working in the app.
+  // Leads see everything, mark it seen or done and can reply; the sender gets an alert.
+  const FB_STATUS = { new: ['New', 'planned'], seen: ['Seen', 'low'], done: ['Done', 'in'] };
+  let fbFilter = 'open';
+  async function renderFeedback() {
+    const staff = isStaff();
+    const rows = await q(sb.from('sunday_feedback').select('*').order('created_at', { ascending: false }).limit(200));
+    const mine = rows.filter((r) => r.member_id === me().id);
+    const list = staff ? rows.filter((r) => (fbFilter === 'open' ? r.status !== 'done' : fbFilter === 'done' ? r.status === 'done' : true)) : mine;
+    const when = (iso) => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    const item = (r) => `<li class="sun-fb ${r.status}">
+        <div class="sun-fb-top">${staff ? badge(r.name) : ''}<span><b>${staff ? esc(r.name || 'Someone') : r.kind === 'app' ? 'About the app' : 'About Sunday'}</b>
+          <small>${staff ? `${r.kind === 'app' ? 'About the app' : 'About Sunday'} · ` : ''}${when(r.created_at)}</small></span>
+          <span class="pill ${FB_STATUS[r.status][1]}">${FB_STATUS[r.status][0]}</span></div>
+        <p class="sun-fb-body">${esc(r.body)}</p>
+        ${r.reply ? `<div class="sun-fb-reply"><small>${esc(r.replied_by || 'A lead')} replied · ${when(r.replied_at)}</small><p>${esc(r.reply)}</p></div>` : ''}
+        ${staff && r.member_id !== me().id ? `<form class="sun-fb-act" data-fb="${r.id}"><textarea name="reply" rows="2" maxlength="2000" placeholder="Reply to ${escA((r.name || 'them').split(' ')[0])} (optional)"></textarea>
+          <div class="row">${r.status === 'new' ? '<button class="btn small" data-st="seen">Mark seen</button>' : ''}
+          ${r.status !== 'done' ? '<button class="btn small primary" data-st="done">Done</button>' : '<button class="btn small" data-st="seen">Open again</button>'}
+          <button class="btn small" data-st="${r.status}">Send reply</button></div></form>` : ''}
+      </li>`;
+    const count = (k) => rows.filter((r) => (k === 'open' ? r.status !== 'done' : r.status === 'done')).length;
+    app.innerHTML = `${pageHead('Sunday team', '<span class="accent">Feedback</span>', 'How did Sunday go? Something not working in the app? Tell the leads. They read every one.')}
+      <form class="card" id="fb-send"><h3>Send feedback</h3>
+        <div class="seg" role="radiogroup" aria-label="What it’s about">
+          <label><input type="radio" name="kind" value="sunday" checked> About Sunday</label>
+          <label><input type="radio" name="kind" value="app"> About the app</label></div>
+        <label>What’s on your mind?<textarea name="body" rows="4" maxlength="2000" required placeholder="What went well, what could be better, anything that got in the way…"></textarea></label>
+        <div class="row"><button class="btn primary">Send to the leads</button></div></form>
+      ${staff ? `<div class="card"><div class="sun-fb-head"><h3>All feedback</h3><div class="seg">${[['open', `Open (${count('open')})`], ['done', `Done (${count('done')})`], ['all', 'All']].map(([k, t]) => `<button type="button" class="${fbFilter === k ? 'on' : ''}" data-filter="${k}">${t}</button>`).join('')}</div></div>
+          ${list.length ? `<ul class="sun-fbs">${list.map(item).join('')}</ul>` : '<p class="muted">Nothing here.</p>'}</div>` : ''}
+      ${!staff || mine.length ? `<div class="card"><h3>${staff ? 'What you sent' : 'Your feedback'}</h3>${mine.length ? `<ul class="sun-fbs">${mine.map((r) => item({ ...r, _mine: 1 })).join('').replace(/<form class="sun-fb-act"[\s\S]*?<\/form>/g, '')}</ul>` : '<p class="muted">Nothing sent yet.</p>'}</div>` : ''}`;
+    const f = app.querySelector('#fb-send');
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const b = f.querySelector('button'); b.disabled = true;
+      try {
+        await rpc('sunday_feedback_send', { p_kind: f.kind.value, p_body: f.body.value.trim(), p_page: location.hash.slice(0, 200), p_device: navigator.userAgent.slice(0, 300) });
+        toast('Sent. Thank you!'); renderFeedback();
+      } catch (err) { toast(errMsg(err), true); b.disabled = false; }
+    });
+    app.querySelectorAll('[data-filter]').forEach((b) => b.addEventListener('click', () => { fbFilter = b.dataset.filter; renderFeedback(); }));
+    app.querySelectorAll('.sun-fb-act').forEach((form) => form.querySelectorAll('[data-st]').forEach((b) => b.addEventListener('click', async (e) => {
+      e.preventDefault();
+      const reply = form.reply.value.trim();
+      if (b.textContent.trim() === 'Send reply' && !reply) { form.reply.focus(); return; }
+      b.disabled = true;
+      try {
+        await rpc('sunday_feedback_answer', { p_id: Number(form.dataset.fb), p_status: b.dataset.st, p_reply: reply || null });
+        toast(reply ? 'Reply sent' : 'Saved'); renderFeedback();
+      } catch (err) { toast(errMsg(err), true); b.disabled = false; }
+    })));
+  }
+
+  return { renderHome, renderChat, renderSchedule, renderTasks, renderMessages, renderHistory, renderGuides, renderFeedback };
 }

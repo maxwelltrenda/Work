@@ -227,7 +227,7 @@ const canUseSite = (site) => ({
 // The pages each site offers this person. Facilities keeps the role-based list.
 function sitePages() {
   if (!canUseSite(SITE)) return [];
-  if (SITE === 'sunday') return ['sunday', 'sunchat', 'sundm', 'sunguides', ...(isSundayStaff() ? ['sunschedule', 'suntasks', 'sunhistory'] : [])];
+  if (SITE === 'sunday') return ['sunday', 'sunchat', 'sundm', 'sunguides', 'sunfeedback', ...(isSundayStaff() ? ['sunschedule', 'suntasks', 'sunhistory'] : [])];
   if (SITE === 'events') {
     const scan = siteRole().scanTools;
     return [...(scan ? ['kiosk'] : []), 'events', 'event', 'toollist', 'tool', 'items/events', 'item', 'out', 'history', ...CAMPUS_PAGES, ...(isAdmin() ? CAMPUS_ADMIN_PAGES : []),
@@ -267,6 +267,7 @@ Object.assign(NAV_ICON_PATHS, {
   sunschedule: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   suntasks: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>',
   sunguides: '<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/>',
+  sunfeedback: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
   sunhistory: '<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>',
 });
 const navIcon = (k) => `<svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICON_PATHS[k] || NAV_ICON_PATHS.items}</svg>`;
@@ -281,7 +282,7 @@ const NAV = {
     main: [['kiosk', 'Check In / Out'], ['events', 'Events'], ['campus', 'Calendar'], ['cerequest', 'Ask for a room'], ['toollist', 'Decor'], ['items', 'Stock']],
     more: [['cemine', 'My requests'], ['cemeeting', 'Meeting'], ['cequeue', 'Team queues'], ['cepco', 'Planning Center'], ['ceguides', 'Guides'], ['cerooms', 'Rooms'], ['cesettings', 'Campus settings'], ['out', 'Who Has What'], ['history', 'History'], ['labels', 'Labels'], ['categories', 'Categories'], ['people', 'People']],
   },
-  sunday: { main: [['sunday', 'Sunday'], ['sunchat', 'Team chat'], ['sundm', 'Messages'], ['sunguides', 'Guides'], ['sunschedule', 'Schedule'], ['suntasks', 'The day'], ['sunhistory', 'History']], more: [] },
+  sunday: { main: [['sunday', 'Sunday'], ['sunchat', 'Team chat'], ['sundm', 'Messages'], ['sunguides', 'Guides'], ['sunfeedback', 'Feedback'], ['sunschedule', 'Schedule'], ['suntasks', 'The day'], ['sunhistory', 'History']], more: [] },
   media: {
     main: [['kiosk', 'Check In / Out'], ['toollist', 'Gear'], ['reservations', 'Reservations']],
     more: [['out', 'Who Has What'], ['history', 'History'], ['labels', 'Labels'], ['categories', 'Categories'], ['people', 'People']],
@@ -1134,7 +1135,7 @@ const routes = {
   overview: () => OVERVIEW.renderOverview(),
   myday: () => MYDAY.renderMyDay(),
   sunday: () => SUNDAY.renderHome(), sunchat: () => SUNDAY.renderChat(), sundm: (id) => SUNDAY.renderMessages(id),
-  sunschedule: () => SUNDAY.renderSchedule(), suntasks: () => SUNDAY.renderTasks(), sunhistory: (id) => SUNDAY.renderHistory(id), sunguides: (id) => SUNDAY.renderGuides(id),
+  sunschedule: () => SUNDAY.renderSchedule(), suntasks: () => SUNDAY.renderTasks(), sunhistory: (id) => SUNDAY.renderHistory(id), sunguides: (id) => SUNDAY.renderGuides(id), sunfeedback: () => SUNDAY.renderFeedback(),
   campus: (m) => CAMPUS.renderCalendar(m), ceevent: (id) => CAMPUS.renderEvent(id), cerooms: () => CAMPUS.renderRooms(), ceroom: (id) => CAMPUS.renderRoom(id),
   cerequest: () => CAMPUS.renderRequest(), cemine: () => CAMPUS.renderMine(), cequeue: (t) => CAMPUS.renderQueue(t), cemeeting: () => CAMPUS.renderMeeting(),
   cepco: () => CAMPUS.renderPco(), ceguides: () => CAMPUS.renderGuides(), ceguide: (slug) => CAMPUS.renderGuide(slug), cesettings: () => CAMPUS.renderSettings(),

@@ -2162,3 +2162,27 @@ nav.subnav a.sub-site { margin-left: auto; color: var(--muted); font-size: 14px;
 .sun-guide-btn:hover { filter: brightness(.96); }
 .sun-tasks li.done .sun-guide-btn { opacity: .7; }
 .sun-guide-tag { color: var(--accent) !important; }
+.sun-fbs { list-style: none; margin: 0; padding: 0; }
+.sun-fb { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.sun-fb:last-child { border-bottom: 0; }
+.sun-fb.done { opacity: .75; }
+.sun-fb-top { display: flex; align-items: center; gap: 10px; }
+.sun-fb-top > span:not(.sun-badge):not(.pill) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sun-fb-top small { color: var(--muted); }
+.sun-fb-body { margin: 8px 0 0; white-space: pre-line; }
+.sun-fb-reply { margin-top: 10px; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--paper-2); border-radius: 0 10px 10px 0; }
+.sun-fb-reply small { color: var(--muted); }
+.sun-fb-reply p { margin: 4px 0 0; white-space: pre-line; }
+.sun-fb-act { margin-top: 10px; }
+.sun-fb-act textarea { width: 100%; }
+.sun-fb-act .row { margin-top: 8px; gap: 8px; }
+.sun-fb-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+.sun-fb-head h3 { margin: 0; }
+#fb-send .seg { margin: 4px 0 12px; }
+#fb-send .seg label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+a.sun-fb-ask { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: inherit; border: 1px solid var(--accent); background: var(--accent-soft); }
+a.sun-fb-ask span { color: var(--accent); font-weight: 600; }
+#fb-send .seg label, .sun-fb-head .seg button { padding: 8px 14px; border-radius: 9px; font-weight: 600; font-size: 15px; color: var(--body); background: none; border: 0; cursor: pointer; }
+#fb-send .seg label:has(input:checked), .sun-fb-head .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+#fb-send .seg input { position: absolute; opacity: 0; pointer-events: none; }
+.sun-fb-head .seg { margin: 0; }
