@@ -31,7 +31,7 @@ const TABLES = new Set([
   "ce_blockouts", "ce_config", "ce_departments", "ce_event_contacts", "ce_events", "ce_guide_requests", "ce_guides", "ce_log",
   "ce_messages", "ce_resets", "ce_reviews", "ce_rooms", "ce_setups", "ce_teams", "pco_bookings", "pco_rooms",
   // Sunday Team app (row-level security decides who sees and changes what, as on the website).
-  "sunday_config", "sunday_dms", "sunday_messages", "sunday_plans", "sunday_roster", "sunday_tasks",
+  "sunday_config", "sunday_dms", "sunday_guides", "sunday_messages", "sunday_plans", "sunday_roster", "sunday_tasks",
 ]);
 const RPCS = new Set([
   "add_category", "add_location", "cancel_reservation", "ce_pco_refresh", "checklist_timer", "checkout_tool",

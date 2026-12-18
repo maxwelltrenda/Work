@@ -1698,7 +1698,7 @@ nav.subnav a.sub-site { margin-left: auto; color: var(--muted); font-size: 14px;
 .install-x { position: absolute; top: -6px; right: -8px; width: 32px; height: 32px; border: 0; background: none; color: var(--muted); font-size: 16px; cursor: pointer; border-radius: 50%; }
 .install-x:hover { background: var(--paper-2); color: var(--ink); }
 .sun-convo { display: flex; align-items: center; gap: 12px; width: 100%; color: inherit; text-decoration: none; }
-.sun-convo > span:not(.sun-badge):not(.sun-unread) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sun-convo > span:not(.sun-badge):not(.sun-unread):not(.sun-guide-ico) { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .sun-convo small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sun-unread { flex: none; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; }
 .sun-find { display: flex; flex-direction: column; gap: 6px; font-weight: 600; }
@@ -2145,3 +2145,13 @@ nav.subnav a.sub-site { margin-left: auto; color: var(--muted); font-size: 14px;
 .sun-tasks li.sun-editing { display: block; }
 .sun-edit { align-items: flex-end; width: 100%; }
 .sun-edit-btns { display: flex; gap: 6px; }
+/* Sunday guides */
+.sun-guide-ico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; font-size: 22px; background: var(--paper-2); border-radius: 12px; }
+.sun-guide { font-size: 16px; line-height: 1.55; }
+.sun-guide h2 { font-size: 22px; margin: 22px 0 8px; }
+.sun-guide h3 { font-size: 18px; margin: 18px 0 6px; }
+.sun-guide h2:first-child, .sun-guide h3:first-child, .sun-guide p:first-child { margin-top: 0; }
+.sun-guide ul, .sun-guide ol { margin: 6px 0 12px; padding-left: 22px; }
+.sun-guide li { margin: 4px 0; }
+.sun-guide li > ul, .sun-guide li > ol { margin: 4px 0; }
+.sun-guide p { margin: 8px 0; }

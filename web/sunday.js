@@ -5,6 +5,7 @@
 //   #/sundm        direct messages (anyone to anyone)
 //   #/sunschedule  upcoming Sundays and who is serving
 //   #/suntasks     leads: the standard task list each Sunday starts with
+//   #/sunguides    guides for serving (Open Up, each shift...): everyone reads, leads edit
 
 const TZ = 'America/Chicago';
 const todayCT = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
@@ -413,5 +414,85 @@ export function sundayPages(ctx) {
     });
   }
 
-  return { renderHome, renderChat, renderSchedule, renderTasks, renderMessages, renderHistory };
+  // ---- Guides: how-tos for serving on Sunday (everyone reads, leads edit) ----
+  // Guide text → HTML. Everything is escaped first; then headings, bullets (indent two spaces
+  // for a sub-bullet), numbered steps, **bold** and paragraphs.
+  function guideHtml(text) {
+    const inline = (x) => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+    const out = []; const stack = []; let para = [];
+    const flushP = () => { if (para.length) out.push(`<p>${para.map(inline).join('<br>')}</p>`); para = []; };
+    const closeTo = (depth) => { while (stack.length > depth) out.push(`</li></${stack.pop()}>`); };
+    for (const raw of String(text || '').split('\n')) {
+      const line = raw.replace(/\s+$/, '');
+      let m;
+      if (!line.trim()) { flushP(); closeTo(0); continue; }
+      if ((m = line.match(/^(#{1,4})\s+(.*)$/))) { flushP(); closeTo(0); const h = Math.max(2, Math.min(m[1].length, 4)); out.push(`<h${h}>${inline(m[2])}</h${h}>`); continue; }
+      if ((m = line.match(/^(\s*)(?:[-*•]|(\d+)[.)])\s+(.*)$/))) {
+        flushP();
+        const depth = Math.min(Math.floor(m[1].replace(/\t/g, '  ').length / 2), 3) + 1;
+        const kind = m[2] ? 'ol' : 'ul';
+        if (stack.length >= depth) {
+          closeTo(depth);                       // leave any deeper lists
+          out.push('</li>');                    // end the previous item at this level
+          if (stack[depth - 1] !== kind) { out.push(`</${stack.pop()}><${kind}>`); stack.push(kind); }
+        }
+        while (stack.length < depth) { out.push(`<${kind}>`); stack.push(kind); }
+        out.push(`<li>${inline(m[3])}`);
+        continue;
+      }
+      closeTo(0); para.push(line);
+    }
+    flushP(); closeTo(0);
+    return out.join('');
+  }
+
+  async function renderGuides(id) {
+    if (id) return renderGuide(id);
+    const guides = await q(sb.from('sunday_guides').select('id, title, icon, sort, updated_at').order('sort').order('id'));
+    app.innerHTML = `${pageHead('Sunday team', '<span class="accent">Guides</span>', 'Everything you need to serve on Sunday: where things are, what to do and when.')}
+      ${guides.length ? `<div class="card"><ul class="sun-people sun-convos">${guides.map((g) => `<li><a class="sun-convo sun-guide-link" href="#/sunguides/${g.id}"><span class="sun-guide-ico" aria-hidden="true">${esc(g.icon || '📄')}</span><span><b>${esc(g.title)}</b><small>Updated ${esc(dayShort(String(g.updated_at).slice(0, 10)))}</small></span><small class="muted">Open →</small></a></li>`).join('')}</ul></div>` : empty('No guides yet.')}
+      ${isStaff() ? `<form class="card" id="g-add"><h3>New guide</h3><div class="row">
+        <label style="flex:0 1 90px">Icon<input name="icon" maxlength="8" placeholder="📄"></label>
+        <label style="flex:1 1 240px">Title<input name="title" maxlength="100" required></label>
+        <button class="btn primary">Add guide</button></div></form>` : ''}`;
+    window.scrollTo(0, 0);
+    const f = app.querySelector('#g-add');
+    f?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      try {
+        const [g] = await q(sb.from('sunday_guides').insert({ title: f.title.value.trim(), icon: f.icon.value.trim() || null, sort: (guides.at(-1)?.sort || 0) + 10, body_md: '' }).select('id'));
+        location.hash = `#/sunguides/${g.id}`;
+      } catch (err) { toast(errMsg(err), true); }
+    });
+  }
+
+  async function renderGuide(id) {
+    const g = await q(sb.from('sunday_guides').select('*').eq('id', id).maybeSingle());
+    if (!g) { app.innerHTML = pageHead('Sunday team', '<span class="accent">Guides</span>') + empty('That guide isn’t here. <a href="#/sunguides">All guides</a>'); return; }
+    window.scrollTo(0, 0);
+    app.innerHTML = `${pageHead('Guide', `${g.icon ? `${esc(g.icon)} ` : ''}${esc(g.title)}`, esc(`Updated ${dayShort(String(g.updated_at).slice(0, 10))}${g.updated_by ? ` by ${g.updated_by}` : ''}`))}
+      <p><a href="#/sunguides">‹ All guides</a></p>
+      <div class="card sun-guide">${g.body_md.trim() ? guideHtml(g.body_md) : '<p class="muted">Nothing written yet.</p>'}</div>
+      ${isStaff() ? `<details class="card" id="g-edit" ${g.body_md.trim() ? '' : 'open'}><summary><b>Edit this guide</b></summary>
+        <p class="muted">Simple text: <code>## Heading</code>, <code>- bullet</code> (two spaces before it for a sub-bullet), <code>1. step</code>, <code>**bold**</code>. A blank line starts a new paragraph.</p>
+        <div class="row"><label style="flex:0 1 90px">Icon<input id="g-icon" maxlength="8" value="${escA(g.icon || '')}"></label>
+        <label style="flex:1 1 200px">Title<input id="g-title" maxlength="100" value="${escA(g.title)}"></label>
+        <label style="flex:0 1 110px">Order<input id="g-sort" type="number" step="1" value="${Number(g.sort) || 0}"></label></div>
+        <label>Guide<textarea id="g-body" rows="20">${esc(g.body_md)}</textarea></label>
+        <div class="row"><button class="btn primary" id="g-save">Save</button><button class="btn bad" id="g-del">Delete guide</button></div></details>` : ''}`;
+    app.querySelector('#g-save')?.addEventListener('click', async (e) => {
+      const b = e.currentTarget; b.disabled = true;
+      try {
+        await q(sb.from('sunday_guides').update({ title: app.querySelector('#g-title').value.trim() || g.title, icon: app.querySelector('#g-icon').value.trim() || null,
+          sort: parseInt(app.querySelector('#g-sort').value, 10) || 0, body_md: app.querySelector('#g-body').value }).eq('id', g.id));
+        toast('Saved'); renderGuide(g.id);
+      } catch (err) { toast(errMsg(err), true); b.disabled = false; }
+    });
+    app.querySelector('#g-del')?.addEventListener('click', async () => {
+      if (!(await askConfirm(`Delete “${g.title}”?`, { message: 'Everyone loses this guide. This can’t be undone.', ok: 'Delete', danger: true }))) return;
+      try { await q(sb.from('sunday_guides').delete().eq('id', g.id)); location.hash = '#/sunguides'; } catch (err) { toast(errMsg(err), true); }
+    });
+  }
+
+  return { renderHome, renderChat, renderSchedule, renderTasks, renderMessages, renderHistory, renderGuides };
 }
