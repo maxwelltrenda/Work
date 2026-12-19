@@ -14,6 +14,8 @@ export const SITE_URLS = {
   media: 'https://mercy-culture-media-gear.vercel.app',
   // The Sunday Team app runs at the Facilities address (same sign-in), at /sunday.
   sunday: 'https://shop-inventory-one-omega.vercel.app/sunday',
+  // Facilities Leadership (only leaders can open it), also at the Facilities address.
+  leaders: 'https://shop-inventory-one-omega.vercel.app/leadership',
 };
 
 // Public key for push notifications (the private half is an Edge Function

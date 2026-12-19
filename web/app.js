@@ -15,6 +15,7 @@ import { mountAssistant } from './assistant.js?v=__V__';
 import { paintSpotPages } from './paintspots.js?v=__V__';
 import { myDayPages } from './myday.js?v=__V__';
 import { sundayPages } from './sunday.js?v=__V__';
+import { leaderPages } from './leaders.js?v=__V__';
 import { reportKit } from './report.js?v=__V__';
 import { campusPages, CAMPUS_PAGES, CAMPUS_ADMIN_PAGES, isCampusPublic } from './campus.js?v=__V__';
 import { loadNotes, notesList, noteButton, bindNotes } from './notes.js?v=__V__';
@@ -174,6 +175,7 @@ const SITES = {
   events: { name: 'Events' },
   media: { name: 'Media Gear' },
   sunday: { name: 'Sunday Team' },
+  leaders: { name: 'Leadership' },
 };
 // This page's address without the hash, keeping ?site= (the Sunday app lives at /sunday).
 const homePath = () => location.pathname + (new URLSearchParams(location.search).get('site') ? `?site=${SITE}` : '');
@@ -181,6 +183,7 @@ const SITE = (() => {
   const forced = new URLSearchParams(location.search).get('site');
   if (SITES[forced]) return forced;
   const host = location.hostname;
+  if (/^\/leadership/.test(location.pathname)) return 'leaders';
   return /^\/sunday/.test(location.pathname) || /sunday/i.test(host) ? 'sunday' : /media/i.test(host) ? 'media' : /event/i.test(host) ? 'events' : 'facilities';
 })();
 // Media gear and Events decor live with the tools, marked site = 'media' / 'events'.
@@ -222,12 +225,14 @@ const canUseSite = (site) => ({
   facilities: () => state.me?.role !== 'none',
   events: () => canManageEvents() || state.me?.role === 'oversight',
   media: () => !!mediaRole() || state.me?.role === 'oversight',
+  leaders: () => state.leader === true,
   sunday: () => isAdmin() || state.me?.sunday_role === 'lead' || (!!state.me?.sunday_role && !!state.me?.pco_person_id) || ['fac_admin', 'member', 'maintenance', 'custodian'].includes(state.me?.role),
 }[site]());
 
 // The pages each site offers this person. Facilities keeps the role-based list.
 function sitePages() {
   if (!canUseSite(SITE)) return [];
+  if (SITE === 'leaders') return ['lhome', 'ltopic'];
   if (SITE === 'sunday') return ['sunday', 'sunchat', 'sundm', 'sunguides', 'sunfeedback', ...(isSundayStaff() ? ['sunschedule', 'suntasks', 'sunhistory'] : [])];
   if (SITE === 'events') {
     const scan = siteRole().scanTools;
@@ -241,7 +246,7 @@ function sitePages() {
   }
   return [...myRole().pages.filter((p) => p !== 'events' && p !== 'items/events'), ...(canSeeNotifs() ? ['notifications'] : []), ...(isKiosk() ? [] : ['myday', 'team']), ...(isKiosk() || IN_CLAUDE || DEMO ? [] : ['settings'])];
 }
-const siteHome = () => (SITE === 'sunday' ? 'sunday' : SITE === 'events' ? (siteRole().scanTools ? 'kiosk' : 'events') : SITE === 'media' ? (mediaRole() ? 'kiosk' : 'toollist') : myRole().home);
+const siteHome = () => (SITE === 'leaders' ? 'lhome' : SITE === 'sunday' ? 'sunday' : SITE === 'events' ? (siteRole().scanTools ? 'kiosk' : 'events') : SITE === 'media' ? (mediaRole() ? 'kiosk' : 'toollist') : myRole().home);
 
 // A few big tabs; everything else lives under one "Admin" / "More" menu.
 // Small icons for the menu (shown on phones, where the menu is one swipeable row).
@@ -266,6 +271,7 @@ Object.assign(NAV_ICON_PATHS, {
   sunchat: '<path d="M4 5h16v11H9l-5 4z"/>',
   sundm: '<path d="M4 6l8 6 8-6"/><rect x="3.5" y="5" width="17" height="14" rx="2"/>',
   sunschedule: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  lhome: '<path d="M4 5a2 2 0 0 1 2-2h5v18H6a2 2 0 0 1-2-2zM13 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5z"/><path d="M7 8h2M15 8h2"/>',
   suntasks: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>',
   sunguides: '<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/>',
   sunfeedback: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
@@ -283,6 +289,7 @@ const NAV = {
     main: [['kiosk', 'Check In / Out'], ['events', 'Events'], ['campus', 'Calendar'], ['cerequest', 'Ask for a room'], ['toollist', 'Decor'], ['items', 'Stock']],
     more: [['cemine', 'My requests'], ['cemeeting', 'Meeting'], ['cequeue', 'Team queues'], ['cepco', 'Planning Center'], ['ceguides', 'Guides'], ['cerooms', 'Rooms'], ['cesettings', 'Campus settings'], ['out', 'Who Has What'], ['history', 'History'], ['labels', 'Labels'], ['categories', 'Categories'], ['people', 'People']],
   },
+  leaders: { main: [['lhome', 'Library']], more: [] },
   sunday: { main: [['sunday', 'Sunday'], ['sunchat', 'Team chat'], ['sundm', 'Messages'], ['sunguides', 'Guides'], ['sunfeedback', 'Feedback'], ['sunschedule', 'Schedule'], ['suntasks', 'The day'], ['sunhistory', 'History']], more: [] },
   media: {
     main: [['kiosk', 'Check In / Out'], ['toollist', 'Gear'], ['reservations', 'Reservations']],
@@ -550,6 +557,8 @@ async function bootInner() {
     const email = state.session.user.email.toLowerCase();
     const rows = await q(sb.from('team_members').select('*').eq('email', email).eq('active', true));
     state.me = rows[0] || null;
+    // Leadership app: the database says who's in (only leaders get true).
+    if (state.me && SITE === 'leaders') state.leader = (await rpc('is_leader').catch(() => false)) === true;
     if (!state.me) {
       return (await rpc('needs_first_admin')) ? renderClaimAdmin() : renderNotOnList();
     }
@@ -604,7 +613,7 @@ function renderTopbar() {
       menu.style.top = `${d.querySelector('summary').getBoundingClientRect().bottom + 6}px`;
     });
     }
-    const roleLabel = isOrgAdmin() ? 'Admin' : SITE === 'sunday' ? (isSundayStaff() ? 'Lead' : 'Sunday team') : SITE === 'media' ? (MEDIA_ROLES[mediaRole()] || myRole().label) : SITE === 'events' ? (EVENTS_ROLES[state.me.events_role] || 'Events team') : myRole().label;
+    const roleLabel = SITE === 'leaders' ? 'Leadership' : isOrgAdmin() ? 'Admin' : SITE === 'sunday' ? (isSundayStaff() ? 'Lead' : 'Sunday team') : SITE === 'media' ? (MEDIA_ROLES[mediaRole()] || myRole().label) : SITE === 'events' ? (EVENTS_ROLES[state.me.events_role] || 'Events team') : myRole().label;
     who.innerHTML = `${canSeeNotifs() ? BELL : ''}${SITE === 'facilities' && !isKiosk() ? `<a class="who-name who-link" href="#/myday" title="My day">${esc(state.me.name)} · ${esc(roleLabel)}</a>` : `<span class="who-name">${esc(state.me.name)} · ${esc(roleLabel)}</span>`}${IN_CLAUDE ? '' : `${SITE === 'facilities' && !isKiosk() ? `<a class="who-set" href="#/settings" title="Settings" aria-label="Settings">${navIcon('more')}</a>` : ''}<button id="signout">Sign out</button>`}`;
     bindBell();
   }
@@ -661,7 +670,7 @@ function renderNoAccess() {
   app.innerHTML = `
     <div class="auth"><div class="auth-mark">${MARK}</div><div class="eyebrow">${esc(SITES[SITE].name)}</div>
       <h1>No access <span class="accent">here</span>.</h1>
-      <p>You're signed in as <b>${esc(state.me.name)}</b>, but you don't have access to ${esc(SITES[SITE].name)}. ${SITE === 'sunday' ? 'This app is for the Sunday Facilities team. Ask your lead to schedule you in Planning Center with this same email; you’ll get in within the hour.' : 'Ask an admin to give you access on the People page.'}</p>
+      <p>You're signed in as <b>${esc(state.me.name)}</b>, but you don't have access to ${esc(SITES[SITE].name)}. ${SITE === 'leaders' ? 'This app is only for Facilities leadership.' : SITE === 'sunday' ? 'This app is for the Sunday Facilities team. Ask your lead to schedule you in Planning Center with this same email; you’ll get in within the hour.' : 'Ask an admin to give you access on the People page.'}</p>
       ${others.length ? `<p>You can use: ${others.map((k) => SITE_URLS?.[k] ? `<a href="${esc(SITE_URLS[k])}">${esc(SITES[k].name)}</a>` : esc(SITES[k].name)).join(' · ')}</p>` : ''}
     </div>`;
 }
@@ -880,7 +889,7 @@ function renderNotOnList() {
 // checked off. Everyone: when someone gives them work (personal alerts).
 // ---------------------------------------------------------------------------
 
-const canSeeNotifs = () => !!state.me && !isKiosk() && SITE !== 'sunday';
+const canSeeNotifs = () => !!state.me && !isKiosk() && SITE !== 'sunday' && SITE !== 'leaders';
 const NOTIF_LINK = (n) => n.link || (n.kind === 'low' && n.item_id ? `#/item/${n.item_id}` : n.tool_id ? `#/tool/${n.tool_id}` : '');
 const BELL = `<button id="bell" class="bell" aria-label="Alerts" aria-haspopup="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6Zm-2.2 15.5a2.3 2.3 0 0 0 4.4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="bell-label">Alerts</span><span class="bell-count" hidden></span></button>`;
 let notifTimer = null;
@@ -1135,6 +1144,7 @@ const routes = {
   gameplan: () => GAMEPLAN.renderGameplan(),
   overview: () => OVERVIEW.renderOverview(),
   myday: () => MYDAY.renderMyDay(),
+  lhome: () => LEADERS.renderHome(), ltopic: (id) => LEADERS.renderTopic(Number(id)),
   sunday: () => SUNDAY.renderHome(), sunchat: () => SUNDAY.renderChat(), sundm: (id) => SUNDAY.renderMessages(id),
   sunschedule: () => SUNDAY.renderSchedule(), suntasks: () => SUNDAY.renderTasks(), sunhistory: (id) => SUNDAY.renderHistory(id), sunguides: (id) => SUNDAY.renderGuides(id), sunfeedback: () => SUNDAY.renderFeedback(),
   campus: (m) => CAMPUS.renderCalendar(m), ceevent: (id) => CAMPUS.renderEvent(id), cerooms: () => CAMPUS.renderRooms(), ceroom: (id) => CAMPUS.renderRoom(id),
@@ -1155,6 +1165,8 @@ const CAMPUS = campusPages({
   canView: () => ['admin', 'fac_admin', 'member', 'maintenance', 'custodian', 'oversight'].includes(state.me?.role) || !!state.me?.events_role,
   siteUrl: SITE_URLS.events, supabaseUrl: SUPABASE_URL, inClaude: IN_CLAUDE,
 });
+// Facilities Leadership app (leaders.js): a private library only leaders can open.
+const LEADERS = leaderPages({ sb, q, esc, toast, errMsg, askConfirm, askText, pageHead, supabaseUrl: SUPABASE_URL, supabaseKey: SUPABASE_KEY });
 // Sunday Team app (sunday.js): the schedule from Planning Center, a chat per Sunday, tasks.
 const SUNDAY = sundayPages({ sb, q, rpc, esc, toast, errMsg, askConfirm, pageHead, me: () => state.me, isStaff: isSundayStaff, isAdmin: () => state.me?.role === 'admin', pushBox: (box) => renderPushBox(box, true), installBox: renderInstallBox });
 // "Report a problem" tab on every Sunday app screen (like TrendaRS).

@@ -21,10 +21,10 @@
         var q = new URLSearchParams(location.search); q.delete('site');
         location.replace('/sunday' + (q.toString() ? '?' + q : '') + location.hash);
       }
-      var site = /^(facilities|events|media|sunday)$/.test(forced) ? forced
-        : /^\/sunday/.test(location.pathname) || /sunday/i.test(location.hostname) ? 'sunday' : /media/i.test(location.hostname) ? 'media' : /event/i.test(location.hostname) ? 'events' : 'facilities';
-      var names = { facilities: 'Facilities', events: 'Events', media: 'Media Gear', sunday: 'Sunday Team' };
-      var colors = { facilities: '#ffffff', events: '#11404b', media: '#0f0f0f', sunday: '#ffffff' };
+      var site = /^(facilities|events|media|sunday|leaders)$/.test(forced) ? forced
+        : /^\/leadership/.test(location.pathname) ? 'leaders' : /^\/sunday/.test(location.pathname) || /sunday/i.test(location.hostname) ? 'sunday' : /media/i.test(location.hostname) ? 'media' : /event/i.test(location.hostname) ? 'events' : 'facilities';
+      var names = { facilities: 'Facilities', events: 'Events', media: 'Media Gear', sunday: 'Sunday Team', leaders: 'Leadership' };
+      var colors = { facilities: '#ffffff', events: '#11404b', media: '#0f0f0f', sunday: '#ffffff', leaders: '#ffffff' };
       document.documentElement.setAttribute('data-site', site);
       document.title = names[site];
       if (forced) {
@@ -52,7 +52,7 @@
     <div class="splash-name"></div>
     <div class="splash-sub">Getting things ready…</div>
   </div>
-  <script>document.querySelector('#splash .splash-name').textContent = { facilities: 'Facilities', events: 'Events', media: 'Gear', sunday: 'Sunday Team' }[window.__SITE];</script>
+  <script>document.querySelector('#splash .splash-name').textContent = { facilities: 'Facilities', events: 'Events', media: 'Gear', sunday: 'Sunday Team', leaders: 'Leadership' }[window.__SITE];</script>
   <header class="topbar no-print">
     <div class="brand" id="brand"></div>
     <nav id="nav"></nav>

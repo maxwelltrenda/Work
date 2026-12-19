@@ -17,4 +17,12 @@ sed -e 's#href="/app.webmanifest"#href="/manifest-sunday.webmanifest"#' \
     -e 's#<title>Facilities</title>#<title>Sunday Team</title>#' \
     dist/index.html > dist/sunday.html
 grep -q manifest-sunday dist/sunday.html
+# Facilities Leadership (/leadership): same idea, its own icon on the home screen.
+sed -e 's#href="/app.webmanifest"#href="/manifest-leaders.webmanifest"#' \
+    -e 's#href="/app-icon.png"#href="/icons/leaders-apple-touch.png"#' \
+    -e 's#href="/app-icon-192.png"#href="/icons/leaders-192.png"#' \
+    -e 's#content="Facilities"#content="Leadership"#' \
+    -e 's#<title>Facilities</title>#<title>Leadership</title>#' \
+    dist/index.html > dist/leadership.html
+grep -q manifest-leaders dist/leadership.html
 echo "Built version $V"
