@@ -28,13 +28,15 @@ export function leaderPages(ctx) {
   const LABEL = { video: 'Video', image: 'Picture', pdf: 'PDF', model: '3D model', '3d': '3D file', file: 'File', link: 'Link' };
   const size = (n) => (!n ? '' : n > 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
   const when = (iso) => new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
-  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+  const isOneDrive = (u) => /^https:\/\/([\w-]+\.sharepoint\.com|1drv\.ms|onedrive\.live\.com)\//i.test(u || '');
+  const host = (u) => { if (isOneDrive(u)) return 'OneDrive'; try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
   const safeUrl = (u) => (/^https:\/\//i.test(u || '') ? u : '');
   const multiline = (s) => esc(s).replace(/\n/g, '<br>');
-  // The free plan takes files up to 50 MB. Bigger videos go on Google Drive and are added as a link.
+  // The free plan takes files up to 50 MB. Bigger videos go on OneDrive and are added as a link.
   const MAX_UPLOAD = 50 * 1024 * 1024;
-  // Google Drive and YouTube links play right on the page.
+  // OneDrive embed links, Google Drive and YouTube play right on the page.
   const embedOf = (u) => {
+    if (/^https:\/\/[\w-]+\.sharepoint\.com\/[^\s]*\/_layouts\/15\/embed\.aspx\?/i.test(u) || /^https:\/\/onedrive\.live\.com\/embed\?/i.test(u)) return u;
     let m = u.match(/^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]{10,})/);
     if (m) return `https://drive.google.com/file/d/${m[1]}/preview`;
     m = u.match(/^https:\/\/(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([\w-]{6,})/);
@@ -104,7 +106,7 @@ export function leaderPages(ctx) {
         <label class="btn primary ld-upload">⬆ Add videos, pictures or files<input type="file" id="ld-files" multiple hidden></label>
         <button type="button" class="btn" id="ld-link">🔗 Add a link</button>
       </div>
-      <p class="muted ld-limit">Files up to 50 MB each. For a bigger video, put it on Google Drive, then tap <b>Add a link</b>. It plays right here.</p>
+      <p class="muted ld-limit">Files up to 50 MB each. For a bigger video, put it on OneDrive, then tap <b>Add a link</b>.</p>
       <ul class="ld-queue" id="ld-queue"></ul>
       <div class="card ld-notes"><div class="row ld-notes-head"><h3>Notes</h3><button type="button" class="btn small" id="ld-notes-edit">${topic.notes ? 'Edit' : 'Add notes'}</button></div>
         <div id="ld-notes-body">${topic.notes ? `<p>${multiline(topic.notes)}</p>` : '<p class="muted">What’s going on, what was tried, who to call.</p>'}</div></div>
@@ -136,7 +138,7 @@ export function leaderPages(ctx) {
         queue.appendChild(li);
         if (file.size > MAX_UPLOAD) {
           li.classList.add('bad'); li.querySelector('progress').remove();
-          li.querySelector('.ld-up-msg').textContent = 'Over 50 MB, too big for the app. Put it on Google Drive, then tap Add a link.';
+          li.querySelector('.ld-up-msg').textContent = 'Over 50 MB, too big for the app. Put it on OneDrive, then tap Add a link.';
           continue;
         }
         try {
@@ -154,7 +156,10 @@ export function leaderPages(ctx) {
     });
 
     app.querySelector('#ld-link').addEventListener('click', async () => {
-      const u = (await askText('Add a link', { placeholder: 'https://…', required: true, ok: 'Next', message: 'Google Drive, YouTube, Matterport, a vendor page… On Google Drive, set sharing to “Anyone with the link” or share it with Kenny.' }))?.trim();
+      let u = (await askText('Add a link', { placeholder: 'Paste a link or embed code', required: true, ok: 'Next', message: 'OneDrive: open the video, tap Share, then Copy link. To make it play right here, use ⋯ › Embed and paste that code instead.' }))?.trim();
+      // A pasted OneDrive embed code: keep only its address.
+      const src = (u || '').match(/<iframe[^>]*\ssrc=["']([^"']+)["']/i);
+      if (src) u = src[1].replace(/&amp;/g, '&');
       if (!u) return;
       if (!/^https:\/\/\S+$/i.test(u)) return toast('Paste a full link that starts with https://', true);
       const title = (await askText('What is it?', { value: host(u), required: true, ok: 'Add' }))?.trim();
@@ -214,7 +219,7 @@ export function leaderPages(ctx) {
       x.onload = () => {
         if (x.status < 300) return resolve();
         let msg = ''; try { msg = JSON.parse(x.responseText).message || ''; } catch { /* plain text */ }
-        reject(new Error(x.status === 413 || /size|large/i.test(msg) ? 'Too big to upload here. Put it on Google Drive and add it as a link.' : msg || `Upload failed (${x.status})`));
+        reject(new Error(x.status === 413 || /size|large/i.test(msg) ? 'Too big to upload here. Put it on OneDrive and add it as a link.' : msg || `Upload failed (${x.status})`));
       };
       x.onerror = () => reject(new Error('Lost connection. Try again.'));
       x.send(file);
