@@ -31,6 +31,16 @@ export function leaderPages(ctx) {
   const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
   const safeUrl = (u) => (/^https:\/\//i.test(u || '') ? u : '');
   const multiline = (s) => esc(s).replace(/\n/g, '<br>');
+  // The free plan takes files up to 50 MB. Bigger videos go on Google Drive and are added as a link.
+  const MAX_UPLOAD = 50 * 1024 * 1024;
+  // Google Drive and YouTube links play right on the page.
+  const embedOf = (u) => {
+    let m = u.match(/^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]{10,})/);
+    if (m) return `https://drive.google.com/file/d/${m[1]}/preview`;
+    m = u.match(/^https:\/\/(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([\w-]{6,})/);
+    if (m) return `https://www.youtube-nocookie.com/embed/${m[1]}`;
+    return '';
+  };
 
   // ---- Topics ----
   async function renderHome() {
@@ -74,6 +84,7 @@ export function leaderPages(ctx) {
       if (!u) return `<div class="ld-prev ld-blank">${ICON[k]}</div>`;
       if (k === 'image') return `<button type="button" class="ld-prev" data-open="${f.id}"><img src="${esc(u)}" alt="" loading="lazy"></button>`;
       if (k === 'video') return `<video class="ld-prev" src="${esc(u)}#t=0.1" controls playsinline preload="metadata"></video>`;
+      if (k === 'link' && embedOf(u)) return `<iframe class="ld-prev" src="${esc(embedOf(u))}" allow="autoplay; fullscreen" allowfullscreen loading="lazy" referrerpolicy="no-referrer" title="${esc(f.title)}"></iframe>`;
       if (k === 'model') return `<button type="button" class="ld-prev ld-blank" data-open="${f.id}">🧊<small>Tap to spin it</small></button>`;
       return `<a class="ld-prev ld-blank" href="${esc(u)}" target="_blank" rel="noopener">${ICON[k]}${k === 'link' ? `<small>${esc(host(u))}</small>` : ''}</a>`;
     };
@@ -93,6 +104,7 @@ export function leaderPages(ctx) {
         <label class="btn primary ld-upload">⬆ Add videos, pictures or files<input type="file" id="ld-files" multiple hidden></label>
         <button type="button" class="btn" id="ld-link">🔗 Add a link</button>
       </div>
+      <p class="muted ld-limit">Files up to 50 MB each. For a bigger video, put it on Google Drive, then tap <b>Add a link</b>. It plays right here.</p>
       <ul class="ld-queue" id="ld-queue"></ul>
       <div class="card ld-notes"><div class="row ld-notes-head"><h3>Notes</h3><button type="button" class="btn small" id="ld-notes-edit">${topic.notes ? 'Edit' : 'Add notes'}</button></div>
         <div id="ld-notes-body">${topic.notes ? `<p>${multiline(topic.notes)}</p>` : '<p class="muted">What’s going on, what was tried, who to call.</p>'}</div></div>
@@ -122,6 +134,11 @@ export function leaderPages(ctx) {
         const li = document.createElement('li'); li.className = 'card ld-up';
         li.innerHTML = `<b>${esc(file.name)}</b><small>${size(file.size)}</small><progress max="100" value="0"></progress><small class="ld-up-msg">Uploading…</small>`;
         queue.appendChild(li);
+        if (file.size > MAX_UPLOAD) {
+          li.classList.add('bad'); li.querySelector('progress').remove();
+          li.querySelector('.ld-up-msg').textContent = 'Over 50 MB, too big for the app. Put it on Google Drive, then tap Add a link.';
+          continue;
+        }
         try {
           const path = `${id}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g, '_').slice(-120)}`;
           await upload(path, file, (p) => { li.querySelector('progress').value = p; });
@@ -137,7 +154,7 @@ export function leaderPages(ctx) {
     });
 
     app.querySelector('#ld-link').addEventListener('click', async () => {
-      const u = (await askText('Add a link', { placeholder: 'https://…', required: true, ok: 'Next', message: 'Google Drive, YouTube, Matterport, a vendor page…' }))?.trim();
+      const u = (await askText('Add a link', { placeholder: 'https://…', required: true, ok: 'Next', message: 'Google Drive, YouTube, Matterport, a vendor page… On Google Drive, set sharing to “Anyone with the link” or share it with Kenny.' }))?.trim();
       if (!u) return;
       if (!/^https:\/\/\S+$/i.test(u)) return toast('Paste a full link that starts with https://', true);
       const title = (await askText('What is it?', { value: host(u), required: true, ok: 'Add' }))?.trim();
