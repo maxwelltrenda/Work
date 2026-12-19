@@ -32,6 +32,8 @@ const TABLES = new Set([
   "ce_messages", "ce_resets", "ce_reviews", "ce_rooms", "ce_setups", "ce_teams", "pco_bookings", "pco_rooms",
   // Sunday Team app (row-level security decides who sees and changes what, as on the website).
   "sunday_config", "sunday_dms", "sunday_feedback", "sunday_guides", "sunday_list", "sunday_messages", "sunday_plans", "sunday_roster", "sunday_tasks",
+  // Team days (whole-team checklists). Leadership (lead_*) is left out on purpose.
+  "team_day_items", "team_days",
 ]);
 const RPCS = new Set([
   "add_category", "add_location", "cancel_reservation", "ce_pco_refresh", "checklist_timer", "checkout_tool",
@@ -52,6 +54,7 @@ const RPCS = new Set([
   // Sunday Team app (joining with ?join stays on the website).
   "sunday_dm_read", "sunday_dm_send", "sunday_ensure_tasks", "sunday_feedback_answer", "sunday_feedback_send", "sunday_list_add", "sunday_list_done", "sunday_list_remove", "sunday_people", "sunday_post", "sunday_set_slack",
   "sunday_sync_now", "sunday_task_assign", "sunday_task_done",
+  "team_day_tick",
 ]);
 // The first step says what to do; the rest narrow it down or shape the answer.
 const ACTIONS = new Set(["select", "insert", "update", "upsert", "delete"]);

@@ -24,7 +24,7 @@ const slot = (t) => `${h12(t.once_from)}${t.once_to ? `–${h12(t.once_to)}` : '
 const names = (who) => String(who || '').split(',').map((x) => x.trim()).filter(Boolean);
 
 export function myDayPages(ctx) {
-  const { sb, q, rpc, esc, toast, errMsg, me, askConfirm, isAdmin, pulled: pulledKit, canPull, pullDept } = ctx;
+  const { sb, q, rpc, esc, toast, errMsg, me, askConfirm, isAdmin, pulled: pulledKit, canPull, pullDept, teamDayBanner } = ctx;
   const app = document.getElementById('app');
   let tick = null;
   const safe = (p, fb) => Promise.resolve(p).catch(() => fb);
@@ -162,6 +162,7 @@ export function myDayPages(ctx) {
     const afterRows = pmLater.map((r) => pmRow(r, false));
     const grabRows = [...grabCk.map((t) => ckRow(t, false)), ...grabPm.map((r) => pmRow(r, false))];
     const hour = new Date().getHours();
+    const tdBanner = teamDayBanner ? await teamDayBanner().catch(() => '') : '';
     const sect = (title, sub, rows, empty, cls = '') => `<section class="md-sect ${cls}"><h2>${title} ${sub ? `<span class="muted">${sub}</span>` : ''}</h2>
       ${rows.length ? `<div class="md-list card">${rows.join('')}</div>` : `<p class="muted md-empty">${empty}</p>`}</section>`;
 
@@ -169,6 +170,7 @@ export function myDayPages(ctx) {
       <header class="page-head"><div class="eyebrow">My day</div>
         <h1>${hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'}, <span class="accent">${esc(myName.split(' ')[0])}</span>.</h1>
         <p class="lede">${todayName}, ${dshort(today)}. Your work, ready to go.</p></header>
+      ${tdBanner}
       ${pw ? pulledKit.block(pullDept(), pw) : ''}
       ${sect('Clocked in now', '', nowRows, "You're not clocked in on anything. Tap ▶ Start on a task below.", nowRows.length ? 'md-now' : '')}
       ${sect('Today', 'yours to do today', readyRows, 'Nothing assigned to you for today.')}
