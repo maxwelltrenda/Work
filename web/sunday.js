@@ -100,7 +100,7 @@ export function sundayPages(ctx) {
     const times = serving ? myTimes(plan, mine) : [];
     const isToday = plan.day === todayCT();
     app.innerHTML = `
-      ${pageHead(isToday ? 'Today' : dayLong(plan.day), `${isToday ? 'Today' : 'This'} <span class="accent">Sunday</span>`)}
+      ${pageHead(dayLong(plan.day), isToday ? '<span class="accent">Today</span>' : 'This <span class="accent">Sunday</span>')}
       <div class="card" id="install-box" hidden></div>
       ${serving ? `<div class="card sun-me"><div class="eyebrow">You’re serving</div>
           <div class="sun-times">${times.map((t) => `<span>${tm(t.starts_at)}</span>`).join('') || '<span class="muted">No service times</span>'}</div>
@@ -227,11 +227,9 @@ export function sundayPages(ctx) {
     const [plans, cfg] = await Promise.all([loadPlans(), isStaff() ? q(sb.from('sunday_config').select('*').eq('id', 1)).catch(() => []) : []]);
     const roster = await loadRoster(plans.map((p) => p.id));
     const c = cfg[0];
-    app.innerHTML = `${pageHead('Sunday team', 'The <span class="accent">schedule</span>', 'From Planning Center. Change who is serving there; it shows up here within the hour.')}
+    app.innerHTML = `${pageHead('Sunday team', 'The <span class="accent">schedule</span>', 'Who is serving, from Planning Center. Make changes there; they show up here within the hour.')}
       ${isStaff() ? `<div class="card sun-sync"><span class="muted">${c?.last_sync ? `Last pulled from Planning Center ${new Date(c.last_sync).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}.` : 'Not pulled from Planning Center yet.'}
         ${c?.last_error ? `<br><b style="color:var(--bad)">Last try failed:</b> ${esc(c.last_error)}` : ''}</span><button class="btn" id="sun-sync">Sync now</button></div>` : ''}
-      ${isStaff() ? `<form class="card sun-slack" id="sun-slack"><span class="muted"><b>Slack</b> · Team chat and this Slack channel share messages both ways.${c?.slack_channel ? '' : ' Off for now.'}</span>
-        <label>Channel ID<input name="ch" value="${esc(c?.slack_channel || '')}" placeholder="C0123ABCD" maxlength="22" autocomplete="off" spellcheck="false"></label><button class="btn">Save</button></form>` : ''}
       ${plans.length ? plans.map((p) => {
         const people = roster.filter((r) => r.plan_id === p.id).sort((a, b) => (isLead(b) - isLead(a)) || a.name.localeCompare(b.name));
         return `<details class="card" data-keep="p${p.id}" ${p === plans[0] ? 'open' : ''}><summary><b>${esc(dayLong(p.day))}</b> <span class="muted">· ${people.filter((r) => r.status !== 'declined').length} serving</span></summary>
@@ -242,7 +240,9 @@ export function sundayPages(ctx) {
             const when = r.status === 'declined' ? [] : myTimes(p, r);
             return `<li class="${r.member_id === me().id ? 'me' : ''}">${badge(r.name)}<span><b>${esc(r.name)}</b><small>${esc(r.position || '')}</small>${when.length ? `<span class="sun-times small">${when.map((t) => `<span>${tm(t.starts_at)}</span>`).join('')}</span>` : ''}</span><span class="pill ${cls}">${label}</span></li>`;
           }).join('') || '<li class="muted">Nobody scheduled yet.</li>'}</ul></details>`;
-      }).join('') : noPlans()}`;
+      }).join('') : noPlans()}
+      ${isStaff() ? `<details class="card sun-slack-wrap"><summary class="muted">Slack link (setup)</summary><form class="sun-slack" id="sun-slack"><span class="muted">Team chat and this Slack channel share messages both ways.${c?.slack_channel ? '' : ' Off for now.'}</span>
+        <label>Channel ID<input name="ch" value="${esc(c?.slack_channel || '')}" placeholder="C0123ABCD" maxlength="22" autocomplete="off" spellcheck="false"></label><button class="btn">Save</button></form></details>` : ''}`;
     app.querySelector('#sun-slack')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const v = e.currentTarget.ch.value.trim().toUpperCase();
@@ -283,7 +283,7 @@ export function sundayPages(ctx) {
     };
     const guideOpts = (sel) => `<option value="">No guide</option>${guides.map((g) => `<option value="${g.id}" ${Number(sel) === g.id ? 'selected' : ''}>${esc(`${g.icon ? `${g.icon} ` : ''}${g.title}`)}</option>`).join('')}`;
     const guideName = (id) => guides.find((g) => g.id === Number(id))?.title;
-    app.innerHTML = `${pageHead('Sunday team', 'The <span class="accent">day</span>', 'Every Sunday runs on this list. Changes here show up on every upcoming Sunday too (items already checked off stay as they are).')}
+    app.innerHTML = `${pageHead('Sunday team', 'Plan the <span class="accent">day</span>', 'The plan every Sunday follows. Changes here show up on every upcoming Sunday.')}
       <div class="card"><ul class="sun-tasks edit">${tasks.map((t) => `<li><span class="sun-task-txt">${t.at ? `<span class="sun-at">${atLabel(t.at)}</span>` : ''}<b>${esc(t.name)}</b>${t.note ? `<small>${esc(t.note)}</small>` : ''}${guideName(t.guide_id) ? `<small class="sun-guide-tag">📖 ${esc(guideName(t.guide_id))}</small>` : ''}${t.show_list ? '<small class="sun-guide-tag">📋 Shows the serve team list</small>' : ''}</span><label class="chip sun-autochip" title="Checks itself off when its time passes"><input type="checkbox" data-auto="${t.id}" ${t.auto ? 'checked' : ''} ${t.at ? '' : 'disabled'}> Auto</label><button class="btn small" data-edit="${t.id}" aria-label="Edit ${esc(t.name)}">Edit</button><button class="btn small bad sun-del" data-del="${t.id}" aria-label="Remove ${esc(t.name)}" title="Remove">✕</button></li>`).join('') || '<li class="muted">No tasks yet.</li>'}</ul></div>
       <div class="card" id="sl-edit"><h3>📋 Serve team list</h3>
         <p class="muted sun-bl-help">${listTask ? `Shows under “${esc(listTask.name)}” on Sunday.` : 'Pick an item above and turn on “Show the serve team list” so the team can see it.'} The team taps things off as they get done. Anything not done carries over to next Sunday.</p>
@@ -369,7 +369,7 @@ export function sundayPages(ctx) {
         convos.set(other, c);
       }
       const list = [...convos].filter(([id]) => byId.has(id));
-      app.innerHTML = `${pageHead('Sunday team', 'Direct <span class="accent">messages</span>', 'Message anyone on the Sunday team. Messages are saved for the record, and admins can review them.')}
+      app.innerHTML = `${pageHead('Sunday team', 'Direct <span class="accent">messages</span>', 'Message anyone on the Sunday team. Messages are saved.')}
         <div class="card">
           <label class="sun-find">Message someone <input type="search" id="dm-find" placeholder="Type a name" autocomplete="off"></label>
           <ul class="sun-people" id="dm-pick" hidden></ul>
@@ -432,7 +432,7 @@ export function sundayPages(ctx) {
     if (id) return renderRecord(id);
     const plans = await q(sb.from('sunday_plans').select('id, day').lt('day', todayCT()).order('day', { ascending: false }).limit(104));
     const roster = await loadRoster(plans.map((p) => p.id));
-    app.innerHTML = `${pageHead('Sunday team', 'The <span class="accent">record</span>', 'Every past Sunday: who served, the run of the day, and the team chat. Past Sundays are locked and messages are never deleted.')}
+    app.innerHTML = `${pageHead('Sunday team', 'Past <span class="accent">Sundays</span>', 'Past Sundays: who served, the plan and the team chat.')}
       <div class="card"><h3>Past Sundays</h3><ul class="sun-people sun-convos">${plans.map((p) => {
         const n = roster.filter((r) => r.plan_id === p.id && r.status !== 'declined').length;
         return `<li><a class="sun-convo" href="#/sunhistory/${esc(p.id)}"><span><b>${esc(dayLong(p.day))}, ${p.day.slice(0, 4)}</b><small>${n} serving</small></span><small class="muted">Open →</small></a></li>`;
@@ -533,7 +533,7 @@ export function sundayPages(ctx) {
   async function renderGuides(id) {
     if (id) return renderGuide(id);
     const guides = await q(sb.from('sunday_guides').select('id, title, icon, sort, updated_at').order('sort').order('id'));
-    app.innerHTML = `${pageHead('Sunday team', '<span class="accent">Guides</span>', 'Everything you need to serve on Sunday: where things are, what to do and when.')}
+    app.innerHTML = `${pageHead('Sunday team', '<span class="accent">Guides</span>', 'Where things are, what to do and when.')}
       ${guides.length ? `<div class="card"><ul class="sun-people sun-convos">${guides.map((g) => `<li><a class="sun-convo sun-guide-link" href="#/sunguides/${g.id}"><span class="sun-guide-ico" aria-hidden="true">${esc(g.icon || '📄')}</span><span><b>${esc(g.title)}</b><small>Updated ${esc(dayShort(String(g.updated_at).slice(0, 10)))}</small></span><small class="muted">Open →</small></a></li>`).join('')}</ul></div>` : empty('No guides yet.')}
       ${isStaff() ? `<form class="card" id="g-add"><h3>New guide</h3><div class="row">
         <label style="flex:0 1 90px">Icon<input name="icon" maxlength="8" placeholder="📄"></label>
@@ -616,7 +616,7 @@ export function sundayPages(ctx) {
           <button class="btn small" data-st="${r.status}" data-reply>Send reply</button></div></form>` : ''}
       </li>`;
     const count = (k) => rows.filter((r) => (k === 'open' ? r.status !== 'done' : r.status === 'done')).length;
-    app.innerHTML = `${pageHead('Sunday team', '<span class="accent">Feedback</span>', 'Something not working? Tap “Report a problem” on the right edge of any screen. A sentence is enough: the app sends a picture of the screen and what you just did.')}
+    app.innerHTML = `${pageHead('Sunday team', '<span class="accent">Feedback</span>', 'Something not working, or have an idea? Tell us in a sentence.')}
       <div class="card sun-fb-cta"><p>Found a problem or have an idea?</p><button class="btn primary" id="fb-report">Report a problem</button></div>
       ${staff ? `<div class="card"><div class="sun-fb-head"><h3>All reports</h3><div class="seg">${[['open', `Open (${count('open')})`], ['done', `Fixed (${count('done')})`], ['all', 'All']].map(([k, t]) => `<button type="button" class="${fbFilter === k ? 'on' : ''}" data-filter="${k}">${t}</button>`).join('')}</div></div>
           ${list.length ? `<ul class="sun-fbs">${list.map((r) => item(r, true)).join('')}</ul>` : '<p class="muted">Nothing here.</p>'}</div>` : ''}

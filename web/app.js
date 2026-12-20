@@ -292,7 +292,8 @@ const NAV = {
     more: [['cemine', 'My requests'], ['cemeeting', 'Meeting'], ['cequeue', 'Team queues'], ['cepco', 'Planning Center'], ['ceguides', 'Guides'], ['cerooms', 'Rooms'], ['cesettings', 'Campus settings'], ['out', 'Who Has What'], ['history', 'History'], ['labels', 'Labels'], ['categories', 'Categories'], ['people', 'People']],
   },
   leaders: { main: [['lhome', 'Library']], more: [] },
-  sunday: { main: [['sunday', 'Sunday'], ['sunchat', 'Team chat'], ['sundm', 'Messages'], ['sunguides', 'Guides'], ['sunfeedback', 'Feedback'], ['sunschedule', 'Schedule'], ['suntasks', 'The day'], ['sunhistory', 'History']], more: [] },
+  // Leads' extra pages sit under one "Leads" menu so the phone tab bar stays short.
+  sunday: { main: [['sunday', 'Sunday'], ['sunchat', 'Chat'], ['sundm', 'Messages'], ['sunguides', 'Guides'], ['sunfeedback', 'Feedback']], more: [['sunschedule', 'Schedule'], ['suntasks', 'Plan the day'], ['sunhistory', 'Past Sundays']] },
   media: {
     main: [['kiosk', 'Check In / Out'], ['toollist', 'Gear'], ['reservations', 'Reservations']],
     more: [['out', 'Who Has What'], ['history', 'History'], ['labels', 'Labels'], ['categories', 'Categories'], ['people', 'People']],
@@ -601,7 +602,7 @@ function renderTopbar() {
       .map((k) => `<a href="${esc(SITE_URLS[k])}">${esc(SITES[k].name)} ↗</a>`);
     const moreActive = NAV[SITE].more.some(([k]) => k === cur);
     nav.innerHTML = NAV[SITE].main.map(link).join('')
-      + (more.length || others.length ? `<details class="more ${moreActive ? 'active' : ''}"><summary>${navIcon('more')}<span>${isSiteAdmin() ? 'Admin' : 'More'}</span></summary>
+      + (more.length || others.length ? `<details class="more ${moreActive ? 'active' : ''}"><summary>${navIcon('more')}<span>${SITE === 'sunday' && more.length ? 'Leads' : isSiteAdmin() ? 'Admin' : 'More'}</span></summary>
           <div class="more-menu">${more.join('')}${others.length ? `<div class="more-sub">Other sites</div>${others.join('')}` : ''}</div></details>` : '');
     nav.querySelectorAll('.more-menu a').forEach((a) => a.addEventListener('click', () => a.closest('details').removeAttribute('open')));
     // Phone: the menu is one swipeable row. Keep the open tab in view, and
