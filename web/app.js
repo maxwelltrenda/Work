@@ -17,6 +17,7 @@ import { myDayPages } from './myday.js?v=__V__';
 import { sundayPages } from './sunday.js?v=__V__';
 import { leaderPages } from './leaders.js?v=__V__';
 import { teamDayPages } from './teamdays.js?v=__V__';
+import { thermostatPages } from './thermostats.js?v=__V__';
 import { reportKit } from './report.js?v=__V__';
 import { campusPages, CAMPUS_PAGES, CAMPUS_ADMIN_PAGES, isCampusPublic } from './campus.js?v=__V__';
 import { loadNotes, notesList, noteButton, bindNotes } from './notes.js?v=__V__';
@@ -134,7 +135,7 @@ const isKiosk = () => state.me?.role === 'kiosk';
 // What each role can open. Only admin and the kiosk can change anything; the
 // database enforces the same rules (see 0008_view_roles.sql).
 const ALL_PAGES = [
-  ['overview', 'Overview'], ['requests', 'Maintenance Requests'], ['checklist', 'Custodial Checklist'], ['teamdays', 'Team days'], ['schedule', 'Maintenance Checklist'],
+  ['overview', 'Overview'], ['requests', 'Maintenance Requests'], ['checklist', 'Custodial Checklist'], ['teamdays', 'Team days'], ['thermostats', 'Thermostats'], ['schedule', 'Maintenance Checklist'],
   ['kiosk', 'Check In / Out'], ['out', 'Who Has What'], ['events', 'Events'],
   ['items/facilities', 'Facilities Stock'], ['items/maintenance', 'Maintenance Stock'], ['items/paint', 'Paint'], ['items/events', 'Event Stock'], ['toollist', 'Tools'],
   ['stock', 'Scan Stock'], ['history', 'History'], ['labels', 'Labels'], ['people', 'People'], ['locations', 'Locations'], ['categories', 'Categories'], ['contractors', 'Contractors'], ['gameplan', 'Weekend plan'],
@@ -149,16 +150,16 @@ const ROLES = {
   // Team roles scan their own area from their own login (phone camera or scanner).
   member: { label: 'Facilities & Maintenance', act: false, home: 'myday', stock: ['facilities', 'maintenance', 'paint'], tools: true,
     scanStock: ['facilities', 'maintenance', 'paint'], scanTools: true,
-    pages: ['kiosk', 'requests', 'request', 'checklist', 'teamdays', 'schedule', 'items/facilities', 'items/maintenance', 'items/paint', 'toollist', 'out', 'history', 'item', 'tool', ...CAMPUS_PAGES] },
+    pages: ['kiosk', 'requests', 'request', 'checklist', 'teamdays', 'thermostats', 'schedule', 'items/facilities', 'items/maintenance', 'items/paint', 'toollist', 'out', 'history', 'item', 'tool', ...CAMPUS_PAGES] },
   maintenance: { label: 'Maintenance manager', act: false, home: 'myday', stock: ['maintenance', 'paint'], tools: true,
     scanStock: ['maintenance', 'paint'], scanTools: true,
-    pages: ['kiosk', 'requests', 'request', 'checklist', 'teamdays', 'schedule', 'contractors', 'items/maintenance', 'items/paint', 'toollist', 'out', 'history', 'item', 'tool', ...CAMPUS_PAGES] },
+    pages: ['kiosk', 'requests', 'request', 'checklist', 'teamdays', 'thermostats', 'schedule', 'contractors', 'items/maintenance', 'items/paint', 'toollist', 'out', 'history', 'item', 'tool', ...CAMPUS_PAGES] },
   custodian: { label: 'Custodian manager', act: false, home: 'myday', stock: ['facilities'], tools: false,
     scanStock: ['facilities'], scanTools: false,
-    pages: ['kiosk', 'checklist', 'teamdays', 'requests', 'request', 'items/facilities', 'history', 'item', ...CAMPUS_PAGES] },
+    pages: ['kiosk', 'checklist', 'teamdays', 'thermostats', 'requests', 'request', 'items/facilities', 'history', 'item', ...CAMPUS_PAGES] },
   oversight: { label: 'Oversight', act: false, home: 'out', stock: ['facilities', 'maintenance', 'paint', 'events'], tools: true,
     scanStock: [], scanTools: false,
-    pages: ['out', 'requests', 'request', 'checklist', 'teamdays', 'events', 'items/facilities', 'items/maintenance', 'items/paint', 'items/events', 'toollist', 'history', 'locations', 'item', 'tool', 'event', ...CAMPUS_PAGES] },
+    pages: ['out', 'requests', 'request', 'checklist', 'teamdays', 'thermostats', 'events', 'items/facilities', 'items/maintenance', 'items/paint', 'items/events', 'toollist', 'history', 'locations', 'item', 'tool', 'event', ...CAMPUS_PAGES] },
 };
 // Facilities admin: everything on the Facilities site, nothing on Events or Media.
 ROLES.fac_admin = { ...ROLES.admin, label: 'Facilities admin', stock: ['facilities', 'maintenance', 'paint'],
@@ -245,7 +246,7 @@ function sitePages() {
     return [...(mr ? ['kiosk'] : []), 'toollist', 'tool', 'reservations', 'out', 'history',
       ...(mr === 'lead' ? ['labels', 'categories', 'people', 'notifications'] : [])];
   }
-  return [...myRole().pages.filter((p) => p !== 'events' && p !== 'items/events'), ...(canSeeNotifs() ? ['notifications'] : []), ...(isKiosk() ? [] : ['myday', 'team']), ...(isKiosk() || IN_CLAUDE || DEMO ? [] : ['settings'])];
+  return [...myRole().pages.filter((p) => p !== 'events' && p !== 'items/events' && !(IN_CLAUDE && p === 'thermostats')), ...(canSeeNotifs() ? ['notifications'] : []), ...(isKiosk() ? [] : ['myday', 'team']), ...(isKiosk() || IN_CLAUDE || DEMO ? [] : ['settings'])];
 }
 const siteHome = () => (SITE === 'leaders' ? 'lhome' : SITE === 'sunday' ? 'sunday' : SITE === 'events' ? (siteRole().scanTools ? 'kiosk' : 'events') : SITE === 'media' ? (mediaRole() ? 'kiosk' : 'toollist') : myRole().home);
 
@@ -272,6 +273,7 @@ Object.assign(NAV_ICON_PATHS, {
   sunchat: '<path d="M4 5h16v11H9l-5 4z"/>',
   sundm: '<path d="M4 6l8 6 8-6"/><rect x="3.5" y="5" width="17" height="14" rx="2"/>',
   sunschedule: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  thermostats: '<path d="M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0z"/><path d="M12 10v7"/>',
   teamdays: '<path d="M4 5h16v15H4z"/><path d="M8 3v4M16 3v4M4 10h16M8 14l2 2 4-4"/>',
   lhome: '<path d="M4 5a2 2 0 0 1 2-2h5v18H6a2 2 0 0 1-2-2zM13 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5z"/><path d="M7 8h2M15 8h2"/>',
   suntasks: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>',
@@ -302,7 +304,7 @@ const NAV = {
 // Facilities: a few tabs, each with its pages in a row of sub-tabs underneath.
 const NAV_GROUPS = [
   { key: 'home', label: 'Home', icon: 'overview', pages: [['myday', 'My day'], ['overview', 'Overview'], ['gameplan', 'Weekend plan']] },
-  { key: 'work', label: 'Work', icon: 'checklist', pages: [['checklist', 'Custodial'], ['schedule', 'Maintenance'], ['teamdays', 'Team days'], ['requests', 'Requests'], ['contractors', 'Contractors']] },
+  { key: 'work', label: 'Work', icon: 'checklist', pages: [['checklist', 'Custodial'], ['schedule', 'Maintenance'], ['teamdays', 'Team days'], ['thermostats', 'Thermostats'], ['requests', 'Requests'], ['contractors', 'Contractors']] },
   { key: 'inventory', label: 'Inventory', icon: 'items', pages: [['kiosk', 'Check In / Out'], ['items', 'Stock'], ['toollist', 'Tools'], ['out', 'Who Has What'], ['history', 'History'], ['stock', 'Scan Stock']] },
   { key: 'campus', label: 'Campus Events', icon: 'campus', pages: [['campus', 'Calendar'], ['cerequest', 'Ask for a room'], ['cemine', 'My requests'], ['cemeeting', 'Meeting'], ['cequeue', 'Queues'], ['cepco', 'Planning Center'], ['ceguides', 'Guides'], ['cerooms', 'Rooms'], ['cesettings', 'Settings']] },
   { key: 'team', label: 'Team', icon: 'team', pages: [['team', 'Schedule'], ['people', 'People']] },
@@ -1148,6 +1150,7 @@ const routes = {
   overview: () => OVERVIEW.renderOverview(),
   myday: () => MYDAY.renderMyDay(),
   teamdays: (id) => (id ? TEAMDAYS.renderDay(Number(id)) : TEAMDAYS.renderList()),
+  thermostats: (arg) => THERMOSTATS.render(arg),
   lhome: () => LEADERS.renderHome(), ltopic: (id) => LEADERS.renderTopic(Number(id)),
   sunday: () => SUNDAY.renderHome(), sunchat: () => SUNDAY.renderChat(), sundm: (id) => SUNDAY.renderMessages(id),
   sunschedule: () => SUNDAY.renderSchedule(), suntasks: () => SUNDAY.renderTasks(), sunhistory: (id) => SUNDAY.renderHistory(id), sunguides: (id) => SUNDAY.renderGuides(id), sunfeedback: () => SUNDAY.renderFeedback(),
@@ -1203,6 +1206,8 @@ const PAINTSPOTS = paintSpotPages({
 const canPull = () => ['admin', 'fac_admin', 'member', 'maintenance', 'custodian'].includes(state.me?.role);
 const pullDept = () => (state.me?.role === 'custodian' ? 'custodial' : 'maintenance');
 // Team days (teamdays.js): a dated checklist for a whole-team day (Jan 2 clean day).
+// Thermostats (thermostats.js): Honeywell Wi-Fi thermostats through the honeywell Edge Function. Website only.
+const THERMOSTATS = thermostatPages({ sb, q, esc, toast, askConfirm, pageHead, supabaseUrl: SUPABASE_URL, supabaseKey: SUPABASE_KEY, demo: DEMO });
 const TEAMDAYS = teamDayPages({ sb, q, rpc, esc, toast, errMsg, askConfirm, askText, pageHead, me: () => state.me, isLead: () => ['admin', 'fac_admin'].includes(state.me?.role) });
 const MYDAY = myDayPages({ sb, q, rpc, esc, toast, errMsg, askConfirm, isAdmin, me: () => state.me, pulled: PULLED, canPull, pullDept, teamDayBanner: () => TEAMDAYS.banner() });
 const OVERVIEW = overviewPages({ sb, q, rpc, esc, me: () => state.me, pulled: PULLED, canPull, pullDept });
