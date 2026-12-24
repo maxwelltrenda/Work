@@ -3,12 +3,7 @@
 -- Edge Function secrets (HONEYWELL_KEY / HONEYWELL_SECRET); the sign-in it gets back lives only in
 -- thermostat_auth, which no one but the service role can read.
 
-create or replace function can_control_thermostats() returns boolean
-language sql stable security definer set search_path = public as $$
-  select coalesce(my_role() in ('admin', 'fac_admin', 'maintenance'), false)
-$$;
-revoke execute on function can_control_thermostats() from public, anon;
-grant execute on function can_control_thermostats() to authenticated;
+-- Only Maxwell and Kenny (is_leader, from 0101) can see or change thermostats.
 
 -- The one Honeywell sign-in (service role only).
 create table if not exists thermostat_auth (
@@ -48,7 +43,7 @@ alter table thermostats enable row level security;
 revoke all on thermostats from public, anon, authenticated;
 grant select on thermostats to authenticated;
 drop policy if exists thermostats_read on thermostats;
-create policy thermostats_read on thermostats for select to authenticated using (can_see_boards());
+create policy thermostats_read on thermostats for select to authenticated using (is_leader());
 
 -- Who changed what (written only by the Edge Function).
 create table if not exists thermostat_log (
@@ -64,13 +59,13 @@ alter table thermostat_log enable row level security;
 revoke all on thermostat_log from public, anon, authenticated;
 grant select on thermostat_log to authenticated;
 drop policy if exists thermostat_log_read on thermostat_log;
-create policy thermostat_log_read on thermostat_log for select to authenticated using (can_see_boards());
+create policy thermostat_log_read on thermostat_log for select to authenticated using (is_leader());
 create index if not exists thermostat_log_at on thermostat_log (at desc);
 
 -- Is Honeywell connected? (No tokens leave the table.)
 create or replace function thermostats_connected() returns boolean
 language sql stable security definer set search_path = public as $$
-  select can_see_boards() and exists (select 1 from thermostat_auth where refresh_token is not null)
+  select is_leader() and exists (select 1 from thermostat_auth where refresh_token is not null)
 $$;
 revoke execute on function thermostats_connected() from public, anon;
 grant execute on function thermostats_connected() to authenticated;

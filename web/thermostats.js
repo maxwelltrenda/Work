@@ -1,8 +1,7 @@
-// Thermostats (Facilities app, Work → Thermostats): the building's Honeywell Wi-Fi thermostats.
+// Thermostats (Leadership app, only Maxwell and Kenny): the building's Honeywell Wi-Fi thermostats.
 //   #/thermostats             every thermostat: room temperature, what it's set to, + / −, mode
 //   #/thermostats/connected   where Honeywell sends an admin back after connecting
-// All talking to Honeywell goes through the "honeywell" Edge Function (0103). Everyone on the
-// Facilities team can see them; admins, Facilities admins and maintenance can change them.
+// All talking to Honeywell goes through the "honeywell" Edge Function (0103), which also checks is_leader.
 
 export function thermostatPages(ctx) {
   const { sb, q, esc, toast, askConfirm, pageHead, supabaseUrl, supabaseKey, demo } = ctx;
@@ -45,7 +44,7 @@ export function thermostatPages(ctx) {
     if (arg === 'expired') toast('That took too long. Tap Connect Honeywell again.', true);
     if (arg === 'failed') toast('Honeywell didn’t connect. Try again.', true);
     if (arg) history.replaceState(null, '', '#/thermostats');
-    app.innerHTML = `${pageHead('Facilities', '<span class="accent">Thermostats</span>', 'Every thermostat in the building, live from Honeywell.')}<div class="card"><p class="muted">Loading…</p></div>`;
+    app.innerHTML = `${pageHead('Facilities leadership', '<span class="accent">Thermostats</span>', 'Every thermostat in the building, live from Honeywell.')}<div class="card"><p class="muted">Loading…</p></div>`;
     let st;
     try { st = await call('status'); } catch (e) { app.querySelector('.card').innerHTML = `<p class="bad-text">${esc(e.message)}</p>`; return; }
     if (!st.configured || !st.connected) return renderSetup(st);
@@ -58,7 +57,7 @@ export function thermostatPages(ctx) {
         <li>For the callback link, paste: <code>${esc(`${supabaseUrl}/functions/v1/honeywell/callback`)}</code></li>
         <li>In Supabase, open <b>Edge Functions › Secrets</b> and add the app’s <b>Consumer Key</b> as <code>HONEYWELL_KEY</code> and its <b>Consumer Secret</b> as <code>HONEYWELL_SECRET</code>. Never paste them anywhere else.</li>
         <li>Come back here and tap <b>Connect Honeywell</b>. Sign in with the Honeywell Home account that has the thermostats.</li></ol>`;
-    app.innerHTML = `${pageHead('Facilities', '<span class="accent">Thermostats</span>', 'Every thermostat in the building, live from Honeywell.')}
+    app.innerHTML = `${pageHead('Facilities leadership', '<span class="accent">Thermostats</span>', 'Every thermostat in the building, live from Honeywell.')}
       <div class="card">${!st.configured
         ? (st.is_admin ? `<h3>Set up Honeywell (one time)</h3>${steps}` : '<p class="muted">Thermostats aren’t set up yet. An admin needs to connect Honeywell.</p>')
         : (st.is_admin ? '<h3>Connect Honeywell</h3><p class="muted">Sign in with the Honeywell Home account that has the thermostats. You only do this once.</p><button class="btn primary" id="th-connect">Connect Honeywell</button>'
@@ -72,7 +71,7 @@ export function thermostatPages(ctx) {
   async function renderList(st, given) {
     let list = given;
     if (!list) {
-      try { list = (await call('refresh')).thermostats || []; } catch (e) { app.innerHTML = `${pageHead('Facilities', '<span class="accent">Thermostats</span>')}<div class="card"><p class="bad-text">${esc(e.message)}</p><button class="btn" id="th-retry">Try again</button></div>`; app.querySelector('#th-retry').onclick = () => render(); return; }
+      try { list = (await call('refresh')).thermostats || []; } catch (e) { app.innerHTML = `${pageHead('Facilities leadership', '<span class="accent">Thermostats</span>')}<div class="card"><p class="bad-text">${esc(e.message)}</p><button class="btn" id="th-retry">Try again</button></div>`; app.querySelector('#th-retry').onclick = () => render(); return; }
     }
     const logRows = DEMO ? DEMO.log : await q(sb.from('thermostat_log').select('*').order('at', { ascending: false }).limit(12)).catch(() => []);
     const ctl = st.can_control;
@@ -88,7 +87,7 @@ export function thermostatPages(ctx) {
           <div class="th-modes">${modeBtns(t)}</div>
           ${t.mode !== 'Off' && t.hold && t.hold !== 'NoHold' ? `<button type="button" class="btn small th-sched" data-sched="${esc(t.device_id)}">Back to its schedule</button>` : ''}` : ''}
       </li>`;
-    app.innerHTML = `${pageHead('Facilities', '<span class="accent">Thermostats</span>', 'Every thermostat in the building, live from Honeywell.')}
+    app.innerHTML = `${pageHead('Facilities leadership', '<span class="accent">Thermostats</span>', 'Every thermostat in the building, live from Honeywell.')}
       ${ctl && list.length ? `<form class="card th-all" id="th-all"><h3>Set every thermostat</h3>
           <div class="row"><label>Temperature<input type="number" name="sp" value="68" min="50" max="90" inputmode="numeric" required></label>
           <label>Mode<select name="mode"><option value="">Keep each one’s mode</option><option value="Cool">Cool</option><option value="Heat">Heat</option></select></label>

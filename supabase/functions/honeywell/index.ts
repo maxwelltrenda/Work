@@ -7,22 +7,22 @@
 // that owns the thermostats. The sign-in Honeywell gives back is kept only in thermostat_auth
 // (service role only); it never reaches the browser and is never logged.
 //
-// Actions (POST, signed in): status, connect (admin), refresh (staff), set / schedule / set_all
-// (admin, facilities admin, maintenance), disconnect (admin). Every input is checked here.
+// Only Maxwell and Kenny (is_leader, 0101) can use it: every action checks that. Every input is checked here.
 import { createClient } from 'npm:@supabase/supabase-js@2.58.0';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const ANON = Deno.env.get('SUPABASE_ANON_KEY')!;
 const sb = createClient(URL_, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 const API = 'https://api.honeywell.com';
-const APP = 'https://shop-inventory-one-omega.vercel.app/';
+const APP = 'https://shop-inventory-one-omega.vercel.app/leadership';
+const ORIGIN = 'https://shop-inventory-one-omega.vercel.app';
 const CALLBACK = `${URL_}/functions/v1/honeywell/callback`;
 const ORIGINS = new Set(['https://shop-inventory-one-omega.vercel.app', 'https://mercy-culture-events.vercel.app']);
 
 const cors = (req: Request) => {
   const o = req.headers.get('origin') || '';
   return {
-    'Access-Control-Allow-Origin': ORIGINS.has(o) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o) ? o : APP.slice(0, -1),
+    'Access-Control-Allow-Origin': ORIGINS.has(o) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o) ? o : ORIGIN,
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     Vary: 'Origin',
@@ -140,11 +140,11 @@ async function caller(req: Request) {
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   if (!token) throw new Nope('Sign in first.');
   const u = createClient(URL_, ANON, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${token}` } } });
-  const [see, ctl, adm, me] = await Promise.all([u.rpc('can_see_boards'), u.rpc('can_control_thermostats'), u.rpc('is_team_admin'), u.rpc('current_member_id')]);
-  if (see.error || !see.data) throw new Nope('You don’t have access to thermostats.');
+  const [lead, me] = await Promise.all([u.rpc('is_leader'), u.rpc('current_member_id')]);
+  if (lead.error || lead.data !== true) throw new Nope('Only Maxwell and Kenny can use thermostats.');
   let name = 'Someone';
   if (me.data) { const { data } = await sb.from('team_members').select('name').eq('id', me.data).maybeSingle(); name = data?.name || name; }
-  return { canControl: !!ctl.data, isAdmin: !!adm.data, memberId: (me.data as string) || null, name };
+  return { canControl: true, isAdmin: true, memberId: (me.data as string) || null, name };
 }
 const log = (who: { memberId: string | null; name: string }, dev: Dev | null, text: string) =>
   sb.from('thermostat_log').insert({ device_id: dev?.device_id ?? null, name: dev?.name ?? null, member_id: who.memberId, who: who.name, change: text.slice(0, 300) });
@@ -203,7 +203,7 @@ Deno.serve(async (req) => {
     }
     if (action === 'refresh') return out({ thermostats: await list(!!body.force && who.canControl) });
 
-    if (!who.canControl) throw new Nope('Only admins and maintenance can change thermostats.');
+    if (!who.canControl) throw new Nope('Only Maxwell and Kenny can change thermostats.');
     if (action === 'set' || action === 'schedule') {
       const id = String(body.device_id || '');
       if (!/^[\w.:-]{1,80}$/.test(id)) throw new Nope('Bad thermostat.');
